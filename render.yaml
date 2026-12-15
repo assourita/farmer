@@ -52,7 +52,6 @@ services:
     name: farmer-web
     runtime: static
     plan: free
-    region: frankfurt
     rootDir: web
     buildCommand: chmod +x ./build-render.sh && ./build-render.sh
     staticPublishPath: dist/farm-web/browser
