@@ -15,8 +15,8 @@ services:
     plan: free
     region: frankfurt
     rootDir: backend
-    buildCommand: chmod +x ./build.sh && ./build.sh
-    startCommand: gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 120
+    buildCommand: chmod +x ./build.sh ./start.sh && ./build.sh
+    startCommand: ./start.sh
     healthCheckPath: /healthz/
     envVars:
       - key: PYTHON_VERSION
