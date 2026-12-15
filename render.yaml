@@ -1,0 +1,70 @@
+# Blueprint Render — FARM MANAGER
+# Déployer via : https://dashboard.render.com/blueprint/new
+# Repo : https://github.com/assourita/farmer
+
+databases:
+  - name: farmer-db
+    plan: free
+    databaseName: farm_manager
+    user: farm_manager
+
+services:
+  - type: web
+    name: farmer-api
+    runtime: python
+    plan: free
+    region: frankfurt
+    rootDir: backend
+    buildCommand: chmod +x ./build.sh && ./build.sh
+    startCommand: gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 120
+    healthCheckPath: /healthz/
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_DEBUG
+        value: "False"
+      - key: USE_SQLITE
+        value: "False"
+      - key: DATABASE_SSL_REQUIRE
+        value: "True"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: farmer-db
+          property: connectionString
+      - key: DJANGO_ALLOWED_HOSTS
+        value: ".onrender.com,farmer-api.onrender.com"
+      - key: DJANGO_CORS_ALLOWED_ORIGINS
+        fromService:
+          name: farmer-web
+          type: web
+          property: host
+      - key: DJANGO_CSRF_TRUSTED_ORIGINS
+        fromService:
+          name: farmer-web
+          type: web
+          property: host
+      - key: SEED_DEMO
+        value: "1"
+
+  - type: web
+    name: farmer-web
+    runtime: static
+    plan: free
+    region: frankfurt
+    rootDir: web
+    buildCommand: chmod +x ./build-render.sh && ./build-render.sh
+    staticPublishPath: dist/farm-web/browser
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: NODE_VERSION
+        value: "20.18.0"
+      - key: API_SERVICE_HOST
+        fromService:
+          name: farmer-api
+          type: web
+          property: host

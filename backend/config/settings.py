@@ -29,6 +29,9 @@ ALLOWED_HOSTS = [
 # Dev mobile (Expo Go via IP LAN) : accepter tout host si DEBUG.
 if DEBUG and "*" not in ALLOWED_HOSTS:
     ALLOWED_HOSTS.append("*")
+# Render / reverse proxies
+if ".onrender.com" not in ALLOWED_HOSTS and not DEBUG:
+    ALLOWED_HOSTS.append(".onrender.com")
 
 
 INSTALLED_APPS = [
@@ -76,6 +79,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -107,6 +111,7 @@ WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
 USE_SQLITE = env_bool("USE_SQLITE", False)
+DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
 
 if USE_SQLITE:
     DATABASES = {
@@ -114,6 +119,16 @@ if USE_SQLITE:
             "ENGINE": "django.db.backends.sqlite3",
             "NAME": BASE_DIR / "db.sqlite3",
         }
+    }
+elif DATABASE_URL:
+    import dj_database_url
+
+    DATABASES = {
+        "default": dj_database_url.config(
+            default=DATABASE_URL,
+            conn_max_age=600,
+            ssl_require=env_bool("DATABASE_SSL_REQUIRE", True),
+        )
     }
 else:
     DATABASES = {
@@ -141,24 +156,60 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+STORAGES = {
+    "default": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+    },
+    "staticfiles": {
+        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+    },
+}
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 AUTH_USER_MODEL = "accounts.User"
 
-CORS_ALLOWED_ORIGINS = [
-    origin.strip()
-    for origin in os.getenv(
+
+def _normalize_origins(raw: str) -> list[str]:
+    out: list[str] = []
+    for part in raw.split(","):
+        origin = part.strip().rstrip("/")
+        if not origin:
+            continue
+        if origin.startswith("http://") or origin.startswith("https://"):
+            out.append(origin)
+        else:
+            out.append(f"https://{origin}")
+    return out
+
+
+CORS_ALLOWED_ORIGINS = _normalize_origins(
+    os.getenv(
         "DJANGO_CORS_ALLOWED_ORIGINS",
         "http://localhost:4200,http://127.0.0.1:4200",
-    ).split(",")
-    if origin.strip()
-]
+    )
+)
 CORS_ALLOW_CREDENTIALS = True
 # Dev : autoriser tout origin local (proxy Angular + LAN)
 if DEBUG:
     CORS_ALLOW_ALL_ORIGINS = True
+
+CSRF_TRUSTED_ORIGINS = _normalize_origins(
+    os.getenv(
+        "DJANGO_CSRF_TRUSTED_ORIGINS",
+        os.getenv(
+            "DJANGO_CORS_ALLOWED_ORIGINS",
+            "http://localhost:4200,http://127.0.0.1:4200",
+        ),
+    )
+)
+
+# Behind Render / TLS terminators
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+if not DEBUG:
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
