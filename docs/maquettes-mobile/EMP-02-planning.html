@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>EMP-02 Planning</title>
+    <link rel="stylesheet" href="assets/mock.css" />
+  </head>
+  <body>
+    <div class="stage">
+      <div class="stage-bar">
+        <a href="EMP-01-accueil.html">← Accueil</a>
+        <a href="index.html">Index</a>
+      </div>
+      <div
+        class="phone"
+        id="phone"
+        data-shell="employee"
+        data-active-nav="EMP-02"
+        data-notif="2"
+      >
+        <main class="content">
+          <h1 class="page-title">Planning</h1>
+          <p class="page-sub">Toutes vos tâches</p>
+          <section class="panel">
+            <div class="list">
+              <a class="list-row" href="EMP-03-detail-tache.html">
+                <div class="meta">
+                  <strong>Nourrir poulailler A</strong>
+                  <small>Aujourd’hui · 09:00</small>
+                </div>
+                <span class="badge todo">À faire</span>
+              </a>
+              <a class="list-row" href="EMP-03-detail-tache.html">
+                <div class="meta">
+                  <strong>Collecte œufs bât. 2</strong>
+                  <small>Aujourd’hui · 10:30</small>
+                </div>
+                <span class="badge warn">En cours</span>
+              </a>
+              <a class="list-row" href="EMP-03-detail-tache.html">
+                <div class="meta">
+                  <strong>Nettoyage abreuvoirs</strong>
+                  <small>Aujourd’hui · 15:00</small>
+                </div>
+                <span class="badge todo">À faire</span>
+              </a>
+              <a class="list-row" href="EMP-03-detail-tache.html">
+                <div class="meta">
+                  <strong>Contrôle clôture parc</strong>
+                  <small>Hier · Terminée</small>
+                </div>
+                <span class="badge">OK</span>
+              </a>
+            </div>
+          </section>
+        </main>
+        <nav class="tabbar">
+          <a href="EMP-01-accueil.html">Accueil</a>
+          <a class="active" href="EMP-02-planning.html">Tâches</a>
+          <a href="EMP-06-collecte-oeufs.html">Œufs</a>
+          <a href="EMP-04-signalement.html">Santé</a>
+          <a href="EMP-11-plus.html">Plus</a>
+        </nav>
+      </div>
+      <p class="annot"><strong>EMP-02</strong> — Même header (menu · nom · notif · profil).</p>
+    </div>
+    <script src="assets/shell.js"></script>
+    <script src="assets/mock.js"></script>
+  </body>
+</html>

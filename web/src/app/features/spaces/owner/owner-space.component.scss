@@ -1,0 +1,225 @@
+.owner-space {
+  gap: 1.15rem;
+}
+
+.period-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.25rem;
+}
+
+.period-label {
+  font-weight: 700;
+  color: var(--ink, #17251c);
+}
+
+.period-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+
+  button {
+    border: 1px solid var(--line, #e5eae5);
+    background: #fff;
+    border-radius: 8px;
+    padding: 0.4rem 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    color: var(--ink, #17251c);
+
+    &.active {
+      border-color: var(--accent, #166534);
+      background: color-mix(in srgb, var(--accent, #166534) 12%, white);
+      color: var(--accent, #166534);
+    }
+  }
+}
+
+.muted {
+  color: var(--muted, #6b7280);
+}
+
+.space-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.35rem 0.7rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent, #166534) 12%, white);
+  color: var(--accent, #166534);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.space-note {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-left: 3px solid var(--accent, #166534);
+  background: color-mix(in srgb, var(--accent, #166534) 6%, white);
+  border-radius: 0 var(--radius-sm, 8px) var(--radius-sm, 8px) 0;
+  font-size: 0.92rem;
+  color: var(--ink, #1a1a1a);
+}
+
+.dash-row {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 1rem;
+}
+
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+
+  a {
+    color: var(--accent);
+    text-decoration: none;
+    font-size: 0.85rem;
+    font-weight: 650;
+  }
+}
+
+.chart-body {
+  display: grid;
+  grid-template-columns: 160px 1fr;
+  gap: 1rem;
+  align-items: center;
+  min-height: 180px;
+}
+
+.chart-canvas {
+  height: 160px;
+  position: relative;
+}
+
+.species-list,
+.status-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    font-size: 0.92rem;
+  }
+}
+
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+
+  li {
+    display: grid;
+    grid-template-columns: 12px 1fr auto;
+    gap: 0.65rem;
+    align-items: start;
+
+    a {
+      font-size: 0.8rem;
+      font-weight: 650;
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    small {
+      display: block;
+      color: var(--text-muted, #6b7280);
+      margin-top: 0.15rem;
+    }
+  }
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-top: 0.35rem;
+  background: #a3a3a3;
+
+  &.warn {
+    background: #f59e0b;
+  }
+  &.danger {
+    background: #dc2626;
+  }
+  &.info {
+    background: #2563eb;
+  }
+  &.ok {
+    background: #22a06b;
+  }
+}
+
+.commerce-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.85rem;
+
+  div {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+
+    span {
+      font-size: 0.8rem;
+      color: var(--text-muted, #6b7280);
+    }
+
+    strong {
+      font-size: 1.05rem;
+
+      small {
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: var(--text-muted, #6b7280);
+      }
+    }
+  }
+}
+
+.shortcut-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 0.65rem;
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 0.85rem;
+    border: 1px solid var(--line, #e5e7eb);
+    border-radius: var(--radius-sm, 8px);
+    text-decoration: none;
+    color: var(--ink, #1a1a1a);
+    font-weight: 600;
+    font-size: 0.9rem;
+
+    &:hover {
+      border-color: var(--accent, #166534);
+      background: color-mix(in srgb, var(--accent, #166534) 6%, white);
+    }
+  }
+}
+
+@media (max-width: 900px) {
+  .dash-row {
+    grid-template-columns: 1fr;
+  }
+
+  .chart-body {
+    grid-template-columns: 1fr;
+  }
+}

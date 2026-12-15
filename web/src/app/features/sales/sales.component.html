@@ -1,0 +1,247 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <p class="crumb">Commercial</p>
+      <h1>Ventes</h1>
+      <p>
+        Devis (œufs / animal / lot) → commande → livraison → facture → encaissement —
+        <a routerLink="/app/invoices">Factures</a> ·
+        <a routerLink="/app/partners">Clients</a>
+      </p>
+    </div>
+  </header>
+
+  <p class="error" *ngIf="error()">{{ error() }}</p>
+  <p class="ok" *ngIf="message()">{{ message() }}</p>
+
+  <form
+    class="panel"
+    *ngIf="canManage()"
+    [formGroup]="form"
+    (ngSubmit)="createQuote()"
+  >
+    <h2>1. Nouveau devis</h2>
+    <div class="grid">
+      <label>
+        Client
+        <select formControlName="customer">
+          <option value="">Choisir…</option>
+          <option *ngFor="let c of customers()" [value]="c.id">
+            {{ c.name }}
+            <ng-container *ngIf="receivableOf(c.id) !== '—'">
+              (créance {{ receivableOf(c.id) }} FCFA)
+            </ng-container>
+          </option>
+        </select>
+      </label>
+      <label>
+        Produit catalogue (ex. Œufs)
+        <select formControlName="product" (change)="onProductPick()">
+          <option value="">— libre / hors catalogue —</option>
+          <option *ngFor="let p of products()" [value]="p.id">
+            {{ p.code }} — {{ p.name }} ({{ p.sale_price_xof }} FCFA / {{ p.unit }})
+          </option>
+        </select>
+      </label>
+      <label>
+        Animal (vente individuelle)
+        <select formControlName="animal" (change)="onAnimalPick()">
+          <option value="">— aucun —</option>
+          <option *ngFor="let a of animals()" [value]="a.id">
+            {{ a.internal_id }}{{ a.name ? ' · ' + a.name : '' }} ({{ a.species_name }})
+          </option>
+        </select>
+      </label>
+      <label>
+        Lot (vente d’effectif)
+        <select formControlName="batch" (change)="onBatchPick()">
+          <option value="">— aucun —</option>
+          <option *ngFor="let b of batches()" [value]="b.id">
+            {{ b.code }} — {{ b.name }} ({{ b.current_count }} têtes)
+          </option>
+        </select>
+      </label>
+      <label>Désignation <input formControlName="description" /></label>
+      <label>Quantité <input formControlName="quantity" /></label>
+      <label>Unité <input formControlName="unit" /></label>
+      <label>Prix unitaire (FCFA) <input formControlName="unit_price_xof" /></label>
+      <label>Notes <input formControlName="notes" /></label>
+    </div>
+    <button type="submit" [disabled]="form.invalid">Créer devis</button>
+  </form>
+
+  <section class="panel">
+    <h2>2. Devis</h2>
+    <div class="table-wrap flat">
+      <table>
+        <thead>
+          <tr>
+            <th>N°</th>
+            <th>Client</th>
+            <th>Statut</th>
+            <th>Total</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let q of quotes()">
+            <td>{{ q.number }}</td>
+            <td>{{ customerName(q.customer) }}</td>
+            <td><span class="pill">{{ q.status }}</span></td>
+            <td>{{ q.total_xof | number: '1.0-0' }} FCFA</td>
+            <td>
+              <button type="button" *ngIf="canConvert(q)" (click)="convert(q)">
+                → Commande
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="empty" *ngIf="!quotes().length">Aucun devis.</p>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>3. Commandes clients</h2>
+    <div class="table-wrap flat">
+      <table>
+        <thead>
+          <tr>
+            <th>N°</th>
+            <th>Client</th>
+            <th>Statut</th>
+            <th>Total</th>
+            <th>Livré</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <ng-container *ngFor="let o of orders()">
+            <tr>
+              <td>{{ o.number }}</td>
+              <td>
+                {{ customerName(o.customer) }}
+                <small class="muted" *ngIf="receivableOf(o.customer) !== '—'">
+                  · créance {{ receivableOf(o.customer) }}
+                </small>
+              </td>
+              <td><span class="pill">{{ o.status }}</span></td>
+              <td>{{ o.total_xof | number: '1.0-0' }} FCFA</td>
+              <td>
+                <span *ngFor="let i of o.items; let last = last">
+                  {{ i.quantity_delivered }}/{{ i.quantity_ordered }}{{ last ? '' : ', ' }}
+                </span>
+              </td>
+              <td class="actions">
+                <button type="button" *ngIf="canDeliver(o)" (click)="deliver(o)">
+                  Livrer
+                </button>
+                <button type="button" *ngIf="canInvoice(o)" (click)="invoice(o)">
+                  Facturer
+                </button>
+              </td>
+            </tr>
+          </ng-container>
+        </tbody>
+      </table>
+      <p class="empty" *ngIf="!orders().length">Aucune commande.</p>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>4. Bons de livraison</h2>
+    <div class="table-wrap flat">
+      <table>
+        <thead>
+          <tr>
+            <th>N°</th>
+            <th>Commande</th>
+            <th>Statut</th>
+            <th>Date</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let d of deliveries()">
+            <td>{{ d.number }}</td>
+            <td>{{ orderNumber(d.sales_order) }}</td>
+            <td><span class="pill">{{ d.status }}</span></td>
+            <td>{{ d.delivered_at }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="empty" *ngIf="!deliveries().length">Aucune livraison.</p>
+    </div>
+  </section>
+
+  <section class="panel" *ngIf="canPay()">
+    <h2>5. Encaissement (factures client ouvertes)</h2>
+    <div class="table-wrap flat">
+      <table>
+        <thead>
+          <tr>
+            <th>N°</th>
+            <th>Client</th>
+            <th>Total</th>
+            <th>Solde</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let inv of customerInvoices()">
+            <td>{{ inv.number }}</td>
+            <td>{{ customerName(inv.partner) }}</td>
+            <td>{{ inv.total_xof | number: '1.0-0' }}</td>
+            <td>{{ inv.balance_due_xof | number: '1.0-0' }} FCFA</td>
+            <td>
+              <button
+                type="button"
+                *ngIf="payingInvoice()?.id !== inv.id"
+                (click)="openPay(inv)"
+              >
+                Encaisser
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="empty" *ngIf="!customerInvoices().length">
+        Aucune facture à encaisser.
+      </p>
+    </div>
+
+    <form
+      class="pay-box"
+      *ngIf="payingInvoice() as inv"
+      [formGroup]="payForm"
+      (ngSubmit)="confirmPay()"
+    >
+      <h3>Encaisser {{ inv.number }}</h3>
+      <div class="grid">
+        <label>Montant (FCFA) <input formControlName="amount_xof" /></label>
+        <label>
+          Mode
+          <select formControlName="method">
+            <option value="CASH">Espèces</option>
+            <option value="MOBILE_MONEY">Mobile Money</option>
+            <option value="BANK_TRANSFER">Virement</option>
+            <option value="CHECK">Chèque</option>
+          </select>
+        </label>
+        <label>
+          Compte trésorerie
+          <select formControlName="cash_account_id">
+            <option value="">—</option>
+            <option *ngFor="let a of accounts()" [value]="a.id">
+              {{ a.code }} — {{ a.name }}
+            </option>
+          </select>
+        </label>
+        <label>Notes <input formControlName="notes" /></label>
+      </div>
+      <div class="actions">
+        <button type="submit" [disabled]="payForm.invalid">Confirmer</button>
+        <button type="button" class="ghost" (click)="cancelPay()">Annuler</button>
+      </div>
+    </form>
+  </section>
+</section>

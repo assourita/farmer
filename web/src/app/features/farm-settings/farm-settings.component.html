@@ -1,0 +1,96 @@
+<section class="page farm-settings-page">
+  <app-page-header
+    eyebrow="Configuration"
+    title="Paramètres régionaux"
+    subtitle="Devise, formats, modes de paiement, numérotation et conversion plateaux — appliqués aux PDF, exports et paiements."
+  ></app-page-header>
+
+  <p class="error" *ngIf="error()">{{ error() }}</p>
+  <p class="ok" *ngIf="message()">{{ message() }}</p>
+  <app-loading-state *ngIf="loading()" message="Chargement…"></app-loading-state>
+
+  <form
+    class="panel"
+    *ngIf="!loading() && auth.hasPermission('farm.settings')"
+    [formGroup]="form"
+    (ngSubmit)="save()"
+  >
+    <h2>Localisation</h2>
+    <div class="grid">
+      <label>
+        Devise
+        <select formControlName="currency">
+          <option value="XOF">XOF (FCFA)</option>
+          <option value="XAF">XAF (FCFA CEMAC)</option>
+          <option value="EUR">EUR</option>
+          <option value="USD">USD</option>
+        </select>
+      </label>
+      <label>
+        Langue
+        <select formControlName="language">
+          <option value="fr">Français</option>
+          <option value="en">English</option>
+        </select>
+      </label>
+      <label>
+        Pays
+        <input formControlName="country" maxlength="2" />
+      </label>
+      <label>
+        Fuseau
+        <select formControlName="timezone">
+          <option value="Africa/Bamako">Africa/Bamako</option>
+          <option value="Africa/Abidjan">Africa/Abidjan</option>
+          <option value="Africa/Dakar">Africa/Dakar</option>
+          <option value="UTC">UTC</option>
+        </select>
+      </label>
+      <label>
+        Format de date
+        <select formControlName="date_format">
+          <option value="DD/MM/YYYY">JJ/MM/AAAA</option>
+          <option value="YYYY-MM-DD">AAAA-MM-JJ</option>
+          <option value="MM/DD/YYYY">MM/JJ/AAAA</option>
+        </select>
+      </label>
+      <label>
+        Œufs / plateau
+        <input type="number" min="1" formControlName="eggs_per_tray" />
+      </label>
+    </div>
+
+    <h2>Modes de paiement autorisés</h2>
+    <div class="chips">
+      <button
+        type="button"
+        *ngFor="let m of methods"
+        [class.active]="isMethodOn(m.code)"
+        (click)="toggleMethod(m.code)"
+      >
+        {{ m.label }}
+      </button>
+    </div>
+
+    <h2>Numérotation</h2>
+    <div class="checks">
+      <label>
+        <input type="checkbox" formControlName="invoice_numbering_auto" />
+        Factures automatiques
+      </label>
+      <label>
+        <input type="checkbox" formControlName="quote_numbering_auto" />
+        Devis automatiques
+      </label>
+    </div>
+    <p class="muted">
+      Si la numérotation auto est désactivée, le numéro doit être saisi à la
+      création.
+    </p>
+
+    <button type="submit" [disabled]="saving() || form.invalid">
+      {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+    </button>
+  </form>
+
+</section>

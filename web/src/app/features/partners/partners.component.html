@@ -1,0 +1,100 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <p class="crumb">Commercial</p>
+      <h1>Partenaires</h1>
+      <p>Clients / fournisseurs — soldes dérivés des factures (FCFA)</p>
+    </div>
+  </header>
+
+  <p class="error" *ngIf="error()">{{ error() }}</p>
+  <p class="ok" *ngIf="message()">{{ message() }}</p>
+
+  <form
+    class="panel"
+    *ngIf="canManage()"
+    [formGroup]="form"
+    (ngSubmit)="create()"
+  >
+    <div class="grid">
+      <label>Nom <input formControlName="name" /></label>
+      <label>
+        Type
+        <select formControlName="partner_type">
+          <option value="CLIENT">Client</option>
+          <option value="SUPPLIER">Fournisseur</option>
+          <option value="CLIENT_SUPPLIER">Client & fournisseur</option>
+          <option value="SERVICE_PROVIDER">Prestataire</option>
+          <option value="TRANSPORTER">Transporteur</option>
+        </select>
+      </label>
+      <label>Téléphone <input formControlName="phone" /></label>
+      <label>Ville <input formControlName="city" /></label>
+    </div>
+    <button type="submit" [disabled]="form.invalid">Enregistrer</button>
+  </form>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Nom</th>
+          <th>Type</th>
+          <th>Téléphone</th>
+          <th>Ville</th>
+          <th>Créances</th>
+          <th>Dettes</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let p of partners()">
+          <td>{{ p.name }}</td>
+          <td>{{ typeLabel(p.partner_type) }}</td>
+          <td>{{ p.phone || '—' }}</td>
+          <td>{{ p.city || '—' }}</td>
+          <td>{{ p.receivable_xof | number: '1.0-0' }}</td>
+          <td>{{ p.payable_xof | number: '1.0-0' }}</td>
+          <td><button type="button" class="ghost" (click)="open(p)">Détail</button></td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="empty" *ngIf="!partners().length">Aucun partenaire.</p>
+  </div>
+
+  <aside class="panel detail" *ngIf="selected() as p">
+    <div class="section-head">
+      <h2>{{ p.name }}</h2>
+      <button type="button" class="ghost" (click)="closeDetail()">Fermer</button>
+    </div>
+    <p>{{ typeLabel(p.partner_type) }} · {{ p.phone || 'sans tél.' }} · {{ p.city || '—' }}</p>
+    <ng-container *ngIf="selectedBalance() as b">
+      <div class="balance-grid">
+        <article>
+          <span>Créance client</span>
+          <strong>{{ b.receivable_xof | number: '1.0-0' }} FCFA</strong>
+        </article>
+        <article>
+          <span>Dette fournisseur</span>
+          <strong>{{ b.payable_xof | number: '1.0-0' }} FCFA</strong>
+        </article>
+        <article>
+          <span>Facturé client</span>
+          <strong>{{ b.customer_invoiced_xof | number: '1.0-0' }}</strong>
+        </article>
+        <article>
+          <span>Payé client</span>
+          <strong>{{ b.customer_paid_xof | number: '1.0-0' }}</strong>
+        </article>
+        <article>
+          <span>Facturé fournisseur</span>
+          <strong>{{ b.supplier_invoiced_xof | number: '1.0-0' }}</strong>
+        </article>
+        <article>
+          <span>Payé fournisseur</span>
+          <strong>{{ b.supplier_paid_xof | number: '1.0-0' }}</strong>
+        </article>
+      </div>
+    </ng-container>
+  </aside>
+</section>

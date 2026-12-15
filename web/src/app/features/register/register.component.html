@@ -1,0 +1,452 @@
+<div class="auth-page wizard-page">
+  <aside class="auth-aside">
+    <a class="brand" routerLink="/">
+      <span class="mark">FM</span>
+      <strong>FARM MANAGER</strong>
+    </a>
+    <div class="aside-body">
+      <p class="eyebrow">Nouvelle exploitation</p>
+      <h1>Créer une ferme</h1>
+      <p>
+        Identité, propriétaire, localisation et responsables — puis ouvrez
+        l’espace de travail. Les détails opérationnels se complètent ensuite.
+      </p>
+      <ol class="step-rail">
+        <li *ngFor="let t of [1, 2, 3, 4, 5, 6]" [class.active]="step() === t" [class.done]="step() > t">
+          <span>{{ t }}</span>
+          {{
+            t === 1
+              ? 'Général'
+              : t === 2
+                ? 'Propriétaire'
+                : t === 3
+                  ? 'Lieu'
+                  : t === 4
+                    ? 'Caractéristiques'
+                    : t === 5
+                      ? 'Comptes'
+                      : 'Régional'
+          }}
+        </li>
+      </ol>
+    </div>
+    <a routerLink="/" class="back">← Retour à l’accueil</a>
+  </aside>
+
+  <section class="auth-main">
+    <div class="auth-card wizard-card">
+      <p class="step-meta">Étape {{ step() }} sur 6</p>
+      <h2>{{ stepTitle() }}</h2>
+      <p class="hint" *ngIf="step() === 1">Commençons par identifier l’exploitation.</p>
+      <p class="hint" *ngIf="step() === 2">Qui est le propriétaire légal de la ferme ?</p>
+      <p class="hint" *ngIf="step() === 3">Où se situe l’exploitation (Mali) ?</p>
+      <p class="hint" *ngIf="step() === 4">
+        Optionnel — prépare les modules. Vous pourrez compléter plus tard.
+      </p>
+      <p class="hint" *ngIf="step() === 5">
+        Désignez propriétaire et gérant. Un même compte peut cumuler les rôles.
+      </p>
+      <p class="hint" *ngIf="step() === 6">
+        Défauts Mali / FCFA — modifiables ensuite.
+      </p>
+
+      <!-- Étape 1 -->
+      <form *ngIf="step() === 1" class="step-body" [formGroup]="general">
+        <div class="grid">
+          <label class="span-2">
+            Nom de la ferme *
+            <input formControlName="name" placeholder="Ex. Ferme Assourita" />
+          </label>
+          <label>
+            Type d’exploitation *
+            <select formControlName="exploitation_type">
+              <option *ngFor="let t of exploitationTypes" [value]="t.value">
+                {{ t.label }}
+              </option>
+            </select>
+          </label>
+          <label>
+            Date de création *
+            <input type="date" formControlName="founded_at" />
+          </label>
+          <label>
+            Statut *
+            <select formControlName="status">
+              <option value="ACTIVE">Actif</option>
+              <option value="SUSPENDED">Suspendu</option>
+            </select>
+          </label>
+          <label class="span-2">
+            Description
+            <textarea formControlName="description" rows="3"></textarea>
+          </label>
+          <p class="field-note span-2">
+            Le code ferme (ex. FM-A1B2C3) sera généré automatiquement.
+          </p>
+        </div>
+      </form>
+
+      <!-- Étape 2 -->
+      <form *ngIf="step() === 2" class="step-body" [formGroup]="owner">
+        <div class="grid">
+          <label class="span-2">
+            Nom complet *
+            <input formControlName="owner_full_name" />
+          </label>
+          <label>
+            Téléphone principal *
+            <input formControlName="owner_phone" placeholder="+223…" />
+          </label>
+          <label>
+            Téléphone secondaire
+            <input formControlName="owner_phone_secondary" />
+          </label>
+          <label>
+            E-mail
+            <input type="email" formControlName="owner_email" />
+          </label>
+          <label>
+            Type de propriétaire *
+            <select formControlName="owner_kind">
+              <option value="INDIVIDUAL">Individuel</option>
+              <option value="COMPANY">Entreprise</option>
+            </select>
+          </label>
+          <label class="span-2">
+            Adresse personnelle ou professionnelle
+            <input formControlName="owner_address" />
+          </label>
+        </div>
+        <div class="grid company-block" *ngIf="isCompany()">
+          <label class="span-2">
+            Dénomination sociale *
+            <input formControlName="company_name" />
+          </label>
+          <label>
+            Nom du représentant
+            <input formControlName="legal_rep_name" />
+          </label>
+          <label>
+            N° d’immatriculation
+            <input formControlName="registration_number" />
+          </label>
+          <label class="span-2">
+            Identifiant fiscal
+            <input formControlName="tax_id" />
+          </label>
+        </div>
+      </form>
+
+      <!-- Étape 3 -->
+      <form *ngIf="step() === 3" class="step-body" [formGroup]="location">
+        <div class="grid">
+          <label>
+            Pays *
+            <select formControlName="country">
+              <option value="ML">Mali</option>
+            </select>
+          </label>
+          <label>
+            Région *
+            <select formControlName="region">
+              <option *ngFor="let r of maliRegions" [value]="r">{{ r }}</option>
+            </select>
+          </label>
+          <label>
+            Cercle
+            <input formControlName="cercle" />
+          </label>
+          <label>
+            Commune
+            <input formControlName="commune" />
+          </label>
+          <label>
+            Localité / Village
+            <input formControlName="locality" />
+          </label>
+          <label>
+            Superficie
+            <input type="number" formControlName="area_value" min="0" step="0.01" />
+          </label>
+          <label>
+            Unité
+            <select formControlName="area_unit">
+              <option value="HA">Hectare</option>
+              <option value="M2">m²</option>
+            </select>
+          </label>
+          <label class="span-2">
+            Adresse ou indications
+            <input formControlName="address" />
+          </label>
+          <label>
+            Latitude (facultatif)
+            <input formControlName="latitude" placeholder="12.6392" />
+          </label>
+          <label>
+            Longitude (facultatif)
+            <input formControlName="longitude" placeholder="-8.0029" />
+          </label>
+        </div>
+      </form>
+
+      <!-- Étape 4 -->
+      <form *ngIf="step() === 4" class="step-body" [formGroup]="characteristics">
+        <p class="chips-label">Espèces élevées</p>
+        <div class="chips">
+          <button
+            type="button"
+            class="chip"
+            *ngFor="let s of speciesOptions"
+            [class.on]="hasMulti('species', s.value)"
+            (click)="toggleMulti('species', s.value)"
+          >
+            {{ s.label }}
+            <small *ngIf="s.hint"> — {{ s.hint }}</small>
+          </button>
+        </div>
+        <p class="field-note">
+          Bovins = vaches · Ovins = moutons · Caprins = chèvres · Volailles =
+          poules (œufs = activité « Production d’œufs »).
+        </p>
+        <div class="grid">
+          <label>
+            Nb approx. d’animaux
+            <input type="number" formControlName="approx_animals" min="0" />
+          </label>
+          <label>
+            Nb de travailleurs
+            <input type="number" formControlName="workers_count" min="0" />
+          </label>
+          <label>
+            Nb de bâtiments
+            <input type="number" formControlName="buildings_total" min="0" />
+          </label>
+          <label>
+            Bâtiments d’élevage
+            <input type="number" formControlName="buildings_livestock" min="0" />
+          </label>
+        </div>
+        <p class="chips-label">Activités principales</p>
+        <div class="chips">
+          <button
+            type="button"
+            class="chip"
+            *ngFor="let a of activityOptions"
+            [class.on]="hasMulti('activities_primary', a.value)"
+            (click)="toggleMulti('activities_primary', a.value)"
+          >
+            {{ a.label }}
+          </button>
+        </div>
+        <p class="chips-label">Activités secondaires</p>
+        <div class="chips">
+          <button
+            type="button"
+            class="chip"
+            *ngFor="let a of activityOptions"
+            [class.on]="hasMulti('activities_secondary', a.value)"
+            (click)="toggleMulti('activities_secondary', a.value)"
+          >
+            {{ a.label }}
+          </button>
+        </div>
+      </form>
+
+      <!-- Étape 5 -->
+      <form *ngIf="step() === 5" class="step-body" [formGroup]="staff">
+        <div class="role-card">
+          <h3>Propriétaire (compte de connexion) *</h3>
+          <div class="grid">
+            <label>
+              Identifiant *
+              <input formControlName="owner_username" autocomplete="username" />
+            </label>
+            <label>
+              Mot de passe *
+              <input
+                type="password"
+                formControlName="owner_password"
+                autocomplete="new-password"
+              />
+            </label>
+            <label>
+              Prénom
+              <input formControlName="owner_first_name" />
+            </label>
+            <label>
+              Nom
+              <input formControlName="owner_last_name" />
+            </label>
+          </div>
+        </div>
+
+        <div class="role-card">
+          <h3>Gérant *</h3>
+          <label class="check">
+            <input type="checkbox" formControlName="manager_same_as_owner" />
+            Même personne que le propriétaire (cumul des rôles)
+          </label>
+          <div class="grid" *ngIf="!staff.value.manager_same_as_owner">
+            <label>
+              Identifiant *
+              <input formControlName="manager_username" />
+            </label>
+            <label>
+              Mot de passe *
+              <input type="password" formControlName="manager_password" />
+            </label>
+            <label>
+              Prénom
+              <input formControlName="manager_first_name" />
+            </label>
+            <label>
+              Nom
+              <input formControlName="manager_last_name" />
+            </label>
+          </div>
+        </div>
+
+        <div class="role-card">
+          <h3>Administrateur de ferme</h3>
+          <label class="check">
+            <input type="checkbox" formControlName="admin_same_as_owner" />
+            Même personne que le propriétaire
+          </label>
+          <label class="check" *ngIf="!staff.value.admin_same_as_owner">
+            <input type="checkbox" formControlName="admin_same_as_manager" />
+            Même personne que le gérant
+          </label>
+          <div
+            class="grid"
+            *ngIf="!staff.value.admin_same_as_owner && !staff.value.admin_same_as_manager"
+          >
+            <label>
+              Identifiant
+              <input formControlName="admin_username" />
+            </label>
+            <label>
+              Mot de passe
+              <input type="password" formControlName="admin_password" />
+            </label>
+          </div>
+        </div>
+
+        <div class="role-card">
+          <label class="check">
+            <input type="checkbox" formControlName="include_accountant" />
+            Ajouter un comptable (facultatif)
+          </label>
+          <div class="grid" *ngIf="staff.value.include_accountant">
+            <label>
+              Identifiant
+              <input formControlName="accountant_username" />
+            </label>
+            <label>
+              Mot de passe
+              <input type="password" formControlName="accountant_password" />
+            </label>
+          </div>
+          <label class="check">
+            <input type="checkbox" formControlName="include_livestock" />
+            Ajouter un responsable d’élevage (facultatif)
+          </label>
+          <div class="grid" *ngIf="staff.value.include_livestock">
+            <label>
+              Identifiant
+              <input formControlName="livestock_username" />
+            </label>
+            <label>
+              Mot de passe
+              <input type="password" formControlName="livestock_password" />
+            </label>
+          </div>
+        </div>
+      </form>
+
+      <!-- Étape 6 -->
+      <form *ngIf="step() === 6" class="step-body" [formGroup]="regional">
+        <div class="grid">
+          <label>
+            Devise
+            <input formControlName="currency" readonly />
+          </label>
+          <label>
+            Langue
+            <input formControlName="language" readonly />
+          </label>
+          <label>
+            Pays
+            <input formControlName="country" readonly />
+          </label>
+          <label>
+            Fuseau horaire
+            <input formControlName="timezone" readonly />
+          </label>
+          <label class="span-2">
+            Format de date
+            <input formControlName="date_format" readonly />
+          </label>
+        </div>
+        <p class="chips-label">Méthodes de paiement</p>
+        <div class="chips">
+          <button
+            type="button"
+            class="chip"
+            *ngFor="let p of paymentOptions"
+            [class.on]="hasMulti('payment_methods', p.value, 'regional')"
+            (click)="toggleMulti('payment_methods', p.value, 'regional')"
+          >
+            {{ p.label }}
+          </button>
+        </div>
+        <label class="check">
+          <input type="checkbox" formControlName="invoice_numbering_auto" />
+          Numérotation automatique des factures
+        </label>
+        <label class="check">
+          <input type="checkbox" formControlName="quote_numbering_auto" />
+          Numérotation automatique des devis
+        </label>
+      </form>
+
+      <p class="error" *ngIf="error()">{{ error() }}</p>
+
+      <div class="wizard-actions">
+        <button type="button" class="ghost-btn" *ngIf="step() > 1" (click)="back()" [disabled]="loading()">
+          Retour
+        </button>
+        <button
+          type="button"
+          class="ghost-btn"
+          *ngIf="canSkip()"
+          (click)="skip()"
+          [disabled]="loading()"
+        >
+          {{ step() === 6 ? 'Passer et créer' : 'Passer' }}
+        </button>
+        <button
+          type="button"
+          *ngIf="step() < 6"
+          (click)="next()"
+          [disabled]="loading()"
+        >
+          Continuer
+        </button>
+        <button
+          type="button"
+          *ngIf="step() === 6"
+          (click)="finish()"
+          [disabled]="loading()"
+        >
+          {{ loading() ? 'Création…' : 'Créer ma ferme' }}
+        </button>
+      </div>
+
+      <p class="footer-line">
+        Déjà une ferme ?
+        <a routerLink="/login" class="link">Se connecter</a>
+      </p>
+    </div>
+  </section>
+</div>

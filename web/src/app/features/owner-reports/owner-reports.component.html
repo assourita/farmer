@@ -1,0 +1,195 @@
+<section class="page">
+  <app-page-header
+    eyebrow="Gouvernance"
+    title="Rapports au propriétaire"
+    subtitle="Synthèse périodique produite par le gérant — consultation et PDF pour le propriétaire."
+  >
+    <button type="button" *ngIf="canSubmit()" (click)="formOpen.set(!formOpen())">
+      {{ formOpen() ? 'Fermer' : '+ Nouveau rapport' }}
+    </button>
+  </app-page-header>
+
+  <p class="ok" *ngIf="message()">{{ message() }}</p>
+  <p class="error" *ngIf="error()">{{ error() }}</p>
+  <app-loading-state *ngIf="loading()" message="Chargement…"></app-loading-state>
+
+  <form
+    class="panel"
+    *ngIf="canSubmit() && formOpen()"
+    [formGroup]="form"
+    (ngSubmit)="create()"
+  >
+    <h2>Préparer un rapport</h2>
+    <div class="grid">
+      <label class="span-2">Titre <input formControlName="title" /></label>
+      <label>Début <input type="date" formControlName="period_start" /></label>
+      <label>Fin <input type="date" formControlName="period_end" /></label>
+      <label class="span-2">
+        Difficultés
+        <textarea rows="3" formControlName="difficulties"></textarea>
+      </label>
+      <label class="span-2">
+        Recommandations
+        <textarea rows="3" formControlName="recommendations"></textarea>
+      </label>
+    </div>
+    <div class="actions">
+      <button type="submit" [disabled]="form.invalid || saving()">
+        {{ saving() ? '…' : 'Créer le brouillon' }}
+      </button>
+    </div>
+  </form>
+
+  <div class="workspace" [class.with-detail]="!!selected()">
+    <div class="list-col">
+      <ul class="report-list" *ngIf="reports().length; else empty">
+        <li
+          *ngFor="let r of reports()"
+          class="report-card"
+          [class.active]="selected()?.id === r.id"
+          (click)="open(r)"
+        >
+          <div>
+            <strong>{{ r.title }}</strong>
+            <small>
+              {{ r.period_start | date: 'dd/MM/yyyy' }}
+              → {{ r.period_end | date: 'dd/MM/yyyy' }}
+              · {{ statusLabel(r.status) }}
+            </small>
+          </div>
+          <span class="pill" [class.info]="r.status === 'DRAFT'">
+            {{ statusLabel(r.status) }}
+          </span>
+        </li>
+      </ul>
+      <ng-template #empty>
+        <app-empty-state
+          message="Aucun rapport pour le moment."
+        ></app-empty-state>
+      </ng-template>
+    </div>
+
+    <aside class="panel detail" *ngIf="selected() as r">
+      <div class="section-head">
+        <div>
+          <h2>{{ r.title }}</h2>
+          <p class="muted">
+            {{ r.period_start | date: 'dd/MM/yyyy' }} →
+            {{ r.period_end | date: 'dd/MM/yyyy' }}
+            <span *ngIf="r.author_label"> · {{ r.author_label }}</span>
+          </p>
+        </div>
+        <button type="button" class="ghost" (click)="close()">Fermer</button>
+      </div>
+
+      <ng-container *ngIf="snap(r) as s">
+        <div class="kpi-mini" *ngIf="s['livestock'] as live">
+          <div>
+            <span>Effectif</span>
+            <strong>{{ live['effectif_actuel'] }}</strong>
+          </div>
+          <div>
+            <span>Naissances</span>
+            <strong>{{ live['naissances'] }}</strong>
+          </div>
+          <div>
+            <span>Décès</span>
+            <strong>{{ live['deces_periode'] }}</strong>
+          </div>
+          <div *ngIf="live['deces_lots_volailles'] != null">
+            <span>Décès lots volailles</span>
+            <strong>{{ live['deces_lots_volailles'] }}</strong>
+          </div>
+        </div>
+        <div class="kpi-mini" *ngIf="s['aviculture'] as avi">
+          <div>
+            <span>Œufs nets</span>
+            <strong>{{ avi['oeufs_nets'] }}</strong>
+          </div>
+          <div>
+            <span>Œufs cassés</span>
+            <strong>{{ avi['oeufs_casses'] }}</strong>
+          </div>
+          <div>
+            <span>Décès lots</span>
+            <strong>{{ avi['deces_lots'] }}</strong>
+          </div>
+        </div>
+        <div class="kpi-mini" *ngIf="s['finance'] as fin">
+          <div>
+            <span>Recettes</span>
+            <strong>{{ fin['recettes_xof'] | number: '1.0-0' }} FCFA</strong>
+          </div>
+          <div>
+            <span>Dépenses</span>
+            <strong>{{ fin['depenses_xof'] | number: '1.0-0' }} FCFA</strong>
+          </div>
+          <div>
+            <span>Trésorerie</span>
+            <strong>{{ fin['tresorerie_xof'] | number: '1.0-0' }} FCFA</strong>
+          </div>
+          <div>
+            <span>Créances</span>
+            <strong>{{ fin['creances_xof'] | number: '1.0-0' }} FCFA</strong>
+          </div>
+          <div>
+            <span>Dettes</span>
+            <strong>{{ fin['dettes_xof'] | number: '1.0-0' }} FCFA</strong>
+          </div>
+        </div>
+        <div class="kpi-mini" *ngIf="s['stocks'] as stocks">
+          <div>
+            <span>Sorties stock</span>
+            <strong>{{ stocks['sorties_quantite'] }}</strong>
+          </div>
+          <div>
+            <span>Sous seuil</span>
+            <strong>{{ stocks['articles_sous_seuil'] }}</strong>
+          </div>
+          <div>
+            <span>Valeur stock</span>
+            <strong>{{ stocks['valeur_estimee_xof'] | number: '1.0-0' }} FCFA</strong>
+          </div>
+        </div>
+        <div class="kpi-mini" *ngIf="s['commercial'] as com">
+          <div>
+            <span>Achats</span>
+            <strong>{{ com['achats_total_xof'] | number: '1.0-0' }} FCFA</strong>
+          </div>
+          <div>
+            <span>Ventes</span>
+            <strong>{{ com['ventes_total_xof'] | number: '1.0-0' }} FCFA</strong>
+          </div>
+        </div>
+        <div class="kpi-mini" *ngIf="s['sante'] as sante">
+          <div>
+            <span>Actes sanitaires</span>
+            <strong>{{ sante['actes_periode'] }}</strong>
+          </div>
+        </div>
+      </ng-container>
+
+      <section class="detail-block" *ngIf="r.difficulties">
+        <h3>Difficultés</h3>
+        <p>{{ r.difficulties }}</p>
+      </section>
+      <section class="detail-block" *ngIf="r.recommendations">
+        <h3>Recommandations</h3>
+        <p>{{ r.recommendations }}</p>
+      </section>
+
+      <div class="actions">
+        <button type="button" (click)="downloadPdf(r)">Télécharger PDF</button>
+        <button
+          type="button"
+          *ngIf="canSubmit() && r.status === 'DRAFT'"
+          [disabled]="saving()"
+          (click)="submit(r)"
+        >
+          Soumettre au propriétaire
+        </button>
+        <a class="link" routerLink="/app/spaces/owner">Espace propriétaire</a>
+      </div>
+    </aside>
+  </div>
+</section>

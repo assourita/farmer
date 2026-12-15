@@ -1,0 +1,219 @@
+<section class="page role-space livestock-space">
+  <app-page-header
+    title="Espace élevage"
+    [subtitle]="(auth.activeFarm()?.name || 'Ferme') + ' · Responsable d’élevage'"
+  >
+    <div class="header-actions">
+      <span class="space-badge">Élevage</span>
+      <a class="link" routerLink="/app/animals">Animaux</a>
+    </div>
+  </app-page-header>
+
+  <p class="space-note">
+    Animaux, lots et équipe. Vous demandez les achats — le gérant approuve.
+    <br />
+    <strong>Bovins</strong> = vaches/zébus · <strong>Ovins</strong> = moutons ·
+    <strong>Caprins</strong> = chèvres · <strong>Volailles</strong> = poules
+    (pondeuses → <a routerLink="/app/eggs">œufs</a>).
+  </p>
+
+  <p class="ok" *ngIf="msg()">{{ msg() }}</p>
+  <p class="error" *ngIf="error()">{{ error() }}</p>
+  <app-loading-state *ngIf="loading()" message="Chargement…"></app-loading-state>
+
+  <ng-container *ngIf="!loading() && !error()">
+    <div class="kpi-grid">
+      <app-stat-card label="Effectif" [value]="total()" icon="paw-print" link="/app/animals"></app-stat-card>
+      <app-stat-card label="Malades" [value]="sick()" icon="heart-pulse" link="/app/health" [tone]="sick() ? 'warn' : 'default'"></app-stat-card>
+      <app-stat-card label="Œufs aujourd’hui" [value]="eggsToday()" icon="package" link="/app/eggs"></app-stat-card>
+      <app-stat-card
+        label="Taux de ponte"
+        [value]="layRateToday() != null ? layRateToday() + ' %' : '—'"
+        icon="bar-chart-3"
+        link="/app/eggs"
+      ></app-stat-card>
+      <app-stat-card label="Rappels santé" [value]="reminderCount()" icon="bell" link="/app/health"></app-stat-card>
+      <app-stat-card label="Tâches" [value]="tasks().length" icon="clipboard-list" link="/app/tasks"></app-stat-card>
+    </div>
+
+    <div class="dash-row">
+      <form class="panel" [formGroup]="taskForm" (ngSubmit)="assignTask()">
+        <h2>Affecter une tâche</h2>
+        <div class="grid-form">
+          <label class="span-2">Titre <input formControlName="title" /></label>
+          <label>
+            Employé
+            <select formControlName="assigned_employee">
+              <option value="">— non assigné —</option>
+              <option *ngFor="let e of employees()" [value]="e.id">
+                {{ e.full_name || e.last_name + ' ' + e.first_name }}
+              </option>
+            </select>
+          </label>
+          <label>
+            Priorité
+            <select formControlName="priority">
+              <option value="LOW">Basse</option>
+              <option value="MEDIUM">Moyenne</option>
+              <option value="HIGH">Haute</option>
+              <option value="URGENT">Urgente</option>
+            </select>
+          </label>
+          <label class="span-2">Description <input formControlName="description" /></label>
+        </div>
+        <button type="submit" [disabled]="taskForm.invalid">Créer</button>
+      </form>
+
+      <form class="panel" [formGroup]="purchaseForm" (ngSubmit)="requestPurchase()">
+        <h2>Demande d’approvisionnement</h2>
+        <div class="grid-form">
+          <label class="span-2">Besoin <input formControlName="description" placeholder="Aliment, matériel…" /></label>
+          <label>Quantité <input formControlName="quantity" /></label>
+          <label>Motif <input formControlName="notes" /></label>
+        </div>
+        <button type="submit" [disabled]="purchaseForm.invalid">Soumettre au gérant</button>
+      </form>
+    </div>
+
+    <div class="dash-row">
+      <form class="panel" [formGroup]="weightForm" (ngSubmit)="addWeight()">
+        <h2>Pesée rapide</h2>
+        <div class="grid-form">
+          <label>
+            Animal
+            <select formControlName="animal">
+              <option value="">—</option>
+              <option *ngFor="let a of animals()" [value]="a.id">
+                {{ a.internal_id }}{{ a.name ? ' · ' + a.name : '' }}
+              </option>
+            </select>
+          </label>
+          <label>Poids (kg) <input formControlName="weight_kg" /></label>
+        </div>
+        <button type="submit" [disabled]="weightForm.invalid">Enregistrer</button>
+      </form>
+
+      <form class="panel" [formGroup]="batchEventForm" (ngSubmit)="addBatchEvent()">
+        <h2>Événement de lot</h2>
+        <div class="grid-form">
+          <label>
+            Lot
+            <select formControlName="batch">
+              <option value="">—</option>
+              <option *ngFor="let b of batches()" [value]="b.id">
+                {{ b.code }} · {{ b.name }} ({{ b.current_count }})
+              </option>
+            </select>
+          </label>
+          <label>
+            Type
+            <select formControlName="event_type">
+              <option value="ENTRY">Entrée</option>
+              <option value="EXIT">Sortie</option>
+              <option value="BIRTH">Naissance</option>
+              <option value="DEATH">Décès</option>
+              <option value="SALE">Vente</option>
+              <option value="ADJUSTMENT">Ajustement</option>
+            </select>
+          </label>
+          <label>Quantité <input formControlName="quantity" /></label>
+          <label>Motif <input formControlName="reason" /></label>
+        </div>
+        <button type="submit" [disabled]="batchEventForm.invalid">Enregistrer</button>
+      </form>
+    </div>
+
+    <form class="panel" [formGroup]="animalForm" (ngSubmit)="createAnimal()">
+      <h2>Nouvel animal</h2>
+      <div class="grid-form">
+        <label>
+          Espèce
+          <select formControlName="species">
+            <option value="">—</option>
+            <option *ngFor="let s of species()" [value]="s.id">
+              {{ speciesLabel(s.code || s.name, s.name) }}
+            </option>
+          </select>
+        </label>
+        <label>Identifiant interne <input formControlName="internal_id" /></label>
+        <label>Nom <input formControlName="name" /></label>
+        <label>
+          Sexe
+          <select formControlName="sex">
+            <option value="UNKNOWN">Inconnu</option>
+            <option value="FEMALE">Femelle</option>
+            <option value="MALE">Mâle</option>
+          </select>
+        </label>
+      </div>
+      <button type="submit" [disabled]="animalForm.invalid">Créer</button>
+      <a class="link" routerLink="/app/animals" style="margin-left: 0.75rem">Tous les animaux</a>
+    </form>
+
+    <div class="dash-row">
+      <section class="panel">
+        <div class="section-head"><h2>Lots actifs</h2><a routerLink="/app/batches">Lots</a></div>
+        <ul class="item-list" *ngIf="batches().length; else emptyB">
+          <li *ngFor="let b of batches()">
+            <div>
+              <strong>{{ b.code }} · {{ b.name }}</strong>
+              <small>{{ b.species_name }} · {{ b.current_count }} têtes</small>
+            </div>
+          </li>
+        </ul>
+        <ng-template #emptyB><app-empty-state message="Aucun lot actif."></app-empty-state></ng-template>
+      </section>
+      <section class="panel">
+        <div class="section-head"><h2>Rappels santé</h2><a routerLink="/app/health">Santé</a></div>
+        <ul class="item-list" *ngIf="reminders().length; else emptyR">
+          <li *ngFor="let r of reminders()">
+            <div>
+              <strong>{{ r.animal_label || r.record_type || 'Rappel' }}</strong>
+              <small>{{ r.next_action_at | date: 'dd/MM/yyyy' }}</small>
+            </div>
+          </li>
+        </ul>
+        <ng-template #emptyR><app-empty-state message="Aucun rappel."></app-empty-state></ng-template>
+      </section>
+    </div>
+
+    <div class="dash-row">
+      <section class="panel">
+        <div class="section-head"><h2>Animaux</h2><a routerLink="/app/animals">Tous</a></div>
+        <ul class="item-list" *ngIf="animals().length; else emptyA">
+          <li *ngFor="let a of animals()">
+            <div>
+              <strong>{{ a.internal_id }}{{ a.name ? ' · ' + a.name : '' }}</strong>
+              <small>{{ a.species_name || '—' }} · {{ a.status }}</small>
+            </div>
+            <a [routerLink]="['/app/animals', a.id]">Fiche</a>
+          </li>
+        </ul>
+        <ng-template #emptyA><app-empty-state message="Aucun animal."></app-empty-state></ng-template>
+      </section>
+      <section class="panel">
+        <div class="section-head"><h2>Mes demandes d’achat</h2><a routerLink="/app/purchasing">Achats</a></div>
+        <ul class="item-list" *ngIf="myRequests().length; else emptyReq">
+          <li *ngFor="let r of myRequests()">
+            <div>
+              <strong>{{ r.number }}</strong>
+              <small>{{ r.category }} · {{ r.status }}</small>
+            </div>
+            <span>{{ r.total_estimated_xof }} FCFA</span>
+          </li>
+        </ul>
+        <ng-template #emptyReq><app-empty-state message="Aucune demande en cours."></app-empty-state></ng-template>
+        <div class="section-head" style="margin-top: 1rem"><h2>Tâches ouvertes</h2></div>
+        <ul class="item-list" *ngIf="tasks().length; else emptyT">
+          <li *ngFor="let t of tasks()">
+            <div>
+              <strong>{{ t.title }}</strong>
+              <small>{{ t.assigned_employee_name || 'Non assigné' }}</small>
+            </div>
+          </li>
+        </ul>
+        <ng-template #emptyT><app-empty-state message="Aucune tâche."></app-empty-state></ng-template>
+      </section>
+    </div>
+  </ng-container>
+</section>

@@ -1,0 +1,297 @@
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { NgFor, NgIf } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
+import { AuthService } from '../../core/auth.service';
+import { FarmApiService } from '../../core/farm-api.service';
+import { Employee, FarmMembership, FarmRole } from '../../core/models';
+import { roleCodesFromMembership } from '../../core/role-space';
+import {
+  EmptyStateComponent,
+  LoadingStateComponent,
+  PageHeaderComponent,
+  StatCardComponent,
+} from '../../shared';
+
+/** Rôles réservés au propriétaire (nomination). */
+const OWNER_GATED_ROLES = new Set(['OWNER', 'FARM_MANAGER', 'ADMIN']);
+
+@Component({
+  selector: 'app-team',
+  standalone: true,
+  imports: [
+    NgFor,
+    NgIf,
+    RouterLink,
+    ReactiveFormsModule,
+    PageHeaderComponent,
+    StatCardComponent,
+    LoadingStateComponent,
+    EmptyStateComponent,
+  ],
+  templateUrl: './team.component.html',
+  styleUrl: './team.component.scss',
+})
+export class TeamComponent implements OnInit {
+  private readonly api = inject(FarmApiService);
+  private readonly auth = inject(AuthService);
+  private readonly fb = inject(FormBuilder);
+
+  readonly members = signal<FarmMembership[]>([]);
+  readonly allRoles = signal<FarmRole[]>([]);
+  readonly employees = signal<Employee[]>([]);
+  readonly loading = signal(true);
+  readonly error = signal('');
+  readonly message = signal('');
+  readonly canManage = signal(false);
+  readonly isOwner = computed(() =>
+    roleCodesFromMembership(this.auth.activeMembership()).includes('OWNER')
+  );
+  /** Rôles proposés : OWNER/ADMIN/MANAGER seulement si acteur = propriétaire. */
+  readonly roles = computed(() =>
+    this.allRoles().filter((r) => this.canToggleRole(r.code))
+  );
+  readonly selectedInviteRoles = signal<string[]>(['EMPLOYEE']);
+  readonly query = signal('');
+  readonly filterStatus = signal<'all' | 'active' | 'inactive'>('all');
+  readonly filterRole = signal('');
+  readonly selectedId = signal<string | null>(null);
+  readonly inviteOpen = signal(false);
+  /** Brouillon rôles / statut — enregistrés uniquement via « Enregistrer ». */
+  readonly draftRoles = signal<string[]>([]);
+  readonly draftActive = signal(true);
+  readonly saving = signal(false);
+
+  readonly form = this.fb.nonNullable.group({
+    username: ['', Validators.required],
+  });
+
+  readonly activeCount = computed(
+    () => this.members().filter((m) => m.is_active).length
+  );
+  readonly financeCount = computed(
+    () => this.members().filter((m) => m.can_approve_financial).length
+  );
+
+  readonly filteredMembers = computed(() => {
+    let list = this.members();
+    const st = this.filterStatus();
+    if (st === 'active') list = list.filter((m) => m.is_active);
+    if (st === 'inactive') list = list.filter((m) => !m.is_active);
+    const role = this.filterRole();
+    if (role) {
+      list = list.filter((m) =>
+        (m.role_codes || [m.role_code]).includes(role)
+      );
+    }
+    const q = this.query().trim().toLowerCase();
+    if (q) {
+      list = list.filter((m) => {
+        const label = `${m.user_label || ''} ${m.username || ''}`.toLowerCase();
+        return label.includes(q);
+      });
+    }
+    return list;
+  });
+
+  readonly selected = computed(() => {
+    const id = this.selectedId();
+    if (!id) return null;
+    return this.members().find((m) => m.id === id) || null;
+  });
+
+  readonly selectedEmployee = computed(() => {
+    const m = this.selected();
+    if (!m?.user_id) return null;
+    return this.employees().find((e) => e.user === m.user_id) || null;
+  });
+
+  readonly isDirty = computed(() => {
+    const m = this.selected();
+    if (!m) return false;
+    const savedRoles = [...(m.role_codes || [m.role_code])].sort().join(',');
+    const draft = [...this.draftRoles()].sort().join(',');
+    return draft !== savedRoles || this.draftActive() !== m.is_active;
+  });
+
+  ngOnInit(): void {
+    this.canManage.set(this.auth.hasPermission('users.manage'));
+    if (!this.canManage()) {
+      this.loading.set(false);
+      this.error.set('Accès réservé à la gestion des comptes et rôles.');
+      return;
+    }
+    this.reload();
+  }
+
+  reload(after?: () => void): void {
+    this.loading.set(true);
+    forkJoin({
+      roles: this.api.listFarmRoles().pipe(catchError(() => of([] as FarmRole[]))),
+      members: this.api
+        .listFarmMembers()
+        .pipe(catchError(() => of([] as FarmMembership[]))),
+      employees: this.api
+        .listEmployees()
+        .pipe(catchError(() => of({ results: [] as Employee[] }))),
+    }).subscribe({
+      next: (res) => {
+        this.allRoles.set(res.roles);
+        this.members.set(res.members);
+        this.employees.set(res.employees.results || []);
+        this.loading.set(false);
+        this.error.set('');
+        const id = this.selectedId();
+        if (id) {
+          const updated = res.members.find((x) => x.id === id);
+          if (updated) {
+            this.draftRoles.set([...(updated.role_codes || [updated.role_code])]);
+            this.draftActive.set(updated.is_active);
+          }
+        }
+        after?.();
+      },
+      error: () => {
+        this.loading.set(false);
+        this.error.set('Impossible de charger les comptes.');
+      },
+    });
+  }
+
+  openMember(m: FarmMembership): void {
+    this.selectedId.set(m.id);
+    this.draftRoles.set([...(m.role_codes || [m.role_code])]);
+    this.draftActive.set(m.is_active);
+  }
+
+  closeDetail(): void {
+    this.selectedId.set(null);
+    this.draftRoles.set([]);
+    this.draftActive.set(true);
+  }
+
+  resetDraft(): void {
+    const m = this.selected();
+    if (!m) return;
+    this.draftRoles.set([...(m.role_codes || [m.role_code])]);
+    this.draftActive.set(m.is_active);
+    this.error.set('');
+  }
+
+  toggleInviteRole(code: string, checked: boolean): void {
+    if (!this.canToggleRole(code)) return;
+    const cur = new Set(this.selectedInviteRoles());
+    if (checked) cur.add(code);
+    else cur.delete(code);
+    if (!cur.size) cur.add('EMPLOYEE');
+    this.selectedInviteRoles.set([...cur]);
+  }
+
+  canToggleRole(code: string): boolean {
+    if (OWNER_GATED_ROLES.has(code) && !this.isOwner()) return false;
+    return true;
+  }
+
+  inviteHas(code: string): boolean {
+    return this.selectedInviteRoles().includes(code);
+  }
+
+  draftHas(code: string): boolean {
+    return this.draftRoles().includes(code);
+  }
+
+  roleNames(member: FarmMembership): string[] {
+    const codes = member.role_codes || [member.role_code];
+    const byCode = new Map(this.roles().map((r) => [r.code, r.name]));
+    return codes.map((c) => byCode.get(c) || c);
+  }
+
+  invite(): void {
+    if (this.form.invalid) return;
+    const username = this.form.getRawValue().username;
+    const role_codes = this.selectedInviteRoles();
+    this.api.inviteFarmMember({ username, role_codes }).subscribe({
+      next: () => {
+        this.message.set(`Compte ${username} — rôles : ${role_codes.join(', ')}`);
+        this.error.set('');
+        this.form.patchValue({ username: '' });
+        this.selectedInviteRoles.set(['EMPLOYEE']);
+        this.inviteOpen.set(false);
+        this.reload();
+      },
+      error: (err) =>
+        this.error.set(
+          err?.error?.detail || 'Invitation impossible (utilisateur introuvable ?).'
+        ),
+    });
+  }
+
+  toggleDraftRole(code: string, checked: boolean): void {
+    if (!this.canToggleRole(code)) {
+      this.error.set(
+        'Seul le propriétaire peut attribuer Propriétaire, Admin de ferme ou Gérant.'
+      );
+      return;
+    }
+    const cur = new Set(this.draftRoles());
+    if (checked) cur.add(code);
+    else cur.delete(code);
+    if (!cur.size) {
+      this.error.set('Au moins un rôle est requis.');
+      return;
+    }
+    this.error.set('');
+    this.draftRoles.set([...cur]);
+  }
+
+  setDraftActive(active: boolean): void {
+    this.draftActive.set(active);
+  }
+
+  saveMember(): void {
+    const m = this.selected();
+    if (!m || !this.isDirty() || this.saving()) return;
+    const role_codes = this.draftRoles();
+    if (!role_codes.length) {
+      this.error.set('Au moins un rôle est requis.');
+      return;
+    }
+    this.saving.set(true);
+    this.api
+      .updateFarmMember(m.id, {
+        role_codes,
+        is_active: this.draftActive(),
+      })
+      .subscribe({
+        next: () => {
+          this.message.set(
+            `Compte enregistré — ${m.user_label || m.username}.`
+          );
+          this.error.set('');
+          this.saving.set(false);
+          this.reload();
+        },
+        error: (err) => {
+          this.saving.set(false);
+          this.error.set(
+            err?.error?.detail || 'Enregistrement du compte impossible.'
+          );
+        },
+      });
+  }
+
+  financeHint(role: FarmRole): string {
+    return role.can_approve_financial ? ' · finance' : '';
+  }
+
+  initials(member: FarmMembership): string {
+    const label = (member.user_label || member.username || '?').trim();
+    const parts = label.split(/\s+/);
+    if (parts.length >= 2) {
+      return (parts[0].charAt(0) + parts[1].charAt(0)).toUpperCase();
+    }
+    return label.slice(0, 2).toUpperCase();
+  }
+}

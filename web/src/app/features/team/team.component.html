@@ -1,0 +1,248 @@
+<section class="page team-page">
+  <app-page-header
+    eyebrow="Gouvernance"
+    title="Comptes & rôles"
+    subtitle="Comptes de la ferme. Seul le propriétaire nomme le gérant et l’admin local. L’admin plateforme est hors de cet écran."
+  >
+    <a class="link" routerLink="/app/employees">Fiches personnel</a>
+    <button
+      type="button"
+      *ngIf="canManage()"
+      (click)="inviteOpen.set(!inviteOpen())"
+    >
+      {{ inviteOpen() ? 'Fermer' : '+ Ajouter un compte' }}
+    </button>
+  </app-page-header>
+
+  <p class="error" *ngIf="error()">{{ error() }}</p>
+  <p class="ok" *ngIf="message()">{{ message() }}</p>
+  <app-loading-state *ngIf="loading()" message="Chargement des comptes…"></app-loading-state>
+
+  <ng-container *ngIf="canManage() && !loading()">
+    <div class="kpi-grid">
+      <app-stat-card
+        label="Comptes"
+        [value]="members().length"
+        icon="users"
+      ></app-stat-card>
+      <app-stat-card
+        label="Actifs"
+        [value]="activeCount()"
+        icon="check-circle"
+      ></app-stat-card>
+      <app-stat-card
+        label="Approbation finance"
+        [value]="financeCount()"
+        icon="shield"
+        [tone]="financeCount() ? 'warn' : 'default'"
+      ></app-stat-card>
+      <app-stat-card
+        label="Rôles disponibles"
+        [value]="roles().length"
+        icon="layout-dashboard"
+      ></app-stat-card>
+    </div>
+
+    <form
+      class="panel invite-panel"
+      *ngIf="inviteOpen()"
+      [formGroup]="form"
+      (ngSubmit)="invite()"
+    >
+      <h2>Rattacher un utilisateur existant</h2>
+      <p class="hint">
+        L’utilisateur doit déjà avoir un compte (identifiant de connexion).
+      </p>
+      <div class="grid">
+        <label class="span-2">
+          Identifiant
+          <input
+            formControlName="username"
+            placeholder="nom d’utilisateur"
+            autocomplete="off"
+          />
+        </label>
+      </div>
+      <fieldset class="role-pick">
+        <legend>Rôles (cumulables)</legend>
+        <label class="check" *ngFor="let r of roles()">
+          <input
+            type="checkbox"
+            [checked]="inviteHas(r.code)"
+            (change)="toggleInviteRole(r.code, $any($event.target).checked)"
+          />
+          <span>
+            {{ r.name }}
+            <small *ngIf="r.can_approve_financial">finance</small>
+          </span>
+        </label>
+      </fieldset>
+      <div class="actions">
+        <button type="submit" [disabled]="form.invalid">Attribuer</button>
+        <button type="button" class="ghost" (click)="inviteOpen.set(false)">
+          Annuler
+        </button>
+      </div>
+    </form>
+
+    <div class="workspace" [class.with-detail]="!!selected()">
+      <div class="list-col">
+        <div class="toolbar">
+          <input
+            class="search"
+            type="search"
+            placeholder="Rechercher un compte…"
+            [value]="query()"
+            (input)="query.set($any($event.target).value)"
+          />
+          <div class="filters">
+            <button
+              type="button"
+              [class.active]="filterStatus() === 'all'"
+              (click)="filterStatus.set('all')"
+            >
+              Tous
+            </button>
+            <button
+              type="button"
+              [class.active]="filterStatus() === 'active'"
+              (click)="filterStatus.set('active')"
+            >
+              Actifs
+            </button>
+            <button
+              type="button"
+              [class.active]="filterStatus() === 'inactive'"
+              (click)="filterStatus.set('inactive')"
+            >
+              Inactifs
+            </button>
+          </div>
+          <select
+            class="role-filter"
+            [value]="filterRole()"
+            (change)="filterRole.set($any($event.target).value)"
+          >
+            <option value="">Tous les rôles</option>
+            <option *ngFor="let r of roles()" [value]="r.code">{{ r.name }}</option>
+          </select>
+        </div>
+
+        <ul class="member-list" *ngIf="filteredMembers().length; else emptyMembers">
+          <li
+            *ngFor="let m of filteredMembers()"
+            class="member-card"
+            [class.active]="selectedId() === m.id"
+            [class.inactive]="!m.is_active"
+            (click)="openMember(m)"
+          >
+            <span class="avatar">{{ initials(m) }}</span>
+            <div class="meta">
+              <strong>{{ m.user_label || m.username }}</strong>
+              <small>{{ '@' + m.username }}</small>
+              <div class="chips">
+                <span class="chip" *ngFor="let name of roleNames(m)">{{ name }}</span>
+                <span class="chip finance" *ngIf="m.can_approve_financial">Finance</span>
+              </div>
+            </div>
+            <span class="pill" [class.danger]="!m.is_active">
+              {{ m.is_active ? 'Actif' : 'Inactif' }}
+            </span>
+          </li>
+        </ul>
+        <ng-template #emptyMembers>
+          <app-empty-state message="Aucun compte pour ce filtre."></app-empty-state>
+        </ng-template>
+      </div>
+
+      <aside class="panel detail" *ngIf="selected() as m">
+        <div class="section-head">
+          <div class="detail-title">
+            <span class="avatar lg">{{ initials(m) }}</span>
+            <div>
+              <h2>{{ m.user_label || m.username }}</h2>
+              <p class="muted">{{ '@' + m.username }}</p>
+            </div>
+          </div>
+          <button type="button" class="ghost" (click)="closeDetail()">Fermer</button>
+        </div>
+
+        <div class="detail-stats">
+          <div>
+            <span>Statut actuel</span>
+            <strong>{{ m.is_active ? 'Compte actif' : 'Compte inactif' }}</strong>
+          </div>
+          <div>
+            <span>Approbation finance</span>
+            <strong>{{ m.can_approve_financial ? 'Oui (gérant)' : 'Non' }}</strong>
+          </div>
+        </div>
+
+        <section class="detail-block">
+          <h3>Statut du compte</h3>
+          <label class="check">
+            <input
+              type="checkbox"
+              [checked]="draftActive()"
+              (change)="setDraftActive($any($event.target).checked)"
+            />
+            <span>Compte actif</span>
+          </label>
+        </section>
+
+        <section class="detail-block">
+          <h3>Rôles</h3>
+          <div class="role-pick">
+            <label class="check" *ngFor="let r of roles()">
+              <input
+                type="checkbox"
+                [checked]="draftHas(r.code)"
+                (change)="toggleDraftRole(r.code, $any($event.target).checked)"
+              />
+              <span>
+                {{ r.name }}{{ financeHint(r) }}
+              </span>
+            </label>
+          </div>
+        </section>
+
+        <section class="detail-block" *ngIf="selectedEmployee() as emp; else noFiche">
+          <h3>Fiche personnel liée</h3>
+          <p>
+            <strong>{{ emp.full_name || emp.last_name + ' ' + emp.first_name }}</strong>
+            · {{ emp.job_title || 'Sans poste' }}
+          </p>
+          <a class="link" [routerLink]="'/app/employees'" [queryParams]="{ id: emp.id }">
+            Voir la fiche complète
+          </a>
+        </section>
+        <ng-template #noFiche>
+          <section class="detail-block">
+            <h3>Fiche personnel</h3>
+            <p class="muted">Aucune fiche RH liée à ce compte.</p>
+            <a class="link" routerLink="/app/employees">Créer / lier depuis Personnel</a>
+          </section>
+        </ng-template>
+
+        <p class="dirty-hint" *ngIf="isDirty()">Modifications non enregistrées.</p>
+        <div class="actions">
+          <button
+            type="button"
+            [disabled]="!isDirty() || saving()"
+            (click)="saveMember()"
+          >
+            {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+          </button>
+          <button
+            type="button"
+            class="ghost"
+            [disabled]="!isDirty() || saving()"
+            (click)="resetDraft()"
+          >
+            Annuler
+          </button>
+        </div>
+      </aside>
+    </div>
+  </ng-container>
+</section>

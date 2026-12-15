@@ -1,0 +1,71 @@
+<div class="auth-page">
+  <aside class="auth-aside">
+    <a class="brand" routerLink="/">
+      <span class="mark">FM</span>
+      <strong>FARM MANAGER</strong>
+    </a>
+    <div class="aside-body">
+      <p class="eyebrow">Espace sécurisé</p>
+      <h1>Bienvenue sur votre exploitation</h1>
+      <p>
+        Accédez au pilotage du cheptel, des stocks, du commercial et de la
+        trésorerie — en FCFA, multi-fermes.
+      </p>
+      <ul>
+        <li>Tableau de bord et alertes</li>
+        <li>Élevage, santé et lots</li>
+        <li>Achats, ventes et factures</li>
+        <li>Sync mobile terrain</li>
+      </ul>
+    </div>
+    <a routerLink="/" class="back">← Retour à l’accueil</a>
+  </aside>
+
+  <section class="auth-main">
+    <form class="auth-card" [formGroup]="form" (ngSubmit)="submit()">
+      <h2>Connexion</h2>
+      <p class="hint">Compte gérant ou collaborateur de ferme.</p>
+
+      <label>
+        Nom d'utilisateur
+        <input formControlName="username" autocomplete="username" />
+      </label>
+
+      <label>
+        Mot de passe
+        <input
+          type="password"
+          formControlName="password"
+          autocomplete="current-password"
+        />
+      </label>
+
+      <p class="error" *ngIf="error()">{{ error() }}</p>
+
+      <button type="submit" [disabled]="loading() || form.invalid">
+        {{ loading() ? 'Connexion…' : 'Se connecter' }}
+      </button>
+
+      <p class="footer-line">
+        Pas encore de ferme ?
+        <a routerLink="/register" class="link">Créer une ferme</a>
+      </p>
+
+      <details class="demo-accounts">
+        <summary>Comptes démo par rôle</summary>
+        <p>Mot de passe : <code>Ferme2026!</code></p>
+        <ul>
+          <li><code>prop.ferme</code> — Propriétaire</li>
+          <li><code>gerant.ferme</code> — Gérant</li>
+          <li><code>elevage.ferme</code> — Élevage</li>
+          <li><code>vet.ferme</code> — Vétérinaire</li>
+          <li><code>magasin.ferme</code> — Magasinier</li>
+          <li><code>compta.ferme</code> — Comptable</li>
+          <li><code>commercial.ferme</code> — Commercial</li>
+          <li><code>ouvrier.ferme</code> — Employé</li>
+          <li><code>admin.ferme</code> — Admin</li>
+        </ul>
+      </details>
+    </form>
+  </section>
+</div>

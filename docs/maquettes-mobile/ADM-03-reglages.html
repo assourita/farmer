@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>ADM-03 Réglages — Admin</title>
+    <link rel="stylesheet" href="assets/mock.css" />
+  </head>
+  <body>
+    <div class="stage">
+      <div class="stage-bar">
+        <a href="ADM-02-equipe.html">← Préc.</a>
+        <a href="index.html">Index →</a>
+      </div>
+      <div class="phone">
+        <header class="app-header">
+          <button type="button" class="icon-btn" data-action="open-menu" aria-label="Menu">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="4" y1="6" x2="20" y2="6" /><line x1="4" y1="12" x2="20" y2="12" /><line x1="4" y1="18" x2="20" y2="18" />
+            </svg>
+          </button>
+          <div class="brand">
+            <span class="brand-name">FARM MANAGER</span>
+            <span class="brand-sub">Ferme Assourita · Admin</span>
+          </div>
+          <div class="header-actions">
+            <button type="button" class="icon-btn" data-action="profil" aria-label="Profil"><span class="avatar">MK</span></button>
+          </div>
+        </header>
+        <button type="button" class="backdrop" data-action="close-menu" aria-label="Fermer"></button>
+        <aside class="sidebar">
+          <div class="sidebar-head"><strong>Menu admin</strong><small>Comptes · pas de finance</small></div>
+          <nav>
+            <a href="ADM-01-accueil.html">Configuration</a>
+            <a href="ADM-02-equipe.html">Utilisateurs & rôles</a>
+            <a class="active" href="ADM-03-reglages.html">Paramètres régionaux</a>
+          </nav>
+        </aside>
+        <main class="content">
+          <div class="sync-pill">● En ligne</div>
+          <h1 class="page-title">Réglages ferme</h1>
+          <p class="page-sub">Paramètres régionaux</p>
+          <label class="field">
+            <span>Devise</span>
+            <input value="XOF" />
+          </label>
+          <label class="field">
+            <span>Pays</span>
+            <input value="ML" />
+          </label>
+          <label class="field">
+            <span>Œufs / plateau</span>
+            <input type="number" value="30" />
+          </label>
+          <label class="field">
+            <span>Format date</span>
+            <input value="DD/MM/YYYY" />
+          </label>
+          <button type="button" class="btn btn-primary">Enregistrer</button>
+        </main>
+        <nav class="tabbar">
+          <a href="ADM-01-accueil.html">Accueil</a>
+          <a href="ADM-02-equipe.html">Équipe</a>
+          <a class="active" href="ADM-03-reglages.html">Réglages</a>
+          <a href="EMP-11-plus.html">Plus</a>
+        </nav>
+      </div>
+      <p class="annot"><strong>ADM-03</strong> — GET/PATCH /farms/settings/ (devise, plateaux, formats).</p>
+    </div>
+    <script src="assets/mock.js"></script>
+  </body>
+</html>

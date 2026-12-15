@@ -1,0 +1,294 @@
+<section class="page">
+  <app-page-header
+    title="Aviculture — œufs &amp; pondeuses"
+    subtitle="Collecte (œufs ou plateaux), calibrage, taux de ponte, mortalités, consommation d’aliment."
+  >
+    <a class="link" routerLink="/app/batches">Lots volailles</a>
+    <a class="link" routerLink="/app/inventory">Stock</a>
+    <a class="link" routerLink="/app/sales">Ventes</a>
+  </app-page-header>
+
+  <p class="space-note">
+    <strong>1 plateau = {{ eggsPerTray() }} œufs</strong> (réglage ferme).
+    Les pondeuses se gèrent en <strong>lots</strong>. Mortalité = événements
+    « décès » sur le lot.
+  </p>
+
+  <p class="ok" *ngIf="message()">{{ message() }}</p>
+  <p class="error" *ngIf="error()">{{ error() }}</p>
+  <app-loading-state *ngIf="loading()" message="Chargement…"></app-loading-state>
+
+  <div class="kpi-grid" *ngIf="summary() as s">
+    <app-stat-card label="Œufs aujourd’hui" [value]="s.eggs_net" icon="layers"></app-stat-card>
+    <app-stat-card
+      label="Taux de ponte"
+      [value]="s.lay_rate_percent_avg != null ? s.lay_rate_percent_avg + ' %' : '—'"
+      icon="bar-chart-3"
+    ></app-stat-card>
+    <app-stat-card
+      label="Décès lots (jour)"
+      [value]="s.deaths_count ?? 0"
+      icon="alert-triangle"
+      [tone]="(s.deaths_count || 0) ? 'warn' : 'default'"
+    ></app-stat-card>
+    <app-stat-card
+      label="Stock œufs"
+      [value]="s.stock_on_hand"
+      icon="package"
+      link="/app/inventory"
+    ></app-stat-card>
+  </div>
+
+  <div class="kpi-grid" *ngIf="kpi() as k">
+    <app-stat-card
+      label="Œufs nets (7 j.)"
+      [value]="k.eggs_net"
+      icon="layers"
+    ></app-stat-card>
+    <app-stat-card
+      label="≈ Plateaux"
+      [value]="k.trays_equivalent ?? '—'"
+      icon="package"
+    ></app-stat-card>
+    <app-stat-card
+      label="Ponte moy. période"
+      [value]="k.lay_rate_percent_avg != null ? k.lay_rate_percent_avg + ' %' : '—'"
+      icon="bar-chart-3"
+    ></app-stat-card>
+    <app-stat-card
+      label="Aliment consommé"
+      [value]="k.feed_consumed"
+      icon="package"
+    ></app-stat-card>
+    <app-stat-card
+      label="Coût aliment"
+      [value]="k.feed_cost_xof != null ? k.feed_cost_xof + ' FCFA' : '—'"
+      icon="package"
+    ></app-stat-card>
+    <app-stat-card
+      label="Coût / œuf"
+      [value]="k.cost_per_egg_xof != null ? k.cost_per_egg_xof + ' FCFA' : '—'"
+      icon="bar-chart-3"
+    ></app-stat-card>
+    <app-stat-card
+      label="Effectif pondeuses"
+      [value]="k.active_poultry_headcount"
+      icon="paw-print"
+    ></app-stat-card>
+    <app-stat-card
+      label="Décès période"
+      [value]="k.deaths_count"
+      icon="alert-triangle"
+      [tone]="k.deaths_count ? 'warn' : 'default'"
+    ></app-stat-card>
+  </div>
+
+  <form
+    class="panel"
+    *ngIf="canRecord()"
+    [formGroup]="form"
+    (ngSubmit)="submit()"
+  >
+    <h2>Nouvelle collecte</h2>
+    <p class="muted" *ngIf="!poultryBatches().length">
+      Aucun lot volailles actif —
+      <a routerLink="/app/batches">créer un lot Pondeuses</a>.
+    </p>
+    <div class="grid">
+      <label>
+        Date *
+        <input type="date" formControlName="collected_at" />
+      </label>
+      <label>
+        Lot pondeuses *
+        <select formControlName="batch">
+          <option value="">Choisir…</option>
+          <option *ngFor="let b of poultryBatches()" [value]="b.id">
+            {{ b.code }} — {{ b.name }} ({{ b.current_count }} têtes)
+          </option>
+        </select>
+      </label>
+      <label>
+        Poulailler
+        <select formControlName="building">
+          <option value="">— optionnel —</option>
+          <option *ngFor="let b of buildings()" [value]="b.id">
+            {{ b.code }} — {{ b.name }}
+          </option>
+        </select>
+      </label>
+      <label>
+        Unité de saisie *
+        <select formControlName="unit_mode">
+          <option value="EGG">Œufs</option>
+          <option value="TRAY">Plateaux (×{{ eggsPerTray() }})</option>
+        </select>
+      </label>
+      <label *ngIf="form.value.unit_mode === 'EGG'">
+        Œufs collectés *
+        <input type="number" formControlName="quantity" min="0" />
+      </label>
+      <label *ngIf="form.value.unit_mode === 'TRAY'">
+        Nombre de plateaux *
+        <input type="number" formControlName="trays_count" min="0" />
+      </label>
+      <label>
+        Dont cassés
+        <input type="number" formControlName="broken" min="0" />
+      </label>
+      <label class="span-2 check">
+        <input
+          type="checkbox"
+          [checked]="useGrades()"
+          (change)="useGrades.set($any($event.target).checked)"
+        />
+        Répartir par calibre (S / M / L / XL / REJECT)
+      </label>
+    </div>
+    <div class="grid grades" *ngIf="useGrades()">
+      <label *ngFor="let g of gradeKeys">
+        {{ g }}
+        <input type="number" [formControlName]="'grade_' + g" min="0" />
+      </label>
+      <p class="muted span-2">
+        Somme des calibres (+ cassés) = collecte totale, sinon erreur.
+      </p>
+    </div>
+    <div class="grid">
+      <label class="span-2">
+        Notes
+        <input formControlName="notes" />
+      </label>
+    </div>
+    <button type="submit" [disabled]="!poultryBatches().length">
+      Enregistrer la collecte
+    </button>
+  </form>
+
+  <form
+    class="panel"
+    *ngIf="canFeed()"
+    [formGroup]="feedForm"
+    (ngSubmit)="submitFeed()"
+  >
+    <h2>Consommation d’aliment (par lot)</h2>
+    <p class="muted" *ngIf="!feedItems().length">
+      Aucun article catégorie <strong>Aliments</strong> —
+      <a routerLink="/app/inventory">créer dans Stocks</a>.
+    </p>
+    <div class="grid">
+      <label>
+        Date *
+        <input type="date" formControlName="consumed_at" />
+      </label>
+      <label>
+        Lot *
+        <select formControlName="batch">
+          <option value="">Choisir…</option>
+          <option *ngFor="let b of poultryBatches()" [value]="b.id">
+            {{ b.code }} — {{ b.name }}
+          </option>
+        </select>
+      </label>
+      <label>
+        Article aliment *
+        <select formControlName="item">
+          <option value="">Choisir…</option>
+          <option *ngFor="let i of feedItems()" [value]="i.id">
+            {{ i.code }} — {{ i.name }} ({{ i.quantity_on_hand }} {{ i.unit }})
+          </option>
+        </select>
+      </label>
+      <label>
+        Quantité *
+        <input formControlName="quantity" />
+      </label>
+      <label class="span-2">
+        Notes
+        <input formControlName="notes" />
+      </label>
+    </div>
+    <button
+      type="submit"
+      [disabled]="feedForm.invalid || !feedItems().length || !poultryBatches().length"
+    >
+      Enregistrer la consommation
+    </button>
+  </form>
+
+  <section class="panel">
+    <h2>Historique collectes</h2>
+    <div class="table-wrap flat" *ngIf="collections().length; else empty">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Lot</th>
+            <th>Mode</th>
+            <th>Brut</th>
+            <th>Cassés</th>
+            <th>Net</th>
+            <th>Ponte</th>
+            <th>Calibres</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let c of collections()">
+            <td>{{ c.collected_at }}</td>
+            <td>{{ c.batch_code }}</td>
+            <td>
+              {{ c.unit_mode === 'TRAY' ? (c.trays_count || 0) + ' plat.' : 'œufs' }}
+            </td>
+            <td>{{ c.quantity }}</td>
+            <td>{{ c.broken }}</td>
+            <td><strong>{{ c.net_quantity }}</strong></td>
+            <td>
+              {{ c.lay_rate_percent != null ? c.lay_rate_percent + ' %' : '—' }}
+            </td>
+            <td>
+              <ng-container *ngIf="hasGrades(c); else noGrade">
+                <span *ngFor="let g of gradeKeys">
+                  <ng-container *ngIf="c.grades[g]">{{ g }}:{{ c.grades[g] }} </ng-container>
+                </span>
+              </ng-container>
+              <ng-template #noGrade>—</ng-template>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <ng-template #empty>
+      <app-empty-state message="Aucune collecte enregistrée."></app-empty-state>
+    </ng-template>
+  </section>
+
+  <section class="panel" *ngIf="feedRows().length">
+    <h2>Historique aliment</h2>
+    <div class="table-wrap flat">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Lot</th>
+            <th>Article</th>
+            <th>Quantité</th>
+            <th>Coût u.</th>
+            <th>Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let f of feedRows()">
+            <td>{{ f.consumed_at }}</td>
+            <td>{{ f.batch_code }}</td>
+            <td>{{ f.item_name }}</td>
+            <td>{{ f.quantity }} {{ f.item_unit }}</td>
+            <td>{{ f.unit_cost_xof != null ? f.unit_cost_xof : '—' }}</td>
+            <td>
+              {{ f.total_cost_xof != null ? f.total_cost_xof + ' FCFA' : '—' }}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</section>

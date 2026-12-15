@@ -1,0 +1,181 @@
+<section class="page role-space vet-space">
+  <app-page-header
+    title="Espace vétérinaire"
+    [subtitle]="'Actes cliniques, validations et rappels sanitaires'"
+  ></app-page-header>
+
+  <p class="ok" *ngIf="msg()">{{ msg() }}</p>
+  <p class="error" *ngIf="error()">{{ error() }}</p>
+  <app-loading-state *ngIf="loading()" message="Chargement…"></app-loading-state>
+
+  <ng-container *ngIf="!loading() && !error()">
+    <div class="kpi-grid">
+      <app-stat-card
+        label="À valider"
+        [value]="pending().length"
+        icon="alert-triangle"
+        [tone]="pending().length ? 'warn' : 'default'"
+      ></app-stat-card>
+      <app-stat-card label="Rappels" [value]="reminders().length" icon="bell"></app-stat-card>
+      <app-stat-card label="À risque" [value]="atRisk().length" icon="paw-print"></app-stat-card>
+      <app-stat-card label="Actes récents" [value]="recent().length" icon="heart-pulse"></app-stat-card>
+    </div>
+
+    <form class="panel" [formGroup]="form" (ngSubmit)="createAct()">
+      <h2>Acte clinique</h2>
+      <div class="grid-form">
+        <label>
+          Animal
+          <select formControlName="animal">
+            <option value="">—</option>
+            <option *ngFor="let a of animals()" [value]="a.id">
+              {{ a.internal_id }}{{ a.name ? ' · ' + a.name : '' }}
+            </option>
+          </select>
+        </label>
+        <label>
+          Type
+          <select formControlName="record_type">
+            <option value="CONSULTATION">Consultation</option>
+            <option value="TREATMENT">Traitement</option>
+            <option value="VACCINATION">Vaccination</option>
+            <option value="DISEASE">Maladie</option>
+            <option value="INTERVENTION">Intervention</option>
+          </select>
+        </label>
+        <label>Diagnostic <input formControlName="diagnosis" /></label>
+        <label>Médicament <input formControlName="medication" /></label>
+        <label class="span-2">Symptômes <input formControlName="symptoms" /></label>
+        <label>Prochain suivi <input type="date" formControlName="next_action_at" /></label>
+        <label>Notes <input formControlName="observations" /></label>
+      </div>
+      <button type="submit" [disabled]="form.invalid">Enregistrer</button>
+    </form>
+
+    <div class="dash-row">
+      <section class="panel">
+        <h2>Signalements à valider</h2>
+        <ul class="item-list" *ngIf="pending().length; else emptyP">
+          <li *ngFor="let h of pending()">
+            <div>
+              <strong>{{ h.record_type }}</strong>
+              <small>
+                {{ h.animal_label || '—' }} · {{ h.recorded_at | date: 'dd/MM/yyyy' }}
+                <span *ngIf="h.observations"> · {{ h.observations }}</span>
+              </small>
+            </div>
+            <div class="row-actions">
+              <button type="button" [disabled]="busy() === h.id" (click)="validate(h)">
+                Valider
+              </button>
+              <button
+                type="button"
+                class="ghost"
+                [disabled]="busy() === h.id"
+                (click)="reject(h)"
+              >
+                Rejeter
+              </button>
+            </div>
+          </li>
+        </ul>
+        <ng-template #emptyP>
+          <app-empty-state message="Aucun signalement en attente."></app-empty-state>
+        </ng-template>
+      </section>
+
+      <section class="panel">
+        <h2>Rappels sanitaires</h2>
+        <ul class="item-list" *ngIf="reminders().length; else emptyR">
+          <li *ngFor="let r of reminders()">
+            <div>
+              <strong>{{ r.animal_label || r.record_type || 'Rappel' }}</strong>
+              <small>
+                {{ r.next_action_at | date: 'dd/MM/yyyy' }}
+                <span *ngIf="r.diagnosis"> · {{ r.diagnosis }}</span>
+              </small>
+            </div>
+            <button type="button" class="ghost" (click)="prefillFromReminder(r)">
+              Traiter
+            </button>
+          </li>
+        </ul>
+        <ng-template #emptyR>
+          <app-empty-state message="Aucun rappel."></app-empty-state>
+        </ng-template>
+      </section>
+    </div>
+
+    <div class="dash-row">
+      <section class="panel">
+        <h2>Animaux à risque</h2>
+        <ul class="item-list" *ngIf="atRisk().length; else emptyA">
+          <li *ngFor="let a of atRisk()">
+            <div>
+              <strong>{{ a.internal_id }}{{ a.name ? ' · ' + a.name : '' }}</strong>
+              <small>{{ a.status }} · {{ a.species_name || '—' }}</small>
+            </div>
+            <div class="row-actions">
+              <button type="button" class="ghost" (click)="prefillFromAnimal(a)">
+                Acte
+              </button>
+              <a [routerLink]="['/app/animals', a.id]">Fiche</a>
+            </div>
+          </li>
+        </ul>
+        <ng-template #emptyA>
+          <app-empty-state message="Aucun animal malade / quarantaine."></app-empty-state>
+        </ng-template>
+      </section>
+
+      <section class="panel">
+        <h2>Tâches sanitaires</h2>
+        <ul class="item-list" *ngIf="tasks().length; else emptyT">
+          <li *ngFor="let t of tasks()">
+            <div>
+              <strong>{{ t.title }}</strong>
+              <small>{{ t.description || t.priority }}</small>
+            </div>
+            <button
+              type="button"
+              [disabled]="busy() === t.id"
+              (click)="completeTask(t)"
+            >
+              Terminer
+            </button>
+          </li>
+        </ul>
+        <ng-template #emptyT>
+          <app-empty-state message="Aucune tâche."></app-empty-state>
+        </ng-template>
+      </section>
+    </div>
+
+    <div class="dash-row">
+      <section class="panel">
+        <h2>Actes récents</h2>
+        <ul class="item-list" *ngIf="recent().length; else emptyRecent">
+          <li *ngFor="let h of recent()">
+            <div>
+              <strong>{{ h.record_type }}</strong>
+              <small>
+                {{ h.animal_label || '—' }} · {{ h.recorded_at | date: 'dd/MM/yyyy' }}
+              </small>
+            </div>
+            <span class="pill">{{ h.validation_status || '—' }}</span>
+          </li>
+        </ul>
+        <ng-template #emptyRecent>
+          <app-empty-state message="Aucun acte récent."></app-empty-state>
+        </ng-template>
+      </section>
+
+      <form class="panel" [formGroup]="needForm" (ngSubmit)="requestMaterial()">
+        <h2>Besoin matériel sanitaire</h2>
+        <label>Description <input formControlName="description" placeholder="Vaccin, antibiotique…" /></label>
+        <label>Quantité <input formControlName="quantity" /></label>
+        <button type="submit" [disabled]="needForm.invalid">Soumettre au gérant</button>
+      </form>
+    </div>
+  </ng-container>
+</section>

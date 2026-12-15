@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>ADM-01 Accueil — Admin</title>
+    <link rel="stylesheet" href="assets/mock.css" />
+  </head>
+  <body>
+    <div class="stage">
+      <div class="stage-bar">
+        <a href="index.html">← Index</a>
+        <a href="ADM-02-equipe.html">Suivant →</a>
+      </div>
+      <div class="phone">
+        <header class="app-header">
+          <button type="button" class="icon-btn" data-action="open-menu" aria-label="Menu">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="4" y1="6" x2="20" y2="6" /><line x1="4" y1="12" x2="20" y2="12" /><line x1="4" y1="18" x2="20" y2="18" />
+            </svg>
+          </button>
+          <div class="brand">
+            <span class="brand-name">FARM MANAGER</span>
+            <span class="brand-sub">Ferme Assourita · Admin</span>
+          </div>
+          <div class="header-actions">
+            <button type="button" class="icon-btn" data-action="profil" aria-label="Profil"><span class="avatar">MK</span></button>
+          </div>
+        </header>
+        <button type="button" class="backdrop" data-action="close-menu" aria-label="Fermer"></button>
+        <aside class="sidebar">
+          <div class="sidebar-head"><strong>Menu admin</strong><small>Comptes · pas de finance</small></div>
+          <nav>
+            <a class="active" href="ADM-01-accueil.html">Configuration</a>
+            <a href="ADM-02-equipe.html">Utilisateurs & rôles</a>
+            <a href="ADM-03-reglages.html">Paramètres régionaux</a>
+            <a href="MAG-02-stocks.html">Stocks</a>
+            <a href="EMP-02-planning.html">Tâches</a>
+          </nav>
+        </aside>
+        <main class="content">
+          <div class="sync-pill">● En ligne</div>
+          <h1 class="page-title">Bonjour, Mamadou</h1>
+          <p class="page-sub">Comptes, rôles &amp; réglages</p>
+          <div class="kpi-row">
+            <div class="kpi"><span>Actifs</span><strong>12</strong></div>
+            <div class="kpi"><span>Inactifs</span><strong>2</strong></div>
+            <div class="kpi"><span>Stocks bas</span><strong>3</strong></div>
+          </div>
+          <a class="btn btn-primary" href="ADM-02-equipe.html">Gérer l’équipe</a>
+          <a class="card-link" href="ADM-03-reglages.html" style="display:block;margin-top:10px">
+            <strong>Paramètres régionaux</strong>
+            <small style="display:block;opacity:.7">Devise, plateaux, formats</small>
+          </a>
+        </main>
+        <nav class="tabbar">
+          <a class="active" href="ADM-01-accueil.html">Accueil</a>
+          <a href="ADM-02-equipe.html">Équipe</a>
+          <a href="ADM-03-reglages.html">Réglages</a>
+          <a href="EMP-11-plus.html">Plus</a>
+        </nav>
+      </div>
+      <p class="annot"><strong>ADM-01</strong> — Hub admin. Pas d’approbation finance. APIs members + dashboard.</p>
+    </div>
+    <script src="assets/mock.js"></script>
+  </body>
+</html>

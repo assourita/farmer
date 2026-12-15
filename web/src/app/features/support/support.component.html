@@ -1,0 +1,173 @@
+<section class="page support-page">
+  <app-page-header
+    eyebrow="Administration"
+    title="Support &amp; sauvegardes"
+    subtitle="Tickets d’aide, notifications, export / restauration additive des données ferme."
+  ></app-page-header>
+
+  <p class="error" *ngIf="error()">{{ error() }}</p>
+  <p class="ok" *ngIf="message()">{{ message() }}</p>
+
+  <div class="tabs">
+    <button type="button" [class.active]="tab() === 'tickets'" (click)="setTab('tickets')">
+      Tickets
+    </button>
+    <button
+      type="button"
+      [class.active]="tab() === 'notifications'"
+      (click)="setTab('notifications')"
+    >
+      Notifications
+      <span class="badge" *ngIf="unreadCount()">{{ unreadCount() }}</span>
+    </button>
+    <button
+      type="button"
+      *ngIf="canManage()"
+      [class.active]="tab() === 'backups'"
+      (click)="setTab('backups')"
+    >
+      Sauvegardes
+    </button>
+  </div>
+
+  <app-loading-state *ngIf="loading()" message="Chargement…"></app-loading-state>
+
+  <!-- Tickets -->
+  <ng-container *ngIf="!loading() && tab() === 'tickets'">
+    <form class="panel" [formGroup]="ticketForm" (ngSubmit)="createTicket()">
+      <h2>Nouveau ticket</h2>
+      <div class="grid">
+        <label>
+          Sujet
+          <input formControlName="subject" />
+        </label>
+        <label>
+          Catégorie
+          <select formControlName="category">
+            <option value="METIER">Métier / usage</option>
+            <option value="TECHNIQUE">Technique</option>
+            <option value="FACTURATION">Facturation SaaS</option>
+            <option value="AUTRE">Autre</option>
+          </select>
+        </label>
+        <label class="span-2">
+          Message
+          <textarea rows="3" formControlName="body"></textarea>
+        </label>
+      </div>
+      <button type="submit" [disabled]="ticketForm.invalid">Envoyer</button>
+    </form>
+
+    <section class="panel">
+      <h2>Tickets ({{ tickets().length }})</h2>
+      <ul class="ticket-list" *ngIf="tickets().length; else noT">
+        <li *ngFor="let t of tickets()">
+          <div class="ticket-head">
+            <strong>{{ t.subject }}</strong>
+            <span class="pill">{{ statusLabel(t.status) }}</span>
+          </div>
+          <p class="muted">
+            {{ t.created_at | date: 'dd/MM/yyyy HH:mm' }}
+            · {{ t.created_by_label || '—' }}
+            · {{ t.category }}
+          </p>
+          <p>{{ t.body }}</p>
+          <p *ngIf="t.reply" class="reply">
+            <strong>Réponse :</strong> {{ t.reply }}
+          </p>
+          <div class="reply-box" *ngIf="canManage() && t.status === 'OPEN'">
+            <input
+              [value]="replyDraft()[t.id] || ''"
+              (input)="setReply(t.id, $any($event.target).value)"
+              placeholder="Répondre…"
+            />
+            <button type="button" (click)="sendReply(t.id)">Répondre</button>
+          </div>
+        </li>
+      </ul>
+      <ng-template #noT>
+        <app-empty-state message="Aucun ticket."></app-empty-state>
+      </ng-template>
+    </section>
+  </ng-container>
+
+  <!-- Notifications -->
+  <ng-container *ngIf="!loading() && tab() === 'notifications'">
+    <section class="panel">
+      <div class="section-head">
+        <h2>Notifications ({{ unreadCount() }} non lues)</h2>
+        <button type="button" class="ghost" (click)="markAllRead()">
+          Tout marquer lu
+        </button>
+      </div>
+      <ul class="notif-list" *ngIf="notifications().length; else noN">
+        <li *ngFor="let n of notifications()" [class.unread]="!n.read_at">
+          <span class="pill">{{ kindLabel(n.kind) }}</span>
+          <div>
+            <strong>{{ n.title }}</strong>
+            <p *ngIf="n.body">{{ n.body }}</p>
+            <small>{{ n.created_at | date: 'dd/MM/yyyy HH:mm' }}</small>
+          </div>
+        </li>
+      </ul>
+      <ng-template #noN>
+        <app-empty-state message="Aucune notification."></app-empty-state>
+      </ng-template>
+    </section>
+  </ng-container>
+
+  <!-- Backups -->
+  <ng-container *ngIf="!loading() && tab() === 'backups' && canManage()">
+    <section class="panel">
+      <div class="section-head">
+        <h2>Sauvegardes</h2>
+        <button type="button" (click)="createBackup()">Créer une sauvegarde</button>
+      </div>
+      <p class="muted">
+        Export JSON (animaux, partenaires, stocks). Restauration <strong>additive</strong> :
+        ne recrée que les fiches absentes — aucune suppression.
+      </p>
+      <div class="table-wrap" *ngIf="backups().length; else noB">
+        <table>
+          <thead>
+            <tr>
+              <th>Libellé</th>
+              <th>Date</th>
+              <th>Contenu</th>
+              <th>Restauré</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let b of backups()">
+              <td><strong>{{ b.label }}</strong></td>
+              <td>{{ b.created_at | date: 'dd/MM/yyyy HH:mm' }}</td>
+              <td>
+                {{ b.animals_count }} an. · {{ b.partners_count }} part. ·
+                {{ b.inventory_count }} art.
+              </td>
+              <td>
+                {{
+                  b.restored_at
+                    ? (b.restored_at | date: 'dd/MM/yyyy HH:mm')
+                    : '—'
+                }}
+              </td>
+              <td class="actions">
+                <button type="button" class="ghost" (click)="downloadBackup(b)">
+                  JSON
+                </button>
+                <button type="button" class="ghost" (click)="restoreBackup(b)">
+                  Restaurer
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <ng-template #noB>
+        <app-empty-state message="Aucune sauvegarde."></app-empty-state>
+      </ng-template>
+    </section>
+  </ng-container>
+</section>

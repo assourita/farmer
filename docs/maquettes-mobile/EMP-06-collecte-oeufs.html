@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>EMP-06 Collecte œufs</title>
+    <link rel="stylesheet" href="assets/mock.css" />
+  </head>
+  <body>
+    <div class="stage">
+      <div class="stage-bar">
+        <a href="EMP-01-accueil.html">← Accueil</a>
+        <a href="index.html">Index</a>
+      </div>
+      <div class="phone" id="phone" data-shell="employee" data-active-nav="EMP-06" data-notif="2">
+        <main class="content">
+          <h1 class="page-title">Collecte œufs</h1>
+          <p class="page-sub">1 plateau = 30 œufs (paramètre ferme)</p>
+          <section class="panel">
+            <label class="field">Lot / bâtiment
+              <select><option>Pondeuses — bât. 2</option></select>
+            </label>
+            <label class="field">Plateaux
+              <input type="number" value="8" />
+            </label>
+            <label class="field">Œufs cassés
+              <input type="number" value="4" />
+            </label>
+            <label class="field">Calibre (opt.)
+              <select><option>M</option><option>S</option><option>L</option><option>XL</option></select>
+            </label>
+            <p style="margin: 0; font-size: 0.85rem; color: var(--muted)">
+              Estimation nette : <strong style="color: var(--ink)">236 œufs</strong>
+            </p>
+          </section>
+          <button type="button" class="btn btn-primary">Enregistrer la collecte</button>
+        </main>
+        <nav class="tabbar">
+          <a href="EMP-01-accueil.html">Accueil</a>
+          <a href="EMP-02-planning.html">Tâches</a>
+          <a class="active" href="EMP-06-collecte-oeufs.html">Œufs</a>
+          <a href="EMP-04-signalement.html">Santé</a>
+          <a href="EMP-11-plus.html">Plus</a>
+        </nav>
+      </div>
+      <p class="annot"><strong>EMP-06</strong> — Saisie terrain prioritaire hors ligne.</p>
+    </div>
+    <script src="assets/shell.js"></script>
+    <script src="assets/mock.js"></script>
+  </body>
+</html>

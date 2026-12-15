@@ -1,0 +1,141 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <p class="crumb">Élevage</p>
+      <h1>Lots</h1>
+      <p>
+        Effectifs collectifs (idéal pour les pondeuses). Bovins = vaches · Ovins =
+        moutons · Caprins = chèvres · Volailles = poules / œufs
+      </p>
+    </div>
+  </header>
+
+  <p class="error" *ngIf="error()">{{ error() }}</p>
+  <p class="ok" *ngIf="message()">{{ message() }}</p>
+
+  <div class="split-forms" *ngIf="canManage()">
+    <form class="panel" [formGroup]="form" (ngSubmit)="create()">
+      <h2>Nouveau lot</h2>
+      <div class="grid">
+        <label>Code <input formControlName="code" /></label>
+        <label>Nom <input formControlName="name" /></label>
+        <label>
+          Espèce
+          <select formControlName="species">
+            <option value="">Choisir…</option>
+            <option *ngFor="let s of species()" [value]="s.id">
+              {{ speciesLabel(s.code || s.name, s.name) }}
+            </option>
+          </select>
+        </label>
+        <label>Date formation <input type="date" formControlName="formed_at" /></label>
+        <label>Effectif initial <input formControlName="initial_count" /></label>
+        <label>Enclos <input formControlName="enclosure_label" /></label>
+        <label>Origine <input formControlName="origin" /></label>
+      </div>
+      <button type="submit" [disabled]="form.invalid">Créer</button>
+    </form>
+
+    <form class="panel" [formGroup]="eventForm" (ngSubmit)="addEvent()">
+      <h2>Événement d’effectif</h2>
+      <label>
+        Lot
+        <select formControlName="batch">
+          <option value="">Choisir…</option>
+          <option *ngFor="let b of batches()" [value]="b.id" [disabled]="!canEvent(b)">
+            {{ b.code }} — {{ b.name }} ({{ b.current_count }})
+          </option>
+        </select>
+      </label>
+      <label>
+        Type
+        <select formControlName="event_type">
+          <option value="ENTRY">Entrée</option>
+          <option value="EXIT">Sortie</option>
+          <option value="BIRTH">Naissance</option>
+          <option value="DEATH">Décès</option>
+          <option value="SALE">Vente</option>
+          <option value="ADJUSTMENT">Ajustement (+/-)</option>
+        </select>
+      </label>
+      <label>Quantité <input formControlName="quantity" /></label>
+      <label>Date <input type="date" formControlName="event_date" /></label>
+      <label>Motif <input formControlName="reason" /></label>
+      <button type="submit" [disabled]="eventForm.invalid">Enregistrer</button>
+    </form>
+  </div>
+
+  <section class="panel">
+    <div class="section-head">
+      <h2>Lots</h2>
+      <button type="button" class="ghost" *ngIf="selectedId()" (click)="clearSelection()">
+        Voir tous les événements
+      </button>
+    </div>
+    <div class="table-wrap flat">
+      <table>
+        <thead>
+          <tr>
+            <th>Code</th>
+            <th>Nom</th>
+            <th>Espèce</th>
+            <th>Actuel</th>
+            <th>Initial</th>
+            <th>Statut</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let b of batches()" [class.warn]="b.status === 'CLOSED'">
+            <td>{{ b.code }}</td>
+            <td>{{ b.name }}</td>
+            <td>{{ b.species_name }}</td>
+            <td>{{ b.current_count }}</td>
+            <td>{{ b.initial_count }}</td>
+            <td><span class="pill">{{ b.status }}</span></td>
+            <td class="actions">
+              <button type="button" class="ghost" (click)="selectBatch(b)">Événements</button>
+              <button
+                type="button"
+                class="danger"
+                *ngIf="b.status === 'ACTIVE'"
+                (click)="close(b)"
+              >
+                Clôturer
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="empty" *ngIf="!batches().length">Aucun lot.</p>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>
+      Historique des événements
+      <span class="muted" *ngIf="selectedId()"> (filtré)</span>
+    </h2>
+    <div class="table-wrap flat">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Type</th>
+            <th>Quantité</th>
+            <th>Motif</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let e of events()">
+            <td>{{ e.event_date }}</td>
+            <td><span class="pill">{{ eventLabel(e.event_type) }}</span></td>
+            <td>{{ e.quantity }}</td>
+            <td>{{ e.reason || '—' }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="empty" *ngIf="!events().length">Aucun événement.</p>
+    </div>
+  </section>
+</section>

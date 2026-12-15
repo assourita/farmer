@@ -1,0 +1,257 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <p class="crumb">Exploitation</p>
+      <h1>Stocks &amp; coûts</h1>
+      <p>
+        PMP simple à l’entrée · sorties valorisées · inventaire physique · FCFA
+      </p>
+    </div>
+  </header>
+
+  <p class="error" *ngIf="error()">{{ error() }}</p>
+  <p class="ok" *ngIf="message()">{{ message() }}</p>
+
+  <div class="kpi-row">
+    <article class="kpi">
+      <span>Valeur estimée (PMP)</span>
+      <strong>{{ estimatedValue() | number: '1.0-0' }} FCFA</strong>
+    </article>
+    <article class="kpi" [class.warn]="lowStock().length">
+      <span>Articles sous seuil</span>
+      <strong>{{ lowStock().length }}</strong>
+    </article>
+    <article class="kpi">
+      <span>Articles actifs</span>
+      <strong>{{ items().length }}</strong>
+    </article>
+  </div>
+
+  <section class="panel" *ngIf="lowStock().length">
+    <h2>Alertes stock bas</h2>
+    <ul class="low-list">
+      <li *ngFor="let i of lowStock()">
+        <button type="button" class="linkish" (click)="filterByItem(i.id)">
+          {{ i.code }} — {{ i.name }}
+        </button>
+        : {{ i.quantity_on_hand }} {{ i.unit }} (seuil {{ i.alert_threshold }})
+        ·
+        {{
+          i.indicative_purchase_price
+            ? (i.indicative_purchase_price | number: '1.0-0') + ' FCFA/u'
+            : 'sans prix'
+        }}
+      </li>
+    </ul>
+  </section>
+
+  <div class="split-forms">
+    <form
+      class="panel"
+      *ngIf="canManageItems()"
+      [formGroup]="itemForm"
+      (ngSubmit)="createItem()"
+    >
+      <h2>Nouvel article</h2>
+      <label>Code <input formControlName="code" /></label>
+      <label>Nom <input formControlName="name" /></label>
+      <label>
+        Catégorie
+        <select formControlName="category">
+          <option value="FEED">Aliments</option>
+          <option value="MEDICINE">Médicaments</option>
+          <option value="VACCINE">Vaccins</option>
+          <option value="EQUIPMENT">Équipements</option>
+          <option value="OTHER">Autres</option>
+        </select>
+      </label>
+      <label>Unité <input formControlName="unit" /></label>
+      <label>Seuil alerte <input formControlName="alert_threshold" /></label>
+      <label>
+        Prix indicatif (FCFA)
+        <input formControlName="indicative_purchase_price" />
+      </label>
+      <label>Emplacement <input formControlName="location" /></label>
+      <button type="submit" [disabled]="itemForm.invalid">Créer</button>
+    </form>
+
+    <form
+      class="panel"
+      *ngIf="canMove()"
+      [formGroup]="moveForm"
+      (ngSubmit)="move()"
+    >
+      <h2>Mouvement</h2>
+      <label>
+        Article
+        <select formControlName="item">
+          <option value="">Choisir…</option>
+          <option *ngFor="let i of items()" [value]="i.id">
+            {{ i.code }} — {{ i.name }} ({{ i.quantity_on_hand }} {{ i.unit }})
+          </option>
+        </select>
+      </label>
+      <label>
+        Type
+        <select formControlName="movement_type">
+          <option value="IN">Entrée</option>
+          <option value="OUT">Sortie</option>
+          <option value="ADJUSTMENT">Ajustement (+/-)</option>
+          <option value="RETURN">Retour</option>
+        </select>
+      </label>
+      <label>Quantité <input formControlName="quantity" /></label>
+      <label>
+        Coût unitaire (FCFA)
+        <input
+          formControlName="unit_cost_xof"
+          placeholder="Entrée : met à jour le PMP"
+        />
+      </label>
+      <label>Référence <input formControlName="reference" placeholder="BR / facture…" /></label>
+      <label>
+        Motif
+        <select formControlName="reason">
+          <option value="">— libre / preset —</option>
+          <option *ngFor="let r of reasonPresets" [value]="r">{{ r }}</option>
+        </select>
+      </label>
+      <button type="submit" [disabled]="moveForm.invalid">
+        Enregistrer le mouvement
+      </button>
+    </form>
+
+    <form
+      class="panel"
+      *ngIf="canMove()"
+      [formGroup]="inventoryForm"
+      (ngSubmit)="applyInventory()"
+    >
+      <h2>Inventaire physique</h2>
+      <p class="muted">
+        Saisir la quantité comptée — le stock est aligné (écart en mouvement
+        INVENTORY).
+      </p>
+      <label>
+        Article
+        <select formControlName="item">
+          <option value="">Choisir…</option>
+          <option *ngFor="let i of items()" [value]="i.id">
+            {{ i.code }} — {{ i.name }} (théorique {{ i.quantity_on_hand }})
+          </option>
+        </select>
+      </label>
+      <label>
+        Quantité comptée
+        <input formControlName="counted_quantity" />
+      </label>
+      <label>Notes <input formControlName="notes" /></label>
+      <button type="submit" [disabled]="inventoryForm.invalid">
+        Valider le comptage
+      </button>
+    </form>
+  </div>
+
+  <section class="panel">
+    <div class="section-head">
+      <h2>Articles</h2>
+      <button type="button" class="ghost" *ngIf="filterItemId()" (click)="clearFilter()">
+        Voir tout l’historique
+      </button>
+    </div>
+    <div class="table-wrap flat">
+      <table>
+        <thead>
+          <tr>
+            <th>Code</th>
+            <th>Nom</th>
+            <th>Catégorie</th>
+            <th>Qté</th>
+            <th>PMP</th>
+            <th>Valeur</th>
+            <th>Seuil</th>
+            <th>Lieu</th>
+            <th>Alerte</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let i of items()" [class.warn]="i.is_low_stock">
+            <td>{{ i.code }}</td>
+            <td>{{ i.name }}</td>
+            <td>{{ i.category }}</td>
+            <td>{{ i.quantity_on_hand }} {{ i.unit }}</td>
+            <td>
+              {{
+                i.indicative_purchase_price != null
+                  ? (i.indicative_purchase_price | number: '1.0-0')
+                  : '—'
+              }}
+            </td>
+            <td>
+              {{
+                i.indicative_purchase_price != null
+                  ? (+i.quantity_on_hand * +i.indicative_purchase_price
+                    | number: '1.0-0')
+                  : '—'
+              }}
+            </td>
+            <td>{{ i.alert_threshold }}</td>
+            <td>{{ i.location || '—' }}</td>
+            <td>{{ i.is_low_stock ? 'Faible' : 'OK' }}</td>
+            <td>
+              <button type="button" class="ghost" (click)="filterByItem(i.id)">
+                Mouvement
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="empty" *ngIf="!items().length">Aucun article.</p>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>
+      Historique des mouvements
+      <span class="muted" *ngIf="filterItemId()"> (filtré)</span>
+    </h2>
+    <div class="table-wrap flat">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Article</th>
+            <th>Type</th>
+            <th>Qté</th>
+            <th>Δ</th>
+            <th>Après</th>
+            <th>Coût u.</th>
+            <th>Réf.</th>
+            <th>Motif</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let m of movements()">
+            <td>{{ m.moved_at | slice: 0:16 }}</td>
+            <td>{{ m.item_code }} {{ m.item_name }}</td>
+            <td><span class="pill">{{ typeLabel(m.movement_type) }}</span></td>
+            <td>{{ m.quantity }}</td>
+            <td>{{ m.quantity_delta }}</td>
+            <td>{{ m.quantity_after }}</td>
+            <td>
+              {{
+                m.unit_cost_xof != null
+                  ? (m.unit_cost_xof | number: '1.0-0')
+                  : '—'
+              }}
+            </td>
+            <td>{{ m.reference || '—' }}</td>
+            <td>{{ m.reason || '—' }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="empty" *ngIf="!movements().length">Aucun mouvement.</p>
+    </div>
+  </section>
+</section>

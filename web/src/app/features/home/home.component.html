@@ -1,0 +1,133 @@
+<div class="landing">
+  <header class="top">
+    <a class="brand" routerLink="/">
+      <span class="mark">FM</span>
+      <strong>FARM MANAGER</strong>
+    </a>
+    <nav>
+      <a href="#modules">Modules</a>
+      <a href="#terrain">Terrain</a>
+      <ng-container *ngIf="auth.isAuthenticated(); else guestNav">
+        <a routerLink="/app" class="cta">Retour à l’application</a>
+      </ng-container>
+      <ng-template #guestNav>
+        <a routerLink="/login" class="ghost">Connexion</a>
+        <a routerLink="/register" class="cta">Créer une ferme</a>
+      </ng-template>
+    </nav>
+  </header>
+
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow">Mali · FCFA · Multi-fermes</p>
+      <h1>FARM MANAGER</h1>
+      <p class="lead">
+        Le logiciel professionnel de gestion d’élevage — cheptel, stocks,
+        commercial et trésorerie, du bureau au terrain.
+      </p>
+      <div class="cta-row">
+        <a
+          *ngIf="!auth.isAuthenticated(); else openApp"
+          routerLink="/login"
+          class="btn-primary"
+        >
+          Se connecter
+        </a>
+        <ng-template #openApp>
+          <a routerLink="/app" class="btn-primary">Ouvrir l’application</a>
+        </ng-template>
+        <a
+          *ngIf="!auth.isAuthenticated()"
+          routerLink="/register"
+          class="btn-secondary"
+        >
+          Créer une ferme
+        </a>
+      </div>
+    </div>
+    <div class="hero-visual" aria-hidden="true">
+      <div class="orb orb-a"></div>
+      <div class="orb orb-b"></div>
+      <div class="panel-float">
+        <span>Vue d’ensemble</span>
+        <strong>Pilotage en temps réel</strong>
+        <small>Animaux · Santé · Stocks · FCFA</small>
+      </div>
+    </div>
+  </section>
+
+  <section class="strip">
+    <p><strong>Licence LIFETIME</strong> — paiement unique pour l’exploitation familiale</p>
+    <p><strong>Gérant</strong> — seule validation financière définitive</p>
+    <p><strong>Mobile</strong> — offline-first, sync contrôlée</p>
+  </section>
+
+  <section id="modules" class="section">
+    <header class="section-head">
+      <h2>Tout l’essentiel de l’exploitation</h2>
+      <p>Une suite cohérente pour suivre l’élevage et la gestion au quotidien.</p>
+    </header>
+    <div class="module-grid">
+      <article *ngFor="let m of modules">
+        <span class="ico"><app-icon [name]="m.icon" [size]="20"></app-icon></span>
+        <h3>{{ m.title }}</h3>
+        <p>{{ m.text }}</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="terrain" class="section terrain">
+    <div class="terrain-copy">
+      <h2>Conçu pour le terrain malien</h2>
+      <p>
+        Devise FCFA, interface en français, multi-fermes, rôles et permissions.
+        L’application mobile enregistre les observations, actes sanitaires et
+        tâches hors ligne — sans jamais valider un paiement hors connexion.
+      </p>
+      <ul>
+        <li>Isolation stricte des données par ferme</li>
+        <li>Approbation financière réservée au gérant</li>
+        <li>Rapports et factures PDF</li>
+        <li>Synchronisation PENDING → SYNCED</li>
+      </ul>
+    </div>
+    <div class="terrain-aside">
+      <div class="aside-block">
+        <h3>Web Angular</h3>
+        <p>Pilotage, commercial, trésorerie et rapports.</p>
+      </div>
+      <div class="aside-block">
+        <h3>Mobile Expo</h3>
+        <p>Animaux, santé, tâches et sync terrain.</p>
+      </div>
+      <div class="aside-block">
+        <h3>API Django</h3>
+        <p>JWT, X-Farm-Id, audit et permissions.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="closing">
+    <h2>Prêt à gérer votre ferme</h2>
+    <p *ngIf="!auth.isAuthenticated()">
+      Connectez-vous ou créez votre ferme pour démarrer.
+    </p>
+    <p *ngIf="auth.isAuthenticated()">
+      Session active — reprenez le pilotage de votre exploitation.
+    </p>
+    <div class="cta-row center" *ngIf="!auth.isAuthenticated(); else closingAuthed">
+      <a routerLink="/login" class="btn-primary">Connexion</a>
+      <a routerLink="/register" class="btn-secondary light">Créer une ferme</a>
+    </div>
+    <ng-template #closingAuthed>
+      <div class="cta-row center">
+        <a routerLink="/app" class="btn-primary">Retour à l’application</a>
+      </div>
+    </ng-template>
+  </section>
+
+  <footer class="foot">
+    <span>FARM MANAGER</span>
+    <span>Gestion d’élevage · Bamako · FCFA</span>
+  </footer>
+</div>

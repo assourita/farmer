@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>VET-01 Accueil — Vétérinaire</title>
+    <link rel="stylesheet" href="assets/mock.css" />
+  </head>
+  <body>
+    <div class="stage">
+      <div class="stage-bar">
+        <a href="index.html">← Index</a>
+        <a href="VET-02-sante.html">Suivant →</a>
+      </div>
+
+      <div class="phone" id="phone">
+        <header class="app-header">
+          <button type="button" class="icon-btn" data-action="open-menu" aria-label="Menu">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="4" y1="6" x2="20" y2="6" />
+              <line x1="4" y1="12" x2="20" y2="12" />
+              <line x1="4" y1="18" x2="20" y2="18" />
+            </svg>
+          </button>
+          <div class="brand">
+            <span class="brand-name">FARM MANAGER</span>
+            <span class="brand-sub">Ferme Assourita · Vétérinaire</span>
+          </div>
+          <div class="header-actions">
+            <div class="notif-wrap">
+              <button type="button" class="icon-btn" data-action="notif" aria-label="Notifications">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+                  <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+                </svg>
+                <span class="dot">3</span>
+              </button>
+            </div>
+            <button type="button" class="icon-btn" data-action="profil" aria-label="Profil">
+              <span class="avatar">AS</span>
+            </button>
+          </div>
+        </header>
+
+        <button type="button" class="backdrop" data-action="close-menu" aria-label="Fermer"></button>
+
+        <aside class="sidebar" aria-label="Fonctionnalités">
+          <div class="sidebar-head">
+            <strong>Menu vétérinaire</strong>
+            <small>Espace sanitaire</small>
+          </div>
+          <nav>
+            <a class="active" href="VET-01-accueil.html">Espace sanitaire</a>
+            <a href="VET-02-sante.html">Actes / signalements</a>
+            <a href="EMP-08-animaux.html">Fiches animaux</a>
+            <a href="EMP-02-planning.html">Tâches sanitaires</a>
+            <a href="EMP-10-besoin-materiel.html">Besoin matériel</a>
+            <a href="SH-08-notifications.html">Notifications</a>
+            <a href="SH-09-profil.html">Profil</a>
+          </nav>
+          <div class="sidebar-foot">Sidebar = bouton menu du header</div>
+        </aside>
+
+        <main class="content">
+          <div class="sync-pill warn">● 2 en attente de sync</div>
+          <h1 class="page-title">Bonjour, Dr. Amadou</h1>
+          <p class="page-sub">Actes du jour, rappels et fiches</p>
+
+          <div class="kpi-row">
+            <div class="kpi"><span>Tâches ouvertes</span><strong>4</strong></div>
+            <div class="kpi"><span>Fiches</span><strong>38</strong></div>
+          </div>
+
+          <a class="btn btn-primary" href="VET-02-sante.html">+ Acte / signalement</a>
+
+          <section class="panel">
+            <h2>Tâches sanitaires</h2>
+            <div class="list">
+              <a class="list-row" href="EMP-03-detail-tache.html">
+                <div class="meta">
+                  <strong>Vaccination Newcastle — B2</strong>
+                  <small>IN_PROGRESS · Aujourd’hui</small>
+                </div>
+                <span class="badge warn">En cours</span>
+              </a>
+              <a class="list-row" href="EMP-03-detail-tache.html">
+                <div class="meta">
+                  <strong>Contrôle mortalité LOT-C1</strong>
+                  <small>TODO · Matin</small>
+                </div>
+                <span class="badge todo">À faire</span>
+              </a>
+            </div>
+          </section>
+
+          <a class="list-row" href="EMP-08-animaux.html" style="background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;display:flex">
+            <div class="meta">
+              <strong>Fiches animaux</strong>
+              <small>Consultation terrain</small>
+            </div>
+          </a>
+        </main>
+
+        <nav class="tabbar">
+          <a class="active" href="VET-01-accueil.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+            Accueil
+          </a>
+          <a href="VET-02-sante.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+            Santé
+          </a>
+          <a href="EMP-08-animaux.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+            Animaux
+          </a>
+          <a href="EMP-02-planning.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
+            Tâches
+          </a>
+          <a href="EMP-11-plus.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+            Plus
+          </a>
+        </nav>
+      </div>
+
+      <p class="annot">
+        <strong>VET-01</strong> —
+        Bottom nav véto : Accueil · Santé · Animaux · Tâches · Plus.
+      </p>
+    </div>
+    <script src="assets/mock.js"></script>
+  </body>
+</html>

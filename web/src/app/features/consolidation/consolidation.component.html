@@ -1,0 +1,136 @@
+<section class="page consolidation-page">
+  <app-page-header
+    eyebrow="Propriétaire"
+    title="Consolidation multi-fermes"
+    subtitle="Vue consolidée de vos sites — effectifs, trésorerie, créances et alertes."
+  >
+    <a class="link" routerLink="/app/spaces/owner">Espace propriétaire</a>
+  </app-page-header>
+
+  <p class="error" *ngIf="error()">{{ error() }}</p>
+  <app-loading-state *ngIf="loading()" message="Agrégation des fermes…"></app-loading-state>
+
+  <ng-container *ngIf="!loading() && data() as d">
+    <p class="hint" *ngIf="!multiSite()">
+      Une seule ferme en propriété pour l’instant. Créez ou rejoignez d’autres sites
+      pour comparer ici.
+    </p>
+
+    <div class="kpi-grid">
+      <app-stat-card
+        label="Fermes"
+        [value]="d.totals.farms_count"
+        icon="home"
+      ></app-stat-card>
+      <app-stat-card
+        label="Animaux (total)"
+        [value]="d.totals.animals_total"
+        icon="paw-print"
+      ></app-stat-card>
+      <app-stat-card
+        label="Trésorerie consolidée"
+        [value]="(d.totals.treasury_xof | number: '1.0-0') + ' FCFA'"
+        icon="wallet"
+      ></app-stat-card>
+      <app-stat-card
+        label="Créances consolidées"
+        [value]="(d.totals.receivable_xof | number: '1.0-0') + ' FCFA'"
+        icon="trending-up"
+      ></app-stat-card>
+    </div>
+
+    <div class="kpi-grid secondary">
+      <app-stat-card
+        label="Dettes fournisseurs"
+        [value]="(d.totals.payable_xof | number: '1.0-0') + ' FCFA'"
+        icon="file-text"
+      ></app-stat-card>
+      <app-stat-card
+        label="Animaux malades"
+        [value]="d.totals.animals_sick"
+        icon="heart-pulse"
+        [tone]="d.totals.animals_sick ? 'warn' : 'default'"
+      ></app-stat-card>
+      <app-stat-card
+        label="Stocks bas"
+        [value]="d.totals.low_stock_count"
+        icon="package"
+        [tone]="d.totals.low_stock_count ? 'warn' : 'default'"
+      ></app-stat-card>
+      <app-stat-card
+        label="Tâches en retard"
+        [value]="d.totals.overdue_tasks"
+        icon="clipboard-list"
+        [tone]="d.totals.overdue_tasks ? 'warn' : 'default'"
+      ></app-stat-card>
+    </div>
+
+    <section class="panel">
+      <h2>Par site ({{ d.farms.length }})</h2>
+      <div class="table-wrap" *ngIf="d.farms.length; else empty">
+        <table>
+          <thead>
+            <tr>
+              <th>Ferme</th>
+              <th>Lieu</th>
+              <th>Animaux</th>
+              <th>Trésorerie</th>
+              <th>Créances</th>
+              <th>Dettes</th>
+              <th>Alertes</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              *ngFor="let f of d.farms"
+              [class.active-row]="isActive(f)"
+            >
+              <td>
+                <strong>{{ f.farm_name }}</strong>
+                <small *ngIf="f.is_default" class="pill">Défaut</small>
+                <small *ngIf="isActive(f)" class="pill active">Active</small>
+              </td>
+              <td>{{ f.city || f.region || '—' }}</td>
+              <td>
+                {{ f.animals_total }}
+                <small *ngIf="f.animals_sick" class="warn-txt">
+                  ({{ f.animals_sick }} malades)
+                </small>
+              </td>
+              <td>{{ f.treasury_xof | number: '1.0-0' }}</td>
+              <td>{{ f.receivable_xof | number: '1.0-0' }}</td>
+              <td>{{ f.payable_xof | number: '1.0-0' }}</td>
+              <td>
+                <span *ngIf="f.low_stock_count || f.overdue_tasks; else okAlert">
+                  {{ f.low_stock_count }} stock · {{ f.overdue_tasks }} tâches
+                </span>
+                <ng-template #okAlert>—</ng-template>
+              </td>
+              <td>
+                <button
+                  type="button"
+                  [disabled]="switching() === f.farm_id"
+                  (click)="openFarm(f)"
+                >
+                  {{
+                    isActive(f)
+                      ? 'Rafraîchir'
+                      : switching() === f.farm_id
+                        ? 'Ouverture…'
+                        : 'Ouvrir'
+                  }}
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <ng-template #empty>
+        <app-empty-state
+          message="Aucune ferme en propriété. Le rôle OWNER est requis sur chaque site."
+        ></app-empty-state>
+      </ng-template>
+    </section>
+  </ng-container>
+</section>

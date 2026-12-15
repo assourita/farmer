@@ -1,0 +1,155 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <p class="crumb">Exploitation</p>
+      <h1>{{ selfOnly() ? 'Mes tâches' : 'Tâches' }}</h1>
+      <p *ngIf="!selfOnly()">
+        Création, assignation, suivi des statuts — les retards sont recalculés à l’ouverture
+      </p>
+      <p *ngIf="selfOnly()">Vos tâches assignées — démarrer et terminer uniquement</p>
+    </div>
+  </header>
+
+  <p class="error" *ngIf="error()">{{ error() }}</p>
+  <p class="ok" *ngIf="message()">{{ message() }}</p>
+
+  <div class="split-forms" *ngIf="canManage() || canManageEmployees()">
+    <form
+      class="panel"
+      *ngIf="canManage()"
+      [formGroup]="form"
+      (ngSubmit)="create()"
+    >
+      <h2>Nouvelle tâche</h2>
+      <label>Titre <input formControlName="title" /></label>
+      <label>Description <input formControlName="description" /></label>
+      <label>
+        Priorité
+        <select formControlName="priority">
+          <option value="LOW">Basse</option>
+          <option value="MEDIUM">Moyenne</option>
+          <option value="HIGH">Haute</option>
+          <option value="URGENT">Urgente</option>
+        </select>
+      </label>
+      <label>Échéance <input type="datetime-local" formControlName="due_at" /></label>
+      <label>
+        Assigné à
+        <select formControlName="assigned_employee">
+          <option value="">— non assigné —</option>
+          <option *ngFor="let e of employees()" [value]="e.id">
+            {{ e.full_name }} ({{ e.job_title }})
+          </option>
+        </select>
+      </label>
+      <button type="submit" [disabled]="form.invalid">Créer</button>
+    </form>
+
+    <form
+      class="panel"
+      *ngIf="canManageEmployees()"
+      [formGroup]="employeeForm"
+      (ngSubmit)="createEmployee()"
+    >
+      <h2>Nouvel employé (rapide)</h2>
+      <label>Prénom <input formControlName="first_name" /></label>
+      <label>Nom <input formControlName="last_name" /></label>
+      <label>Poste <input formControlName="job_title" /></label>
+      <label>Téléphone <input formControlName="phone" /></label>
+      <button type="submit" [disabled]="employeeForm.invalid">Ajouter employé</button>
+    </form>
+  </div>
+
+  <div class="filters">
+    <button type="button" [class.active]="statusFilter() === ''" (click)="setFilter('')">
+      Toutes
+    </button>
+    <button type="button" [class.active]="statusFilter() === 'TODO'" (click)="setFilter('TODO')">
+      À faire
+    </button>
+    <button
+      type="button"
+      [class.active]="statusFilter() === 'IN_PROGRESS'"
+      (click)="setFilter('IN_PROGRESS')"
+    >
+      En cours
+    </button>
+    <button
+      type="button"
+      [class.active]="statusFilter() === 'OVERDUE'"
+      (click)="setFilter('OVERDUE')"
+    >
+      En retard
+    </button>
+    <button
+      type="button"
+      [class.active]="statusFilter() === 'COMPLETED'"
+      (click)="setFilter('COMPLETED')"
+    >
+      Terminées
+    </button>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Titre</th>
+          <th>Statut</th>
+          <th>Priorité</th>
+          <th>Assigné</th>
+          <th>Échéance</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let t of tasks()" [class.warn]="t.status === 'OVERDUE'">
+          <td>
+            <strong>{{ t.title }}</strong>
+            <div class="desc" *ngIf="t.description">{{ t.description }}</div>
+            <a
+              *ngIf="t.animal"
+              class="link"
+              [routerLink]="['/app/animals', t.animal]"
+            >
+              Voir l’animal
+            </a>
+          </td>
+          <td><span class="pill">{{ statusLabel(t.status) }}</span></td>
+          <td>{{ priorityLabel(t.priority) }}</td>
+          <td>{{ t.assigned_employee_name || '—' }}</td>
+          <td>{{ t.due_at ? (t.due_at | date: 'short') : '—' }}</td>
+          <td class="actions">
+            <button
+              type="button"
+              *ngIf="t.status === 'TODO' || t.status === 'OVERDUE'"
+              (click)="setStatus(t, 'IN_PROGRESS')"
+            >
+              Démarrer
+            </button>
+            <button
+              type="button"
+              *ngIf="t.status === 'IN_PROGRESS' || t.status === 'OVERDUE'"
+              (click)="setStatus(t, 'COMPLETED')"
+            >
+              Terminer
+            </button>
+            <button
+              type="button"
+              class="danger"
+              *ngIf="
+                canManage() &&
+                t.status !== 'COMPLETED' &&
+                t.status !== 'CANCELLED'
+              "
+              (click)="setStatus(t, 'CANCELLED')"
+            >
+              Annuler
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="empty" *ngIf="!tasks().length">Aucune tâche.</p>
+  </div>
+</section>

@@ -1,0 +1,50 @@
+import { inject } from '@angular/core';
+import { CanActivateFn, Router } from '@angular/router';
+import { AuthService } from './auth.service';
+import {
+  resolveHomeSpace,
+  roleCodesFromMembership,
+} from './role-space';
+
+/** Permissions requises pour accéder à une route module (any of). */
+const ROUTE_PERMS: Record<string, string[]> = {
+  animals: ['animals.view'],
+  batches: ['batches.view'],
+  eggs: ['eggs.view', 'eggs.record'],
+  health: ['health.view', 'health.manage', 'health.report'],
+  traceability: ['animals.view', 'batches.view', 'sales.view'],
+  inventory: ['inventory.view'],
+  employees: ['employees.view', 'employees.manage', 'team.manage'],
+  team: ['users.manage'],
+  tasks: ['tasks.view', 'tasks.manage', 'tasks.self', 'team.manage'],
+  partners: ['partners.view', 'partners.manage'],
+  purchasing: [
+    'purchases.view',
+    'purchases.request',
+    'purchases.approve',
+    'purchases.receive',
+  ],
+  sales: ['sales.view', 'sales.manage'],
+  invoices: ['invoices.view', 'invoices.manage'],
+  treasury: ['finance.view', 'treasury.manage'],
+  reports: ['reports.view'],
+  consolidation: ['reports.view', 'dashboard.view'],
+  'owner-reports': ['reports.view', 'reports.owner_submit'],
+  support: ['dashboard.view', 'farm.settings', 'users.manage', 'audit.view'],
+  'farm-settings': ['farm.settings'],
+  audit: ['audit.view'],
+};
+
+export function permissionGuard(moduleKey: string): CanActivateFn {
+  return () => {
+    const auth = inject(AuthService);
+    const router = inject(Router);
+    const required = ROUTE_PERMS[moduleKey];
+    if (!required?.length) return true;
+    if (auth.hasAnyPermission(...required)) return true;
+    const home = resolveHomeSpace(
+      roleCodesFromMembership(auth.activeMembership())
+    ).path;
+    return router.createUrlTree([home]);
+  };
+}

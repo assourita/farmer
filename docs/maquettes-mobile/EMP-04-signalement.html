@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>EMP-04 Signalement</title>
+    <link rel="stylesheet" href="assets/mock.css" />
+  </head>
+  <body>
+    <div class="stage">
+      <div class="stage-bar">
+        <a href="EMP-01-accueil.html">← Accueil</a>
+        <a href="index.html">Index</a>
+      </div>
+      <div class="phone" id="phone" data-shell="employee" data-active-nav="EMP-04" data-notif="2">
+        <main class="content">
+          <h1 class="page-title">Signalement</h1>
+          <p class="page-sub">Observation animale (validée directe)</p>
+          <section class="panel">
+            <label class="field">Animal / lot
+              <select><option>Poulailler A — lot PND-12</option><option>Bovin B-044</option></select>
+            </label>
+            <label class="field">Observation
+              <textarea rows="4" placeholder="Ex. boiterie légère, perte d’appétit…"></textarea>
+            </label>
+            <label class="field">Gravité
+              <select><option>Faible</option><option>Moyenne</option><option>Élevée</option></select>
+            </label>
+          </section>
+          <button type="button" class="btn btn-primary">Enregistrer</button>
+        </main>
+        <nav class="tabbar">
+          <a href="EMP-01-accueil.html">Accueil</a>
+          <a href="EMP-02-planning.html">Tâches</a>
+          <a href="EMP-06-collecte-oeufs.html">Œufs</a>
+          <a class="active" href="EMP-04-signalement.html">Santé</a>
+          <a href="EMP-11-plus.html">Plus</a>
+        </nav>
+      </div>
+      <p class="annot"><strong>EMP-04</strong> — Formulaire court, utilisable hors ligne.</p>
+    </div>
+    <script src="assets/shell.js"></script>
+    <script src="assets/mock.js"></script>
+  </body>
+</html>

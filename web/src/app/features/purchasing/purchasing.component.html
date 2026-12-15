@@ -1,0 +1,182 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <p class="crumb">{{ needOnly() ? 'Exploitation' : 'Commercial' }}</p>
+      <h1>{{ needOnly() ? 'Besoins matériels' : 'Achats' }}</h1>
+      <p *ngIf="!needOnly()">
+        Demande → approbation gérant → commande → réception → facture
+      </p>
+      <p *ngIf="needOnly()">
+        Signalez un besoin — le gérant approuve, le magasinier réceptionne.
+      </p>
+    </div>
+  </header>
+
+  <p class="error" *ngIf="error()">{{ error() }}</p>
+  <p class="ok" *ngIf="message()">{{ message() }}</p>
+  <p class="hint" *ngIf="canApprove()">Vous êtes gérant : vous pouvez approuver / rejeter.</p>
+
+  <form
+    class="panel"
+    *ngIf="canRequest()"
+    [formGroup]="form"
+    (ngSubmit)="create()"
+  >
+    <h2>{{ needOnly() ? 'Nouveau besoin' : '1. Nouvelle demande' }}</h2>
+    <div class="grid">
+      <label>
+        Catégorie
+        <select formControlName="category">
+          <option *ngIf="needOnly()" value="MEDICINE">Médicaments</option>
+          <option *ngIf="needOnly()" value="VACCINE">Vaccins</option>
+          <option *ngIf="needOnly()" value="EQUIPMENT">Matériel</option>
+          <option *ngIf="needOnly()" value="OTHER">Autres</option>
+          <option *ngIf="!needOnly()" value="FEED">Aliments</option>
+          <option *ngIf="!needOnly()" value="MEDICINE">Médicaments</option>
+          <option *ngIf="!needOnly()" value="EQUIPMENT">Équipements</option>
+          <option *ngIf="!needOnly()" value="OTHER">Autres</option>
+        </select>
+      </label>
+      <label *ngIf="!needOnly()">
+        Fournisseur
+        <select formControlName="supplier">
+          <option value="">— optionnel au brouillon —</option>
+          <option *ngFor="let p of partners()" [value]="p.id">{{ p.name }}</option>
+        </select>
+      </label>
+      <label>Désignation <input formControlName="description" /></label>
+      <label>Quantité <input formControlName="quantity" /></label>
+      <label *ngIf="!needOnly()">
+        Prix unitaire (FCFA) <input formControlName="unit_price_xof" />
+      </label>
+      <label>Notes <input formControlName="notes" /></label>
+    </div>
+    <button type="submit" [disabled]="form.invalid">
+      {{ needOnly() ? 'Envoyer au gérant' : 'Créer brouillon' }}
+    </button>
+  </form>
+
+  <section class="panel">
+    <h2>{{ needOnly() ? 'Mes demandes' : '2. Demandes d’achat' }}</h2>
+    <div class="table-wrap flat">
+      <table>
+        <thead>
+          <tr>
+            <th>N°</th>
+            <th>Statut</th>
+            <th *ngIf="!needOnly()">Fournisseur</th>
+            <th>Catégorie</th>
+            <th *ngIf="!needOnly()">Total</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let r of requests()">
+            <td>{{ r.number }}</td>
+            <td><span class="pill">{{ statusLabel(r.status) }}</span></td>
+            <td *ngIf="!needOnly()">{{ supplierName(r.supplier) }}</td>
+            <td>{{ r.category }}</td>
+            <td *ngIf="!needOnly()">
+              {{ r.total_estimated_xof | number: '1.0-0' }} FCFA
+            </td>
+            <td class="actions">
+              <button
+                type="button"
+                *ngIf="
+                  canRequest() &&
+                  (r.status === 'DRAFT' || r.status === 'REJECTED')
+                "
+                (click)="submit(r.id)"
+              >
+                Soumettre
+              </button>
+              <button
+                type="button"
+                *ngIf="r.status === 'PENDING_APPROVAL' && canApprove()"
+                (click)="approve(r.id)"
+              >
+                Approuver
+              </button>
+              <button
+                type="button"
+                class="danger"
+                *ngIf="r.status === 'PENDING_APPROVAL' && canApprove()"
+                (click)="reject(r.id)"
+              >
+                Rejeter
+              </button>
+              <button
+                type="button"
+                *ngIf="r.status === 'APPROVED' && canCreateOrder()"
+                (click)="createOrder(r.id)"
+              >
+                Créer commande
+              </button>
+              <span *ngIf="needOnly() && r.status === 'PENDING_APPROVAL'">
+                En attente
+              </span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="empty" *ngIf="!requests().length">
+        {{ needOnly() ? 'Aucun besoin signalé.' : 'Aucune demande.' }}
+      </p>
+    </div>
+  </section>
+
+  <section class="panel" *ngIf="!needOnly() && (canViewPurchases() || canDoReceive())">
+    <h2>3. Commandes · réception · facture</h2>
+    <div class="table-wrap flat">
+      <table>
+        <thead>
+          <tr>
+            <th>N°</th>
+            <th>Statut</th>
+            <th>Fournisseur</th>
+            <th>Total</th>
+            <th>Reçu</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <ng-container *ngFor="let o of orders()">
+            <tr>
+              <td>{{ o.number }}</td>
+              <td><span class="pill">{{ o.status }}</span></td>
+              <td>{{ supplierName(o.supplier) }}</td>
+              <td>{{ o.total_xof | number: '1.0-0' }} FCFA</td>
+              <td>
+                <span *ngFor="let i of o.items; let last = last">
+                  {{ i.quantity_received }}/{{ i.quantity_ordered }}{{ last ? '' : ', ' }}
+                </span>
+              </td>
+              <td class="actions">
+                <button type="button" *ngIf="canReceive(o)" (click)="receive(o)">
+                  Réceptionner
+                </button>
+                <button type="button" *ngIf="canInvoice(o)" (click)="invoice(o)">
+                  Facturer
+                </button>
+              </td>
+            </tr>
+            <tr class="lines" *ngIf="o.items?.length">
+              <td colspan="6">
+                <ul>
+                  <li *ngFor="let i of o.items">
+                    {{ i.description }} — {{ i.quantity_ordered }} {{ i.unit }} ×
+                    {{ i.unit_price_xof | number: '1.0-0' }} FCFA
+                    (reçu {{ i.quantity_received }})
+                  </li>
+                </ul>
+              </td>
+            </tr>
+          </ng-container>
+        </tbody>
+      </table>
+      <p class="empty" *ngIf="!orders().length">
+        Aucune commande. Approuvez une demande puis créez la commande.
+      </p>
+    </div>
+  </section>
+</section>

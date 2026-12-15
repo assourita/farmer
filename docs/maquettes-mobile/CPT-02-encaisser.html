@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>CPT-02 Encaisser — Comptable</title>
+    <link rel="stylesheet" href="assets/mock.css" />
+  </head>
+  <body>
+    <div class="stage">
+      <div class="stage-bar">
+        <a href="CPT-01-accueil.html">← Accueil</a>
+        <a href="CPT-03-tresorerie.html">Suivant →</a>
+      </div>
+      <div class="phone">
+        <header class="app-header">
+          <button type="button" class="icon-btn" data-action="open-menu" aria-label="Menu">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="4" y1="6" x2="20" y2="6" /><line x1="4" y1="12" x2="20" y2="12" /><line x1="4" y1="18" x2="20" y2="18" />
+            </svg>
+          </button>
+          <div class="brand">
+            <span class="brand-name">FARM MANAGER</span>
+            <span class="brand-sub">Ferme Assourita · Comptable</span>
+          </div>
+          <div class="header-actions">
+            <button type="button" class="icon-btn" data-action="profil" aria-label="Profil"><span class="avatar">MC</span></button>
+          </div>
+        </header>
+        <button type="button" class="backdrop" data-action="close-menu" aria-label="Fermer"></button>
+        <aside class="sidebar"><div class="sidebar-head"><strong>Menu comptable</strong></div>
+          <nav><a class="active" href="CPT-02-encaisser.html">Paiements</a></nav>
+        </aside>
+        <main class="content">
+          <h1 class="page-title">Paiements</h1>
+          <p class="page-sub">Client / fournisseur · En ligne</p>
+          <div class="chip-row" style="margin-bottom:10px">
+            <span class="chip on">Encaisser</span>
+            <span class="chip">Décaisser</span>
+          </div>
+          <div class="list">
+            <div class="list-row">
+              <div class="meta"><strong>FC-0003</strong><small>Reste 45 000 / 90 000 FCFA</small></div>
+              <span class="badge warn">ISSUED</span>
+            </div>
+            <div class="list-row">
+              <div class="meta"><strong>FF-0011</strong><small>Reste 80 000 · autorisée</small></div>
+              <span class="badge warn">ISSUED</span>
+            </div>
+          </div>
+        </main>
+        <nav class="tabbar">
+          <a href="CPT-01-accueil.html">Accueil</a>
+          <a href="COM-04-factures.html">Factures</a>
+          <a class="active" href="CPT-02-encaisser.html">Paiements</a>
+          <a href="CPT-03-tresorerie.html">Trésorerie</a>
+          <a href="EMP-11-plus.html">Plus</a>
+        </nav>
+      </div>
+      <p class="annot"><strong>CPT-02</strong> — Encaisser CUSTOMER / décaisser SUPPLIER via POST …/pay/</p>
+    </div>
+    <script src="assets/mock.js"></script>
+  </body>
+</html>

@@ -1,0 +1,376 @@
+<section class="page manager-space">
+  <app-page-header
+    title="Espace gérant"
+    [subtitle]="
+      (auth.activeFarm()?.name || 'Ferme') +
+      ' · Pilotage opérationnel &amp; financier' +
+      (updatedAt() ? ' · MAJ ' + updatedAt() : '')
+    "
+  >
+    <div class="header-actions">
+      <a class="link" routerLink="/app/support">Support</a>
+      <span class="space-badge">Approbation finance</span>
+      <div class="ops">
+        <button type="button" (click)="opsOpen.set(!opsOpen())">
+          <app-icon name="plus" [size]="16"></app-icon>
+          Nouvelle opération
+        </button>
+        <div class="ops-menu" *ngIf="opsOpen()">
+          <a routerLink="/app/animals" (click)="opsOpen.set(false)">Nouvel animal</a>
+          <a routerLink="/app/tasks" (click)="opsOpen.set(false)">Nouvelle tâche</a>
+          <a routerLink="/app/purchasing" (click)="opsOpen.set(false)">Demande d’achat</a>
+          <a routerLink="/app/health" (click)="opsOpen.set(false)">Acte sanitaire</a>
+        </div>
+      </div>
+    </div>
+  </app-page-header>
+
+  <p class="space-note">
+    Organiser · Décider · Exécuter — vous pilotez le quotidien et êtes le seul
+    à <strong>approuver</strong> la finance. La section
+    <strong>Administration de la ferme</strong> (menu) couvre personnel et
+    référentiels. Le propriétaire garde la gouvernance (nommer le gérant) ;
+    un <em>admin de ferme</em> dédié gère les comptes &amp; rôles s’il existe.
+  </p>
+
+  <p class="ok" *ngIf="actionMsg()">{{ actionMsg() }}</p>
+  <p class="error" *ngIf="error()">{{ error() }}</p>
+  <app-loading-state
+    *ngIf="loading()"
+    message="Chargement de l’espace gérant…"
+  ></app-loading-state>
+
+  <ng-container *ngIf="!loading() && report() as r">
+    <div class="kpi-grid">
+      <app-stat-card
+        label="Achats à approuver"
+        [value]="pendingApprovals().length"
+        icon="shopping-cart"
+        link="/app/purchasing"
+        [tone]="pendingApprovals().length ? 'danger' : 'default'"
+      ></app-stat-card>
+      <app-stat-card
+        label="Animaux"
+        [value]="r.livestock.total_animals"
+        icon="paw-print"
+        link="/app/animals"
+      ></app-stat-card>
+      <app-stat-card
+        label="Trésorerie"
+        [value]="(r.finance.treasury_total_xof | number: '1.0-0') + ' FCFA'"
+        icon="wallet"
+        link="/app/treasury"
+      ></app-stat-card>
+      <app-stat-card
+        label="Alertes sanitaires"
+        [value]="reminderCount()"
+        icon="heart-pulse"
+        link="/app/health"
+        [tone]="reminderCount() ? 'warn' : 'default'"
+      ></app-stat-card>
+    </div>
+
+    <section class="panel">
+      <div class="section-head"><h2>Alertes à traiter</h2></div>
+      <ul class="item-list">
+        <li *ngIf="pendingApprovals().length">
+          <div>
+            <strong>Achats en attente</strong>
+            <small>{{ pendingApprovals().length }} demande(s)</small>
+          </div>
+          <a routerLink="/app/purchasing">Voir</a>
+        </li>
+        <li *ngIf="invoicesToAuthorize().length">
+          <div>
+            <strong>Paiements à autoriser</strong>
+            <small>{{ invoicesToAuthorize().length }} facture(s)</small>
+          </div>
+          <a routerLink="/app/invoices">Voir</a>
+        </li>
+        <li *ngIf="reminderCount()">
+          <div>
+            <strong>Santé</strong>
+            <small>{{ reminderCount() }} rappel(s)</small>
+          </div>
+          <a routerLink="/app/health">Voir</a>
+        </li>
+        <li *ngIf="overdueTasks().length">
+          <div>
+            <strong>Tâches en retard</strong>
+            <small>{{ overdueTasks().length }}</small>
+          </div>
+          <a routerLink="/app/tasks">Voir</a>
+        </li>
+        <li *ngFor="let i of lowStockItems()">
+          <div>
+            <strong>Stock bas · {{ i.code }}</strong>
+            <small>{{ i.name }} · {{ i.quantity_on_hand }} {{ i.unit }}</small>
+          </div>
+          <a routerLink="/app/inventory">Stocks</a>
+        </li>
+        <li
+          *ngIf="
+            !pendingApprovals().length &&
+            !invoicesToAuthorize().length &&
+            !reminderCount() &&
+            !overdueTasks().length &&
+            !lowStockItems().length
+          "
+        >
+          <div><strong>RAS</strong><small>Aucune alerte critique</small></div>
+        </li>
+      </ul>
+    </section>
+
+    <form class="panel" [formGroup]="taskForm" (ngSubmit)="createTask()">
+      <h2>Nouvelle tâche rapide</h2>
+      <div class="grid-form">
+        <label class="span-2">Titre <input formControlName="title" /></label>
+        <label>
+          Assigné
+          <select formControlName="assigned_employee">
+            <option value="">—</option>
+            <option *ngFor="let e of employees()" [value]="e.id">
+              {{ e.full_name || e.last_name }}
+            </option>
+          </select>
+        </label>
+        <label>
+          Priorité
+          <select formControlName="priority">
+            <option value="LOW">Basse</option>
+            <option value="MEDIUM">Moyenne</option>
+            <option value="HIGH">Haute</option>
+            <option value="URGENT">Urgente</option>
+          </select>
+        </label>
+        <label class="span-2">Description <input formControlName="description" /></label>
+      </div>
+      <button type="submit" [disabled]="taskForm.invalid">Créer</button>
+    </form>
+
+    <section class="panel approve-panel" *ngIf="canApprove()">
+      <div class="section-head">
+        <h2>File d’approbation</h2>
+        <a routerLink="/app/purchasing">Toutes les demandes</a>
+      </div>
+      <div *ngIf="pendingApprovals().length; else noPending">
+        <article class="approve-card" *ngFor="let req of pendingApprovals().slice(0, 5)">
+          <div>
+            <strong>{{ req.number }}</strong>
+            <small>
+              {{ req.total_estimated_xof | number: '1.0-0' }} FCFA
+              <span *ngIf="req.category"> · {{ req.category }}</span>
+            </small>
+          </div>
+          <div class="approve-actions">
+            <button
+              type="button"
+              [disabled]="actionBusy() === req.id"
+              (click)="approve(req)"
+            >
+              Approuver
+            </button>
+            <button
+              type="button"
+              class="ghost"
+              [disabled]="actionBusy() === req.id"
+              (click)="reject(req)"
+            >
+              Rejeter
+            </button>
+          </div>
+        </article>
+      </div>
+      <ng-template #noPending>
+        <app-empty-state message="Aucune demande en attente."></app-empty-state>
+      </ng-template>
+    </section>
+
+    <div class="dash-row" *ngIf="canApprove()">
+      <section class="panel">
+        <div class="section-head">
+          <h2>Créer commande</h2>
+          <a routerLink="/app/purchasing">Achats</a>
+        </div>
+        <ul class="item-list" *ngIf="approvedForOrder().length; else noApproved">
+          <li *ngFor="let req of approvedForOrder()">
+            <div>
+              <strong>{{ req.number }}</strong>
+              <small>{{ req.total_estimated_xof | number: '1.0-0' }} FCFA · approuvée</small>
+            </div>
+            <button
+              type="button"
+              [disabled]="actionBusy() === req.id"
+              (click)="createOrder(req)"
+            >
+              Commander
+            </button>
+          </li>
+        </ul>
+        <ng-template #noApproved>
+          <app-empty-state message="Aucune demande approuvée à commander."></app-empty-state>
+        </ng-template>
+      </section>
+
+      <section class="panel">
+        <div class="section-head">
+          <h2>Autoriser paiements</h2>
+          <a routerLink="/app/invoices">Factures</a>
+        </div>
+        <ul class="item-list" *ngIf="invoicesToAuthorize().length; else noAuth">
+          <li *ngFor="let inv of invoicesToAuthorize()">
+            <div>
+              <strong>{{ inv.number }}</strong>
+              <small>reste {{ inv.balance_due_xof | number: '1.0-0' }} FCFA</small>
+            </div>
+            <button
+              type="button"
+              [disabled]="actionBusy() === inv.id"
+              (click)="authorizeInvoice(inv)"
+            >
+              Autoriser
+            </button>
+          </li>
+        </ul>
+        <ng-template #noAuth>
+          <app-empty-state message="Aucune facture fournisseur à autoriser."></app-empty-state>
+        </ng-template>
+      </section>
+    </div>
+
+    <div class="dash-row">
+      <section class="panel chart-panel">
+        <div class="section-head">
+          <h2>Population</h2>
+          <a routerLink="/app/animals">Animaux</a>
+        </div>
+        <div class="chart-body" *ngIf="r.livestock.by_species.length; else noSpecies">
+          <div class="chart-canvas">
+            <canvas #speciesChart></canvas>
+          </div>
+          <ul class="species-list">
+            <li *ngFor="let s of r.livestock.by_species">
+              <span>{{ s.species__name }}</span>
+              <strong>{{ s.count }}</strong>
+            </li>
+          </ul>
+        </div>
+        <ng-template #noSpecies>
+          <app-empty-state message="Aucun animal."></app-empty-state>
+        </ng-template>
+      </section>
+
+      <section class="panel">
+        <div class="section-head">
+          <h2>Tâches prioritaires</h2>
+          <a routerLink="/app/tasks">Toutes</a>
+        </div>
+        <div class="task-list" *ngIf="todoTasks().length || overdueTasks().length; else noTasks">
+          <article *ngFor="let t of overdueTasks()">
+            <div>
+              <strong>{{ t.title }}</strong>
+              <small>{{ t.assigned_employee_name || 'Non assigné' }}</small>
+            </div>
+            <div class="row-actions">
+              <span class="pill warn">Retard</span>
+              <button
+                type="button"
+                class="ghost"
+                [disabled]="actionBusy() === t.id"
+                (click)="completeTask(t)"
+              >
+                OK
+              </button>
+            </div>
+          </article>
+          <article *ngFor="let t of todoTasks()">
+            <div>
+              <strong>{{ t.title }}</strong>
+              <small>{{ t.assigned_employee_name || 'Non assigné' }}</small>
+            </div>
+            <div class="row-actions">
+              <span class="pill">{{ priorityLabel(t.priority) }}</span>
+              <button
+                type="button"
+                class="ghost"
+                [disabled]="actionBusy() === t.id"
+                (click)="completeTask(t)"
+              >
+                OK
+              </button>
+            </div>
+          </article>
+        </div>
+        <ng-template #noTasks>
+          <app-empty-state message="Aucune tâche urgente."></app-empty-state>
+        </ng-template>
+      </section>
+    </div>
+
+    <div class="dash-row">
+      <section class="panel">
+        <div class="section-head">
+          <h2>Finance</h2>
+          <a routerLink="/app/treasury">Trésorerie</a>
+        </div>
+        <div class="commerce-grid">
+          <div>
+            <span>Créances</span>
+            <strong
+              >{{ r.commercial.customer_receivable_xof | number: '1.0-0' }}
+              <small>FCFA</small></strong
+            >
+          </div>
+          <div>
+            <span>Dettes</span>
+            <strong
+              >{{ r.commercial.supplier_payable_xof | number: '1.0-0' }}
+              <small>FCFA</small></strong
+            >
+          </div>
+          <div>
+            <span>Ventes</span>
+            <strong
+              >{{ r.commercial.sales_total_xof | number: '1.0-0' }}
+              <small>FCFA</small></strong
+            >
+          </div>
+          <div>
+            <span>Stock bas</span>
+            <strong>{{ r.inventory.low_stock_count }}</strong>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="section-head">
+          <h2>À réceptionner</h2>
+          <a routerLink="/app/purchasing">Commandes</a>
+        </div>
+        <ul class="item-list" *ngIf="pendingReceipts().length; else noRecv">
+          <li *ngFor="let o of pendingReceipts()">
+            <div>
+              <strong>{{ o.number }}</strong>
+              <small>{{ o.status }}</small>
+            </div>
+            <span>{{ o.total_xof | number: '1.0-0' }} FCFA</span>
+          </li>
+        </ul>
+        <ng-template #noRecv>
+          <app-empty-state message="Rien en attente de réception."></app-empty-state>
+        </ng-template>
+        <div class="shortcut-grid" style="margin-top: 1rem">
+          <a routerLink="/app/team">
+            <app-icon name="shield" [size]="18"></app-icon>
+            Comptes
+          </a>
+          <a routerLink="/app/reports">
+            <app-icon name="bar-chart-3" [size]="18"></app-icon>
+            Rapports
+          </a>
+        </div>
+      </section>
+    </div>
+  </ng-container>
+</section>

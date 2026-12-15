@@ -1,0 +1,75 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <p class="crumb">Élevage</p>
+      <h1>Animaux</h1>
+      <p class="hint-inline">
+        Bovins = vaches · Ovins = moutons · Caprins = chèvres · Volailles =
+        poules (œufs via lots / <a routerLink="/app/eggs">collecte</a>)
+      </p>
+      <p>Liste et fiches individuelles — cliquer une ligne pour ouvrir</p>
+    </div>
+  </header>
+
+  <p class="error" *ngIf="error()">{{ error() }}</p>
+  <p class="ok" *ngIf="message()">{{ message() }}</p>
+
+  <form class="panel" *ngIf="canCreate()" [formGroup]="form" (ngSubmit)="create()">
+    <h2>Nouvel animal</h2>
+    <div class="grid">
+      <label>ID interne <input formControlName="internal_id" /></label>
+      <label>N° boucle <input formControlName="tag_number" /></label>
+      <label>Nom <input formControlName="name" /></label>
+      <label>
+        Espèce
+        <select formControlName="species">
+          <option value="">Choisir…</option>
+          <option *ngFor="let s of species()" [value]="s.id">
+            {{ speciesLabel(s.code || s.name, s.name) }}
+          </option>
+        </select>
+      </label>
+      <label>
+        Sexe
+        <select formControlName="sex">
+          <option value="FEMALE">Femelle</option>
+          <option value="MALE">Mâle</option>
+          <option value="UNKNOWN">Inconnu</option>
+        </select>
+      </label>
+    </div>
+    <button type="submit" [disabled]="form.invalid">Enregistrer</button>
+  </form>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Boucle</th>
+          <th>Nom</th>
+          <th>Espèce</th>
+          <th>Sexe</th>
+          <th>Statut</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let a of animals()">
+          <td>
+            <a class="link" [routerLink]="['/app/animals', a.id]">{{ a.internal_id }}</a>
+          </td>
+          <td>{{ a.tag_number || '—' }}</td>
+          <td>{{ a.name || '—' }}</td>
+          <td>{{ a.species_name }}</td>
+          <td>{{ a.sex }}</td>
+          <td><span class="pill">{{ a.status }}</span></td>
+          <td>
+            <a class="link" [routerLink]="['/app/animals', a.id]">Fiche</a>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="empty" *ngIf="!animals().length">Aucun animal pour cette ferme.</p>
+  </div>
+</section>

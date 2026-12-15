@@ -1,0 +1,150 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <p class="crumb">Finance</p>
+      <h1>Trésorerie</h1>
+      <p>Caisses, banques, Mobile Money — total
+        {{ totalBalance() | number: '1.0-0' }} FCFA</p>
+    </div>
+  </header>
+
+  <p class="error" *ngIf="error()">{{ error() }}</p>
+  <p class="ok" *ngIf="message()">{{ message() }}</p>
+
+  <div class="split-forms" *ngIf="canManage()">
+    <form class="panel" [formGroup]="form" (ngSubmit)="create()">
+      <h2>Nouveau compte</h2>
+      <label>Code <input formControlName="code" /></label>
+      <label>Nom <input formControlName="name" /></label>
+      <label>
+        Type
+        <select formControlName="account_type">
+          <option value="CASH">Caisse</option>
+          <option value="BANK">Banque</option>
+          <option value="MOBILE_MONEY">Mobile Money</option>
+          <option value="OTHER">Autre</option>
+        </select>
+      </label>
+      <button type="submit" [disabled]="form.invalid">Créer</button>
+    </form>
+
+    <form class="panel" [formGroup]="moveForm" (ngSubmit)="move()">
+      <h2>Mouvement manuel</h2>
+      <label>
+        Compte
+        <select formControlName="account_id">
+          <option value="">Choisir…</option>
+          <option *ngFor="let a of accounts()" [value]="a.id">
+            {{ a.code }} — {{ a.name }}
+          </option>
+        </select>
+      </label>
+      <label>
+        Type
+        <select formControlName="tx_type">
+          <option value="IN">Entrée</option>
+          <option value="OUT">Sortie</option>
+        </select>
+      </label>
+      <label>Montant (FCFA) <input formControlName="amount_xof" /></label>
+      <label>Catégorie <input formControlName="category" /></label>
+      <label>Référence <input formControlName="reference" /></label>
+      <button type="submit" [disabled]="moveForm.invalid">Enregistrer</button>
+    </form>
+
+    <form class="panel" [formGroup]="transferForm" (ngSubmit)="transfer()">
+      <h2>Transfert</h2>
+      <label>
+        De
+        <select formControlName="from_account_id">
+          <option value="">Choisir…</option>
+          <option *ngFor="let a of accounts()" [value]="a.id">
+            {{ a.code }} — {{ a.name }}
+          </option>
+        </select>
+      </label>
+      <label>
+        Vers
+        <select formControlName="to_account_id">
+          <option value="">Choisir…</option>
+          <option *ngFor="let a of accounts()" [value]="a.id">
+            {{ a.code }} — {{ a.name }}
+          </option>
+        </select>
+      </label>
+      <label>Montant (FCFA) <input formControlName="amount_xof" /></label>
+      <label>Notes <input formControlName="notes" /></label>
+      <button type="submit" [disabled]="transferForm.invalid">Transférer</button>
+    </form>
+  </div>
+
+  <section class="panel">
+    <div class="section-head">
+      <h2>Comptes</h2>
+      <button type="button" class="ghost" *ngIf="filterAccountId()" (click)="clearFilter()">
+        Voir tout le journal
+      </button>
+    </div>
+    <div class="table-wrap flat">
+      <table>
+        <thead>
+          <tr>
+            <th>Code</th>
+            <th>Nom</th>
+            <th>Type</th>
+            <th>Solde (FCFA)</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let a of accounts()">
+            <td>{{ a.code }}</td>
+            <td>{{ a.name }}</td>
+            <td>{{ a.account_type }}</td>
+            <td>{{ a.balance_xof | number: '1.0-0' }}</td>
+            <td>
+              <button type="button" class="ghost" (click)="filterAccount(a.id)">
+                Journal
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="empty" *ngIf="!accounts().length">Aucun compte.</p>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>
+      Journal
+      <span class="muted" *ngIf="filterAccountId()"> (filtré)</span>
+    </h2>
+    <div class="table-wrap flat">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Compte</th>
+            <th>Type</th>
+            <th>Montant</th>
+            <th>Solde après</th>
+            <th>Catégorie</th>
+            <th>Réf.</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let t of transactions()">
+            <td>{{ t.occurred_at | slice: 0:16 }}</td>
+            <td>{{ accountLabel(t.account) }}</td>
+            <td><span class="pill">{{ t.tx_type }}</span></td>
+            <td>{{ t.amount_xof | number: '1.0-0' }}</td>
+            <td>{{ t.balance_after_xof | number: '1.0-0' }}</td>
+            <td>{{ t.category || '—' }}</td>
+            <td>{{ t.reference || '—' }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="empty" *ngIf="!transactions().length">Aucun mouvement.</p>
+    </div>
+  </section>
+</section>

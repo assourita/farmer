@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>EMP-01 Accueil — Employé</title>
+    <link rel="stylesheet" href="assets/mock.css" />
+  </head>
+  <body>
+    <div class="stage">
+      <div class="stage-bar">
+        <a href="index.html">← Index</a>
+        <a href="EMP-02-planning.html">Suivant →</a>
+      </div>
+
+      <div class="phone" id="phone">
+        <!-- HEADER : 1 nom · 2 menu · 3 notif · 4 profil -->
+        <header class="app-header">
+          <button type="button" class="icon-btn" data-action="open-menu" aria-label="Menu">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="4" y1="6" x2="20" y2="6" />
+              <line x1="4" y1="12" x2="20" y2="12" />
+              <line x1="4" y1="18" x2="20" y2="18" />
+            </svg>
+          </button>
+          <div class="brand">
+            <span class="brand-name">FARM MANAGER</span>
+            <span class="brand-sub">Ferme Assourita · Employé</span>
+          </div>
+          <div class="header-actions">
+            <div class="notif-wrap">
+              <button type="button" class="icon-btn" data-action="notif" aria-label="Notifications">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+                  <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+                </svg>
+                <span class="dot">2</span>
+              </button>
+            </div>
+            <button type="button" class="icon-btn" data-action="profil" aria-label="Profil">
+              <span class="avatar">OK</span>
+            </button>
+          </div>
+        </header>
+
+        <button type="button" class="backdrop" data-action="close-menu" aria-label="Fermer"></button>
+
+        <aside class="sidebar" aria-label="Fonctionnalités">
+          <div class="sidebar-head">
+            <strong>Menu employé</strong>
+            <small>Fonctionnalités du rôle</small>
+          </div>
+          <nav>
+            <a class="active" href="EMP-01-accueil.html">Accueil</a>
+            <a href="EMP-02-planning.html">Mes tâches</a>
+            <a href="EMP-06-collecte-oeufs.html">Collecte œufs</a>
+            <a href="EMP-04-signalement.html">Signalements</a>
+            <a href="EMP-08-animaux.html">Animaux</a>
+            <a href="EMP-10-besoin-materiel.html">Besoin matériel</a>
+            <a href="SH-08-notifications.html">Notifications</a>
+            <a href="EMP-11-plus.html">Sync / Plus</a>
+            <a href="SH-09-profil.html">Profil</a>
+          </nav>
+          <div class="sidebar-foot">Sidebar = bouton menu du header</div>
+        </aside>
+
+        <main class="content">
+          <div class="sync-pill">● Synchronisé · 0 en attente</div>
+          <h1 class="page-title">Bonjour, Oumar</h1>
+          <p class="page-sub">Vos tâches et collectes du jour</p>
+
+          <div class="kpi-row">
+            <div class="kpi"><span>À faire</span><strong>3</strong></div>
+            <div class="kpi"><span>Œufs (nets)</span><strong>240</strong></div>
+          </div>
+
+          <section class="panel">
+            <h2>Tâches du jour</h2>
+            <div class="list">
+              <a class="list-row" href="EMP-03-detail-tache.html">
+                <div class="meta">
+                  <strong>Nourrir poulailler A</strong>
+                  <small>Avant 9h · Priorité haute</small>
+                </div>
+                <span class="badge todo">À faire</span>
+              </a>
+              <a class="list-row" href="EMP-03-detail-tache.html">
+                <div class="meta">
+                  <strong>Collecte œufs bâtiment 2</strong>
+                  <small>Matin</small>
+                </div>
+                <span class="badge warn">En cours</span>
+              </a>
+              <a class="list-row" href="EMP-03-detail-tache.html">
+                <div class="meta">
+                  <strong>Nettoyage abreuvoirs</strong>
+                  <small>Après-midi</small>
+                </div>
+                <span class="badge todo">À faire</span>
+              </a>
+            </div>
+          </section>
+
+          <a class="btn btn-primary" href="EMP-04-signalement.html">+ Signalement santé</a>
+        </main>
+
+        <nav class="tabbar">
+          <a class="active" href="EMP-01-accueil.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+            Accueil
+          </a>
+          <a href="EMP-02-planning.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
+            Tâches
+          </a>
+          <a href="EMP-06-collecte-oeufs.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8"/></svg>
+            Œufs
+          </a>
+          <a href="EMP-04-signalement.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+            Santé
+          </a>
+          <a href="EMP-11-plus.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+            Plus
+          </a>
+        </nav>
+      </div>
+
+      <p class="annot">
+        <strong>EMP-01</strong> —
+        Header : menu (sidebar) · FARM MANAGER · cloche · profil.
+        Clique le ☰ pour ouvrir le menu latéral.
+      </p>
+    </div>
+    <script src="assets/mock.js"></script>
+  </body>
+</html>

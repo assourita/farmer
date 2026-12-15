@@ -1,0 +1,504 @@
+<section class="page employees-page">
+  <app-page-header
+    eyebrow="Exploitation"
+    title="Personnel"
+    subtitle="Fiches RH, présences &amp; paie FCFA — tâches liées à chaque personne."
+  >
+    <a class="link" *ngIf="canViewTeam()" routerLink="/app/team">Comptes &amp; rôles</a>
+    <button type="button" *ngIf="canManage()" (click)="startCreate()">
+      + Nouvel employé
+    </button>
+  </app-page-header>
+
+  <p class="error" *ngIf="error()">{{ error() }}</p>
+  <p class="ok" *ngIf="message()">{{ message() }}</p>
+  <app-loading-state *ngIf="loading()" message="Chargement du personnel…"></app-loading-state>
+
+  <ng-container *ngIf="!loading()">
+    <div class="kpi-grid">
+      <app-stat-card
+        label="Effectif"
+        [value]="employees().length"
+        icon="users"
+      ></app-stat-card>
+      <app-stat-card
+        label="Actifs"
+        [value]="activeCount()"
+        icon="check-circle"
+      ></app-stat-card>
+      <app-stat-card
+        label="Affichés"
+        [value]="filtered().length"
+        icon="clipboard-list"
+      ></app-stat-card>
+    </div>
+
+    <div class="tabs">
+      <button
+        type="button"
+        [class.active]="tab() === 'fiches'"
+        (click)="setTab('fiches')"
+      >
+        Fiches
+      </button>
+      <button
+        type="button"
+        [class.active]="tab() === 'presences'"
+        (click)="setTab('presences')"
+      >
+        Présences
+      </button>
+      <button
+        type="button"
+        [class.active]="tab() === 'paie'"
+        (click)="setTab('paie')"
+      >
+        Paie
+      </button>
+    </div>
+
+    <!-- ——— Fiches ——— -->
+    <ng-container *ngIf="tab() === 'fiches'">
+      <form
+        class="panel"
+        *ngIf="canManage() && formOpen()"
+        [formGroup]="form"
+        (ngSubmit)="save()"
+      >
+        <h2>{{ editingId() ? 'Modifier la fiche' : 'Nouvel employé' }}</h2>
+        <div class="grid">
+          <label>Prénom <input formControlName="first_name" /></label>
+          <label>Nom <input formControlName="last_name" /></label>
+          <label>Poste <input formControlName="job_title" /></label>
+          <label>Téléphone <input formControlName="phone" /></label>
+          <fieldset class="role-pick span-2">
+            <legend>Rôles (multi-sélection)</legend>
+            <label class="check" *ngFor="let r of farmRoles()">
+              <input
+                type="checkbox"
+                [checked]="roleHas(r.code)"
+                (change)="toggleRole(r.code, $any($event.target).checked)"
+              />
+              <span>{{ r.name }}</span>
+            </label>
+          </fieldset>
+          <label class="span-2">Adresse <input formControlName="address" /></label>
+          <label>Date d’embauche <input type="date" formControlName="hire_date" /></label>
+          <label>
+            Statut
+            <select formControlName="status">
+              <option value="ACTIVE">Actif</option>
+              <option value="ON_LEAVE">En congé</option>
+              <option value="SUSPENDED">Suspendu</option>
+              <option value="TERMINATED">Départ</option>
+            </select>
+          </label>
+          <label>Rémunération (FCFA) <input formControlName="remuneration_xof" /></label>
+          <label class="span-2">
+            Observations
+            <textarea rows="2" formControlName="observations"></textarea>
+          </label>
+          <label class="span-2">
+            Documents (réf.)
+            <input formControlName="documents_note" />
+          </label>
+        </div>
+        <div class="actions">
+          <button type="submit" [disabled]="form.invalid">
+            {{ editingId() ? 'Enregistrer' : 'Ajouter' }}
+          </button>
+          <button type="button" class="ghost" (click)="cancelEdit()">Annuler</button>
+        </div>
+      </form>
+
+      <div class="workspace" [class.with-detail]="!!selected()">
+        <div class="list-col">
+          <div class="toolbar">
+            <input
+              class="search"
+              type="search"
+              placeholder="Rechercher (nom, poste, téléphone)…"
+              [value]="query()"
+              (input)="query.set($any($event.target).value)"
+            />
+            <div class="filters">
+              <button
+                type="button"
+                [class.active]="statusFilter() === ''"
+                (click)="setFilter('')"
+              >
+                Tous
+              </button>
+              <button
+                type="button"
+                [class.active]="statusFilter() === 'ACTIVE'"
+                (click)="setFilter('ACTIVE')"
+              >
+                Actifs
+              </button>
+              <button
+                type="button"
+                [class.active]="statusFilter() === 'ON_LEAVE'"
+                (click)="setFilter('ON_LEAVE')"
+              >
+                Congé
+              </button>
+              <button
+                type="button"
+                [class.active]="statusFilter() === 'TERMINATED'"
+                (click)="setFilter('TERMINATED')"
+              >
+                Départs
+              </button>
+            </div>
+          </div>
+
+          <ul class="people-list" *ngIf="filtered().length; else emptyPeople">
+            <li
+              *ngFor="let e of filtered()"
+              class="person-card"
+              [class.active]="selectedId() === e.id"
+              (click)="openDetail(e.id)"
+            >
+              <span class="avatar">{{ initials(e) }}</span>
+              <div class="meta">
+                <strong>{{ displayName(e) }}</strong>
+                <small>{{ e.job_title || 'Sans poste' }} · {{ e.phone || 'sans tél.' }}</small>
+                <div class="chips" *ngIf="roleLabels(e).length">
+                  <span class="chip" *ngFor="let name of roleLabels(e)">{{ name }}</span>
+                </div>
+              </div>
+              <span class="pill" [class]="statusTone(e.status)">
+                {{ statusLabel(e.status) }}
+              </span>
+            </li>
+          </ul>
+          <ng-template #emptyPeople>
+            <app-empty-state message="Aucun employé pour ce filtre."></app-empty-state>
+          </ng-template>
+        </div>
+
+        <aside class="panel detail" *ngIf="selected() as e">
+          <div class="section-head">
+            <div class="detail-title">
+              <span class="avatar lg">{{ initials(e) }}</span>
+              <div>
+                <h2>{{ displayName(e) }}</h2>
+                <p class="muted">{{ e.job_title || 'Sans poste' }}</p>
+                <div class="chips" *ngIf="roleLabels(e).length">
+                  <span class="chip" *ngFor="let name of roleLabels(e)">{{ name }}</span>
+                </div>
+              </div>
+            </div>
+            <button type="button" class="ghost" (click)="closeDetail()">Fermer</button>
+          </div>
+
+          <p class="loading-inline" *ngIf="detailLoading()">Mise à jour de la fiche…</p>
+
+          <div class="detail-stats">
+            <div>
+              <span>Statut</span>
+              <strong>{{ statusLabel(e.status) }}</strong>
+            </div>
+            <div>
+              <span>Embauche</span>
+              <strong>
+                {{ e.hire_date ? (e.hire_date | date: 'dd/MM/yyyy') : '—' }}
+              </strong>
+            </div>
+            <div>
+              <span>Rémunération</span>
+              <strong>
+                {{
+                  e.remuneration_xof
+                    ? (e.remuneration_xof | number: '1.0-0') + ' FCFA'
+                    : '—'
+                }}
+              </strong>
+            </div>
+            <div>
+              <span>Avances ouvertes</span>
+              <strong>
+                {{
+                  e.open_advances_xof && e.open_advances_xof !== '0'
+                    ? (e.open_advances_xof | number: '1.0-0') + ' FCFA'
+                    : '—'
+                }}
+              </strong>
+            </div>
+          </div>
+
+          <section class="detail-block">
+            <h3>Coordonnées</h3>
+            <p>{{ e.address || 'Adresse non renseignée' }} · {{ e.phone || '—' }}</p>
+          </section>
+
+          <section class="detail-block" *ngIf="e.observations">
+            <h3>Observations</h3>
+            <p>{{ e.observations }}</p>
+          </section>
+
+          <section class="detail-block" *ngIf="selectedAccount() as acc">
+            <h3>Compte applicatif</h3>
+            <p>
+              <strong>{{ acc.user_label || acc.username }}</strong>
+              · {{ '@' + acc.username }}
+            </p>
+            <a class="link" routerLink="/app/team">Gérer les rôles</a>
+          </section>
+
+          <section class="detail-block">
+            <h3>Présences récentes</h3>
+            <ul class="task-list" *ngIf="detailAttendance().length; else noAtt">
+              <li *ngFor="let a of detailAttendance()">
+                <strong>{{ a.date | date: 'dd/MM/yyyy' }}</strong>
+                <small>{{ attendanceLabel(a.status) }}</small>
+              </li>
+            </ul>
+            <ng-template #noAtt>
+              <p class="muted">Aucune présence sur les 14 derniers jours.</p>
+            </ng-template>
+            <button type="button" class="linkish" (click)="setTab('presences')">
+              Pointer les présences
+            </button>
+          </section>
+
+          <section class="detail-block">
+            <h3>Tâches récentes</h3>
+            <ul class="task-list" *ngIf="detailTasks().length; else noTasks">
+              <li *ngFor="let t of detailTasks()">
+                <strong>{{ t.title }}</strong>
+                <small>{{ t.status }} · {{ t.priority || '—' }}</small>
+              </li>
+            </ul>
+            <ng-template #noTasks>
+              <p class="muted">Aucune tâche assignée.</p>
+            </ng-template>
+            <a class="link" routerLink="/app/tasks">Voir le planning</a>
+          </section>
+
+          <div class="actions" *ngIf="canManage()">
+            <button type="button" (click)="startEdit(e)">
+              Modifier puis enregistrer
+            </button>
+          </div>
+        </aside>
+      </div>
+    </ng-container>
+
+    <!-- ——— Présences ——— -->
+    <ng-container *ngIf="tab() === 'presences'">
+      <div class="panel">
+        <div class="section-head">
+          <h2>Pointage du jour</h2>
+          <div class="toolbar-inline">
+            <label>
+              Date
+              <input
+                type="date"
+                [value]="attendanceDate()"
+                (change)="onAttendanceDateChange($any($event.target).value)"
+              />
+            </label>
+            <button type="button" class="ghost" *ngIf="canManage()" (click)="markAllPresent()">
+              Tout présent
+            </button>
+            <button
+              type="button"
+              *ngIf="canManage()"
+              [disabled]="attendanceSaving()"
+              (click)="saveAttendanceDay()"
+            >
+              {{ attendanceSaving() ? 'Enregistrement…' : 'Enregistrer' }}
+            </button>
+          </div>
+        </div>
+
+        <p class="muted" *ngIf="!canManage()">
+          Consultation seule — demandez au gérant ou à l’admin de pointer.
+        </p>
+
+        <div class="table-wrap" *ngIf="activeEmployees().length; else noActive">
+          <table>
+            <thead>
+              <tr>
+                <th>Employé</th>
+                <th>Poste</th>
+                <th>Statut</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let e of activeEmployees()">
+                <td>
+                  <strong>{{ displayName(e) }}</strong>
+                </td>
+                <td>{{ e.job_title || '—' }}</td>
+                <td>
+                  <select
+                    *ngIf="canManage(); else readOnlyAtt"
+                    [value]="attendanceStatus(e.id)"
+                    (change)="
+                      setAttendanceStatus(
+                        e.id,
+                        $any($event.target).value
+                      )
+                    "
+                  >
+                    <option value="PRESENT">Présent</option>
+                    <option value="ABSENT">Absent</option>
+                    <option value="HALF">Demi-journée</option>
+                    <option value="LEAVE">Congé</option>
+                  </select>
+                  <ng-template #readOnlyAtt>
+                    {{ attendanceLabel(attendanceStatus(e.id)) }}
+                  </ng-template>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <ng-template #noActive>
+          <app-empty-state message="Aucun employé actif à pointer."></app-empty-state>
+        </ng-template>
+      </div>
+    </ng-container>
+
+    <!-- ——— Paie ——— -->
+    <ng-container *ngIf="tab() === 'paie'">
+      <div class="panel">
+        <div class="section-head">
+          <h2>Décaissements paie</h2>
+          <div class="toolbar-inline" *ngIf="canPay()">
+            <button type="button" (click)="openPayrollForm('ADVANCE')">
+              + Avance
+            </button>
+            <button type="button" (click)="openPayrollForm('SALARY')">
+              + Salaire
+            </button>
+          </div>
+        </div>
+
+        <p class="muted" *ngIf="!canPay()">
+          Seul le gérant peut décaisser une avance ou un salaire (sortie de caisse).
+        </p>
+
+        <form
+          class="pay-form"
+          *ngIf="canPay() && payrollFormOpen() === 'ADVANCE'"
+          [formGroup]="advanceForm"
+          (ngSubmit)="submitAdvance()"
+        >
+          <h3>Nouvelle avance</h3>
+          <div class="grid">
+            <label>
+              Employé
+              <select formControlName="employee_id">
+                <option *ngFor="let e of activeEmployees()" [value]="e.id">
+                  {{ displayName(e) }}
+                </option>
+              </select>
+            </label>
+            <label>
+              Compte caisse
+              <select formControlName="cash_account_id">
+                <option *ngFor="let a of cashAccounts()" [value]="a.id">
+                  {{ a.name }} ({{ a.balance_xof | number: '1.0-0' }} FCFA)
+                </option>
+              </select>
+            </label>
+            <label>Montant (FCFA) <input formControlName="amount_xof" /></label>
+            <label class="span-2">Notes <input formControlName="notes" /></label>
+          </div>
+          <div class="actions">
+            <button type="submit" [disabled]="advanceForm.invalid">Décaisser</button>
+            <button type="button" class="ghost" (click)="cancelPayrollForm()">
+              Annuler
+            </button>
+          </div>
+        </form>
+
+        <form
+          class="pay-form"
+          *ngIf="canPay() && payrollFormOpen() === 'SALARY'"
+          [formGroup]="salaryForm"
+          (ngSubmit)="submitSalary()"
+        >
+          <h3>Payer un salaire</h3>
+          <div class="grid">
+            <label>
+              Employé
+              <select
+                formControlName="employee_id"
+                (change)="onSalaryEmployeeChange()"
+              >
+                <option *ngFor="let e of activeEmployees()" [value]="e.id">
+                  {{ displayName(e) }}
+                  <ng-container *ngIf="e.remuneration_xof">
+                    — {{ e.remuneration_xof | number: '1.0-0' }} FCFA
+                  </ng-container>
+                </option>
+              </select>
+            </label>
+            <label>
+              Compte caisse
+              <select formControlName="cash_account_id">
+                <option *ngFor="let a of cashAccounts()" [value]="a.id">
+                  {{ a.name }} ({{ a.balance_xof | number: '1.0-0' }} FCFA)
+                </option>
+              </select>
+            </label>
+            <label>
+              Brut (FCFA)
+              <input formControlName="amount_xof" placeholder="Rémunération fiche" />
+            </label>
+            <label>
+              Avances à déduire
+              <input [value]="(salaryPreviewAdvances() | number: '1.0-0') + ' FCFA'" readonly />
+            </label>
+            <label>Début période <input type="date" formControlName="period_start" /></label>
+            <label>Fin période <input type="date" formControlName="period_end" /></label>
+            <label class="span-2">Notes <input formControlName="notes" /></label>
+          </div>
+          <div class="actions">
+            <button type="submit" [disabled]="salaryForm.invalid">Payer le net</button>
+            <button type="button" class="ghost" (click)="cancelPayrollForm()">
+              Annuler
+            </button>
+          </div>
+        </form>
+
+        <div class="table-wrap" *ngIf="payroll().length; else emptyPay">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Type</th>
+                <th>Employé</th>
+                <th>Brut</th>
+                <th>Avances</th>
+                <th>Net</th>
+                <th>Compte</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let p of payroll()">
+                <td>{{ p.paid_at | date: 'dd/MM/yyyy HH:mm' }}</td>
+                <td>{{ payrollKindLabel(p.kind) }}</td>
+                <td>{{ p.employee_name }}</td>
+                <td>{{ p.gross_xof | number: '1.0-0' }}</td>
+                <td>{{ p.advances_deducted_xof | number: '1.0-0' }}</td>
+                <td>
+                  <strong>{{ p.net_xof | number: '1.0-0' }} FCFA</strong>
+                </td>
+                <td>{{ p.cash_account_name || '—' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <ng-template #emptyPay>
+          <app-empty-state message="Aucun décaissement paie pour le moment."></app-empty-state>
+        </ng-template>
+      </div>
+    </ng-container>
+  </ng-container>
+</section>

@@ -1,0 +1,128 @@
+<section class="page role-space employee-space">
+  <app-page-header
+    title="Espace employé"
+    [subtitle]="(auth.activeFarm()?.name || '') + ' — vos tâches uniquement'"
+  ></app-page-header>
+
+  <p class="space-note" *ngIf="!myEmployeeId() && !loading()">
+    Aucune fiche employé liée à votre compte — demandez à l’admin / gérant de
+    vous rattacher pour recevoir des tâches.
+  </p>
+
+  <p class="ok" *ngIf="msg()">{{ msg() }}</p>
+  <p class="error" *ngIf="error()">{{ error() }}</p>
+  <app-loading-state *ngIf="loading()" message="Chargement…"></app-loading-state>
+
+  <ng-container *ngIf="!loading() && !error()">
+    <div class="kpi-grid">
+      <app-stat-card label="À faire" [value]="todo().length" icon="clipboard-list"></app-stat-card>
+      <app-stat-card label="En cours" [value]="progress().length" icon="check-circle"></app-stat-card>
+      <app-stat-card
+        label="En retard"
+        [value]="overdue().length"
+        icon="alert-triangle"
+        [tone]="overdue().length ? 'danger' : 'default'"
+      ></app-stat-card>
+      <app-stat-card
+        label="Mes signalements"
+        [value]="myReports().length"
+        icon="heart-pulse"
+      ></app-stat-card>
+    </div>
+
+    <section class="panel">
+      <h2>Mes tâches</h2>
+      <ul
+        class="item-list"
+        *ngIf="todo().length || progress().length || overdue().length; else empty"
+      >
+        <li *ngFor="let t of overdue()">
+          <div>
+            <strong>{{ t.title }}</strong>
+            <small>
+              Retard
+              <span *ngIf="t.description"> · {{ t.description }}</span>
+              <span *ngIf="t.due_at"> · {{ t.due_at | date: 'dd/MM HH:mm' }}</span>
+            </small>
+          </div>
+          <div class="row-actions">
+            <a *ngIf="t.animal" [routerLink]="['/app/animals', t.animal]">Animal</a>
+            <button type="button" (click)="complete(t)">Terminer</button>
+          </div>
+        </li>
+        <li *ngFor="let t of progress()">
+          <div>
+            <strong>{{ t.title }}</strong>
+            <small>
+              En cours
+              <span *ngIf="t.description"> · {{ t.description }}</span>
+            </small>
+          </div>
+          <div class="row-actions">
+            <a *ngIf="t.animal" [routerLink]="['/app/animals', t.animal]">Animal</a>
+            <button type="button" (click)="complete(t)">Terminer</button>
+          </div>
+        </li>
+        <li *ngFor="let t of todo()">
+          <div>
+            <strong>{{ t.title }}</strong>
+            <small>
+              À faire
+              <span *ngIf="t.description"> · {{ t.description }}</span>
+              <span *ngIf="t.due_at"> · {{ t.due_at | date: 'dd/MM HH:mm' }}</span>
+            </small>
+          </div>
+          <div class="row-actions">
+            <a *ngIf="t.animal" [routerLink]="['/app/animals', t.animal]">Animal</a>
+            <button type="button" class="ghost" (click)="start(t)">Démarrer</button>
+          </div>
+        </li>
+      </ul>
+      <ng-template #empty>
+        <app-empty-state message="Aucune tâche assignée."></app-empty-state>
+      </ng-template>
+    </section>
+
+    <div class="dash-row">
+      <form class="panel" [formGroup]="obsForm" (ngSubmit)="reportObservation()">
+        <h2>Signaler une observation</h2>
+        <label>
+          Animal
+          <select formControlName="animal">
+            <option value="">—</option>
+            <option *ngFor="let a of animals()" [value]="a.id">
+              {{ a.internal_id }}{{ a.name ? ' · ' + a.name : '' }}
+            </option>
+          </select>
+        </label>
+        <label>
+          Observation
+          <input formControlName="observations" />
+        </label>
+        <button type="submit" [disabled]="obsForm.invalid">Envoyer</button>
+      </form>
+
+      <form class="panel" [formGroup]="needForm" (ngSubmit)="requestMaterial()">
+        <h2>Signaler un besoin matériel</h2>
+        <label>
+          Description
+          <input formControlName="notes" />
+        </label>
+        <button type="submit" [disabled]="needForm.invalid">Demander</button>
+      </form>
+    </div>
+
+    <section class="panel" *ngIf="myReports().length">
+      <h2>Mes derniers signalements</h2>
+      <ul class="item-list">
+        <li *ngFor="let h of myReports()">
+          <div>
+            <strong>{{ h.animal_label || 'Animal' }}</strong>
+            <small>{{ h.observations || h.symptoms || '—' }}</small>
+          </div>
+          <span class="pill">{{ validationLabel(h.validation_status) }}</span>
+        </li>
+      </ul>
+    </section>
+  </ng-container>
+</section>

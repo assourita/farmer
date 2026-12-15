@@ -1,0 +1,137 @@
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0 0 1rem;
+
+  button {
+    border: 1px solid var(--line);
+    background: #fff;
+    border-radius: 8px;
+    padding: 0.45rem 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+
+    &.active {
+      border-color: var(--accent, #166534);
+      background: color-mix(in srgb, var(--accent, #166534) 12%, white);
+      color: var(--accent, #166534);
+    }
+  }
+
+  .badge {
+    margin-left: 0.35rem;
+    background: #b45309;
+    color: #fff;
+    border-radius: 999px;
+    padding: 0.05rem 0.4rem;
+    font-size: 0.72rem;
+  }
+}
+
+.span-2 {
+  grid-column: span 2;
+}
+
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  align-items: center;
+  margin-bottom: 0.75rem;
+
+  h2 {
+    margin: 0;
+  }
+}
+
+.ticket-list,
+.notif-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.ticket-list li,
+.notif-list li {
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface, #fff);
+}
+
+.ticket-head {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.reply {
+  margin-top: 0.5rem;
+  padding: 0.5rem 0.65rem;
+  background: #f3f6f3;
+  border-radius: 6px;
+}
+
+.reply-box {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.65rem;
+
+  input {
+    flex: 1;
+  }
+}
+
+.notif-list li.unread {
+  border-color: color-mix(in srgb, var(--accent, #166534) 40%, white);
+  background: color-mix(in srgb, var(--accent, #166534) 6%, white);
+}
+
+.pill {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.15rem 0.45rem;
+  border-radius: 999px;
+  background: #e5e7eb;
+  color: #374151;
+  height: fit-content;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  margin-top: 0.75rem;
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+
+    th,
+    td {
+      text-align: left;
+      padding: 0.55rem 0.65rem;
+      border-bottom: 1px solid var(--line);
+      font-size: 0.92rem;
+    }
+
+    th {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+  }
+
+  .actions {
+    display: flex;
+    gap: 0.35rem;
+  }
+}
+
+.muted {
+  color: var(--muted);
+}

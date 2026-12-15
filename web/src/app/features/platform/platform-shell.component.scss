@@ -1,0 +1,121 @@
+.platform-shell {
+  --plat-bg: #0f172a;
+  --plat-panel: #1e293b;
+  --plat-accent: #38bdf8;
+  --plat-text: #e2e8f0;
+  --plat-muted: #94a3b8;
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  min-height: 100vh;
+  background: linear-gradient(160deg, #0b1220 0%, #1a2336 55%, #0f172a 100%);
+  color: var(--plat-text);
+  font-family: 'Segoe UI', system-ui, sans-serif;
+}
+
+.platform-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding: 1.25rem 1rem;
+  background: color-mix(in srgb, var(--plat-bg) 85%, black);
+  border-right: 1px solid color-mix(in srgb, white 8%, transparent);
+}
+
+.brand {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+
+  .mark {
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 0.55rem;
+    display: grid;
+    place-items: center;
+    font-weight: 800;
+    font-size: 0.85rem;
+    background: var(--plat-accent);
+    color: #0f172a;
+  }
+
+  strong {
+    display: block;
+    font-size: 0.95rem;
+  }
+
+  small {
+    color: var(--plat-muted);
+    font-size: 0.75rem;
+  }
+}
+
+nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  flex: 1;
+
+  a {
+    color: var(--plat-muted);
+    text-decoration: none;
+    padding: 0.55rem 0.75rem;
+    border-radius: 0.45rem;
+    font-weight: 600;
+    font-size: 0.9rem;
+
+    &:hover {
+      color: var(--plat-text);
+      background: color-mix(in srgb, white 6%, transparent);
+    }
+
+    &.active {
+      color: #0f172a;
+      background: var(--plat-accent);
+    }
+  }
+}
+
+.nav-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+
+  .who {
+    margin: 0;
+    color: var(--plat-muted);
+  }
+
+  .link,
+  .linkish {
+    color: var(--plat-accent);
+    text-decoration: none;
+    background: none;
+    border: 0;
+    padding: 0;
+    text-align: left;
+    cursor: pointer;
+    font: inherit;
+  }
+}
+
+.platform-main {
+  padding: 1.5rem 1.75rem 2.5rem;
+  overflow: auto;
+}
+
+@media (max-width: 800px) {
+  .platform-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .platform-nav {
+    border-right: 0;
+    border-bottom: 1px solid color-mix(in srgb, white 8%, transparent);
+  }
+
+  nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+}

@@ -1,0 +1,89 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <p class="crumb">Commercial</p>
+      <h1>Factures</h1>
+      <p>Soldes, paiement partiel/total, PDF — décaissement fournisseur réservé au gérant</p>
+    </div>
+  </header>
+
+  <p class="error" *ngIf="error()">{{ error() }}</p>
+  <p class="ok" *ngIf="message()">{{ message() }}</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>N°</th>
+          <th>Type</th>
+          <th>Statut</th>
+          <th>Total</th>
+          <th>Payé</th>
+          <th>Reste</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <ng-container *ngFor="let i of invoices()">
+          <tr>
+            <td>{{ i.number }}</td>
+            <td>{{ typeLabel(i.invoice_type) }}</td>
+            <td><span class="pill">{{ i.status }}</span></td>
+            <td>{{ i.total_xof | number: '1.0-0' }}</td>
+            <td>{{ i.amount_paid_xof | number: '1.0-0' }}</td>
+            <td>{{ i.balance_due_xof | number: '1.0-0' }}</td>
+            <td class="actions">
+              <button type="button" class="ghost" (click)="downloadPdf(i)">PDF</button>
+              <button
+                type="button"
+                class="ghost"
+                *ngIf="canAuthorizePayment(i)"
+                (click)="authorize(i)"
+              >
+                Autoriser paiement
+              </button>
+              <button type="button" *ngIf="canPay(i)" (click)="openPay(i)">Payer</button>
+            </td>
+          </tr>
+          <tr class="pay-row" *ngIf="payingId() === i.id">
+            <td colspan="7">
+              <form class="pay-form" [formGroup]="payForm" (ngSubmit)="confirmPay(i)">
+                <label>
+                  Montant (FCFA)
+                  <input formControlName="amount_xof" />
+                </label>
+                <label>
+                  Méthode
+                  <select formControlName="method">
+                    <option value="CASH">Espèces</option>
+                    <option value="MOBILE_MONEY">Mobile Money</option>
+                    <option value="BANK_TRANSFER">Virement</option>
+                    <option value="CHECK">Chèque</option>
+                  </select>
+                </label>
+                <label>
+                  Compte trésorerie
+                  <select formControlName="cash_account_id">
+                    <option value="">— sans impact caisse —</option>
+                    <option *ngFor="let a of accounts()" [value]="a.id">
+                      {{ a.code }} — {{ a.name }} ({{ a.balance_xof | number: '1.0-0' }})
+                    </option>
+                  </select>
+                </label>
+                <label>
+                  Notes
+                  <input formControlName="notes" />
+                </label>
+                <div class="pay-actions">
+                  <button type="submit" [disabled]="payForm.invalid">Confirmer</button>
+                  <button type="button" class="ghost" (click)="cancelPay()">Annuler</button>
+                </div>
+              </form>
+            </td>
+          </tr>
+        </ng-container>
+      </tbody>
+    </table>
+    <p class="empty" *ngIf="!invoices().length">Aucune facture.</p>
+  </div>
+</section>

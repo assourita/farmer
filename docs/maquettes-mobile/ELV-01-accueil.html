@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>ELV-01 Accueil — Élevage</title>
+    <link rel="stylesheet" href="assets/mock.css" />
+  </head>
+  <body>
+    <div class="stage">
+      <div class="stage-bar">
+        <a href="index.html">← Index</a>
+        <a href="ELV-02-lots.html">Suivant →</a>
+      </div>
+
+      <div class="phone" id="phone">
+        <header class="app-header">
+          <button type="button" class="icon-btn" data-action="open-menu" aria-label="Menu">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="4" y1="6" x2="20" y2="6" />
+              <line x1="4" y1="12" x2="20" y2="12" />
+              <line x1="4" y1="18" x2="20" y2="18" />
+            </svg>
+          </button>
+          <div class="brand">
+            <span class="brand-name">FARM MANAGER</span>
+            <span class="brand-sub">Ferme Assourita · Élevage</span>
+          </div>
+          <div class="header-actions">
+            <div class="notif-wrap">
+              <button type="button" class="icon-btn" data-action="notif" aria-label="Notifications">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+                  <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+                </svg>
+                <span class="dot">1</span>
+              </button>
+            </div>
+            <button type="button" class="icon-btn" data-action="profil" aria-label="Profil">
+              <span class="avatar">FK</span>
+            </button>
+          </div>
+        </header>
+
+        <button type="button" class="backdrop" data-action="close-menu" aria-label="Fermer"></button>
+
+        <aside class="sidebar" aria-label="Fonctionnalités">
+          <div class="sidebar-head">
+            <strong>Menu élevage</strong>
+            <small>Responsable d’élevage</small>
+          </div>
+          <nav>
+            <a class="active" href="ELV-01-accueil.html">Espace élevage</a>
+            <a href="EMP-08-animaux.html">Animaux</a>
+            <a href="ELV-02-lots.html">Lots</a>
+            <a href="EMP-06-collecte-oeufs.html">Œufs / ponte</a>
+            <a href="ELV-03-pesee.html">Pesée</a>
+            <a href="EMP-04-signalement.html">Santé</a>
+            <a href="EMP-02-planning.html">Tâches équipe</a>
+            <a href="EMP-10-besoin-materiel.html">Demandes d’achat</a>
+            <a href="SH-08-notifications.html">Notifications</a>
+            <a href="SH-09-profil.html">Profil</a>
+          </nav>
+          <div class="sidebar-foot">Sidebar = bouton menu du header</div>
+        </aside>
+
+        <main class="content">
+          <div class="sync-pill">● Synchronisé · 0 en attente</div>
+          <h1 class="page-title">Bonjour, Fatoumata</h1>
+          <p class="page-sub">Effectifs, lots et raccourcis terrain</p>
+
+          <div class="kpi-row">
+            <div class="kpi"><span>Têtes</span><strong>1 240</strong></div>
+            <div class="kpi"><span>Lots</span><strong>6</strong></div>
+            <div class="kpi"><span>Fiches</span><strong>38</strong></div>
+          </div>
+
+          <section class="panel">
+            <h2>Lots actifs</h2>
+            <div class="list">
+              <a class="list-row" href="ELV-02-lots.html">
+                <div class="meta">
+                  <strong>LOT-P2 — Poules pondeuses B2</strong>
+                  <small>420 têtes · LAYER · ACTIVE</small>
+                </div>
+                <span class="badge ok">OK</span>
+              </a>
+              <a class="list-row" href="ELV-02-lots.html">
+                <div class="meta">
+                  <strong>LOT-C1 — Chair bâtiment 1</strong>
+                  <small>800 têtes · BROILER · ACTIVE</small>
+                </div>
+                <span class="badge warn">Mortalité</span>
+              </a>
+            </div>
+          </section>
+
+          <a class="btn btn-primary" href="ELV-02-lots.html">Gérer un lot</a>
+          <a class="btn" href="ELV-03-pesee.html" style="margin-top:8px;display:block;text-align:center">Pesée rapide</a>
+        </main>
+
+        <nav class="tabbar">
+          <a class="active" href="ELV-01-accueil.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+            Accueil
+          </a>
+          <a href="EMP-08-animaux.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+            Animaux
+          </a>
+          <a href="ELV-02-lots.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+            Lots
+          </a>
+          <a href="EMP-06-collecte-oeufs.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8"/></svg>
+            Œufs
+          </a>
+          <a href="EMP-11-plus.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+            Plus
+          </a>
+        </nav>
+      </div>
+
+      <p class="annot">
+        <strong>ELV-01</strong> —
+        Bottom nav élevage : Accueil · Animaux · Lots · Œufs · Plus.
+        KPI effectif depuis cache lots.
+      </p>
+    </div>
+    <script src="assets/mock.js"></script>
+  </body>
+</html>

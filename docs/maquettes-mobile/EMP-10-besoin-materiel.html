@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>EMP-10 Besoin matériel</title>
+    <link rel="stylesheet" href="assets/mock.css" />
+  </head>
+  <body>
+    <div class="stage">
+      <div class="stage-bar">
+        <a href="EMP-11-plus.html">← Plus</a>
+        <a href="index.html">Index</a>
+      </div>
+      <div class="phone" id="phone" data-shell="employee" data-active-nav="EMP-10" data-notif="2">
+        <main class="content">
+          <h1 class="page-title">Besoin matériel</h1>
+          <p class="page-sub">Demande simple → validation gérant</p>
+          <section class="panel">
+            <label class="field">Description
+              <input placeholder="Ex. Abreuvoirs, fil de fer…" />
+            </label>
+            <label class="field">Quantité
+              <input type="number" value="2" />
+            </label>
+            <label class="field">Notes
+              <textarea rows="3" placeholder="Urgence, lieu…"></textarea>
+            </label>
+          </section>
+          <button type="button" class="btn btn-primary">Envoyer la demande</button>
+        </main>
+        <nav class="tabbar">
+          <a href="EMP-01-accueil.html">Accueil</a>
+          <a href="EMP-02-planning.html">Tâches</a>
+          <a href="EMP-06-collecte-oeufs.html">Œufs</a>
+          <a href="EMP-04-signalement.html">Santé</a>
+          <a class="active" href="EMP-11-plus.html">Plus</a>
+        </nav>
+      </div>
+      <p class="annot"><strong>EMP-10</strong> — Pas d’approbation côté employé.</p>
+    </div>
+    <script src="assets/shell.js"></script>
+    <script src="assets/mock.js"></script>
+  </body>
+</html>

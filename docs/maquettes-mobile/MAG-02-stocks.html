@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>MAG-02 Stocks — Magasin</title>
+    <link rel="stylesheet" href="assets/mock.css" />
+  </head>
+  <body>
+    <div class="stage">
+      <div class="stage-bar">
+        <a href="MAG-01-accueil.html">← Accueil</a>
+        <a href="MAG-03-reception.html">Suivant →</a>
+      </div>
+      <div class="phone">
+        <header class="app-header">
+          <button type="button" class="icon-btn" data-action="open-menu" aria-label="Menu">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="4" y1="6" x2="20" y2="6" /><line x1="4" y1="12" x2="20" y2="12" /><line x1="4" y1="18" x2="20" y2="18" />
+            </svg>
+          </button>
+          <div class="brand">
+            <span class="brand-name">FARM MANAGER</span>
+            <span class="brand-sub">Ferme Assourita · Magasinier</span>
+          </div>
+          <div class="header-actions">
+            <button type="button" class="icon-btn" data-action="profil" aria-label="Profil">
+              <span class="avatar">OC</span>
+            </button>
+          </div>
+        </header>
+        <button type="button" class="backdrop" data-action="close-menu" aria-label="Fermer"></button>
+        <aside class="sidebar">
+          <div class="sidebar-head"><strong>Menu magasin</strong></div>
+          <nav>
+            <a href="MAG-01-accueil.html">Magasin</a>
+            <a class="active" href="MAG-02-stocks.html">Stocks</a>
+            <a href="MAG-03-reception.html">Réception</a>
+            <a href="MAG-04-sortie.html">Sortie</a>
+          </nav>
+        </aside>
+        <main class="content">
+          <h1 class="page-title">Stocks</h1>
+          <p class="page-sub">48 article(s) en cache</p>
+          <input class="search" type="search" placeholder="Rechercher code, nom…" readonly />
+          <div class="chip-row">
+            <span class="chip">Tous</span>
+            <span class="chip on">Stocks bas</span>
+          </div>
+          <div class="list">
+            <div class="list-row">
+              <div class="meta">
+                <strong>ALIM-1 — Aliment ponte</strong>
+                <small>12 kg · Magasin A · seuil 20</small>
+              </div>
+              <span class="badge warn">Bas</span>
+            </div>
+          </div>
+        </main>
+        <nav class="tabbar">
+          <a href="MAG-01-accueil.html">Accueil</a>
+          <a class="active" href="MAG-02-stocks.html">Stocks</a>
+          <a href="MAG-03-reception.html">Réception</a>
+          <a href="MAG-04-sortie.html">Sortie</a>
+          <a href="EMP-11-plus.html">Plus</a>
+        </nav>
+      </div>
+      <p class="annot"><strong>MAG-02</strong> — Liste lecture + filtre stocks bas.</p>
+    </div>
+    <script src="assets/mock.js"></script>
+  </body>
+</html>

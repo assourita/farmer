@@ -1,0 +1,57 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.sqlite3
+
+# Environment
+.env
+.env.local
+*.local
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Node / Angular / React Native
+node_modules/
+.npm/
+.expo/
+dist/
+web/dist/
+web/.angular/
+mobile/.expo/
+mobile/android/
+mobile/ios/
+*.jks
+*.keystore
+
+# Logs & OS
+*.log
+logs/
+tmp/
+temp/
+
+# Media / uploads (local)
+backend/media/
+backend/staticfiles/
+
+# Secrets
+secrets/
+*.pem
+credentials.json

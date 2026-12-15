@@ -1,0 +1,21 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: farm_manager_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-farm_manager}
+      POSTGRES_USER: ${POSTGRES_USER:-farm_manager}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-farm_manager_dev}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - farm_manager_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-farm_manager} -d ${POSTGRES_DB:-farm_manager}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  farm_manager_pgdata:

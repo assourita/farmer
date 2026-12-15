@@ -1,0 +1,391 @@
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { DatePipe, NgFor, NgIf } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
+import { AuthService } from '../../core/auth.service';
+import { FarmApiService } from '../../core/farm-api.service';
+import {
+  Animal,
+  AnimalBatch,
+  HealthCalendarItem,
+  HealthNotifyLog,
+  HealthRecord,
+  HealthReminder,
+  VaccinationProtocol,
+} from '../../core/models';
+import {
+  EmptyStateComponent,
+  LoadingStateComponent,
+  PageHeaderComponent,
+} from '../../shared';
+
+type TabId = 'actes' | 'calendrier' | 'rappels';
+
+@Component({
+  selector: 'app-health',
+  standalone: true,
+  imports: [
+    NgFor,
+    NgIf,
+    DatePipe,
+    ReactiveFormsModule,
+    RouterLink,
+    PageHeaderComponent,
+    LoadingStateComponent,
+    EmptyStateComponent,
+  ],
+  templateUrl: './health.component.html',
+  styleUrl: './health.component.scss',
+})
+export class HealthComponent implements OnInit {
+  private readonly api = inject(FarmApiService);
+  private readonly auth = inject(AuthService);
+  private readonly fb = inject(FormBuilder);
+
+  readonly canManage = computed(() => this.auth.hasPermission('health.manage'));
+  readonly canReport = computed(() =>
+    this.auth.hasAnyPermission('health.manage', 'health.report')
+  );
+  readonly reportOnly = computed(
+    () => this.auth.hasPermission('health.report') && !this.canManage()
+  );
+
+  readonly tab = signal<TabId>('actes');
+  readonly loading = signal(true);
+  readonly records = signal<HealthRecord[]>([]);
+  readonly reminders = signal<HealthReminder[]>([]);
+  readonly animals = signal<Animal[]>([]);
+  readonly batches = signal<AnimalBatch[]>([]);
+  readonly species = signal<Array<{ id: string; code: string; name: string }>>(
+    []
+  );
+  readonly protocols = signal<VaccinationProtocol[]>([]);
+  readonly calendar = signal<HealthCalendarItem[]>([]);
+  readonly notifyLogs = signal<HealthNotifyLog[]>([]);
+  readonly filterType = signal('');
+  readonly error = signal('');
+  readonly message = signal('');
+  readonly preparedUrl = signal('');
+
+  readonly calendarFrom = signal(
+    new Date(new Date().getFullYear(), new Date().getMonth(), 1)
+      .toISOString()
+      .slice(0, 10)
+  );
+  readonly calendarTo = signal(
+    new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10)
+  );
+
+  readonly notifyPhone = signal('');
+  readonly notifyTarget = signal<HealthCalendarItem | HealthReminder | null>(
+    null
+  );
+
+  readonly form = this.fb.nonNullable.group({
+    animal: [''],
+    batch: [''],
+    record_type: ['OBSERVATION'],
+    protocol: [''],
+    diagnosis: [''],
+    medication: [''],
+    symptoms: [''],
+    next_action_at: [''],
+    observations: [''],
+  });
+
+  readonly protocolForm = this.fb.nonNullable.group({
+    species: ['', Validators.required],
+    name: ['', Validators.required],
+    interval_days: [90, Validators.required],
+    first_due_days: [null as number | null],
+    applies_to: ['BOTH'],
+    notes: [''],
+  });
+
+  ngOnInit(): void {
+    if (this.reportOnly()) {
+      this.form.patchValue({ record_type: 'OBSERVATION' });
+      this.filterType.set('OBSERVATION');
+    }
+    this.reload();
+  }
+
+  setTab(t: TabId): void {
+    if (this.reportOnly() && t !== 'actes') return;
+    this.tab.set(t);
+    this.message.set('');
+    this.error.set('');
+    this.preparedUrl.set('');
+    if (t === 'calendrier') this.loadCalendarAndProtocols();
+    if (t === 'rappels') this.loadRemindersAndNotify();
+  }
+
+  reload(): void {
+    this.loading.set(true);
+    forkJoin({
+      records: this.api
+        .listHealthRecords()
+        .pipe(catchError(() => of({ results: [] as HealthRecord[] }))),
+      reminders: this.api
+        .listHealthReminders()
+        .pipe(catchError(() => of({ results: [] as HealthReminder[] }))),
+      animals: this.api
+        .listAnimals()
+        .pipe(catchError(() => of({ results: [] as Animal[] }))),
+      batches: this.api
+        .listBatches()
+        .pipe(catchError(() => of({ results: [] as AnimalBatch[] }))),
+      species: this.api.listSpecies().pipe(catchError(() => of([]))),
+      protocols: this.api.listVaccinationProtocols().pipe(
+        catchError(() => of({ results: [] as VaccinationProtocol[] }))
+      ),
+    }).subscribe({
+      next: (res) => {
+        let list = res.records.results || [];
+        if (this.reportOnly()) {
+          list = list.filter((r) => r.record_type === 'OBSERVATION');
+        }
+        const type = this.filterType();
+        if (type) list = list.filter((r) => r.record_type === type);
+        this.records.set(list);
+        this.reminders.set(this.reportOnly() ? [] : res.reminders.results || []);
+        this.animals.set(res.animals.results || []);
+        this.batches.set(
+          (res.batches.results || []).filter((b) => b.status === 'ACTIVE')
+        );
+        this.species.set(Array.isArray(res.species) ? res.species : []);
+        const protocols = Array.isArray(res.protocols)
+          ? res.protocols
+          : res.protocols.results || [];
+        this.protocols.set(protocols);
+        this.loading.set(false);
+      },
+      error: () => {
+        this.loading.set(false);
+        this.error.set('Chargement sanitaire impossible.');
+      },
+    });
+  }
+
+  loadCalendarAndProtocols(): void {
+    forkJoin({
+      calendar: this.api
+        .healthCalendar({
+          from: this.calendarFrom(),
+          to: this.calendarTo(),
+        })
+        .pipe(
+          catchError(() =>
+            of({ results: [] as HealthCalendarItem[], count: 0, period_start: '', period_end: '' })
+          )
+        ),
+      protocols: this.api.listVaccinationProtocols().pipe(
+        catchError(() => of({ results: [] as VaccinationProtocol[] }))
+      ),
+    }).subscribe({
+      next: (res) => {
+        this.calendar.set(res.calendar.results || []);
+        const protocols = Array.isArray(res.protocols)
+          ? res.protocols
+          : res.protocols.results || [];
+        this.protocols.set(protocols);
+      },
+      error: () => this.error.set('Chargement du calendrier impossible.'),
+    });
+  }
+
+  loadRemindersAndNotify(): void {
+    forkJoin({
+      reminders: this.api
+        .listHealthReminders()
+        .pipe(catchError(() => of({ results: [] as HealthReminder[] }))),
+      logs: this.api
+        .listHealthNotifyLogs()
+        .pipe(catchError(() => of({ results: [] as HealthNotifyLog[] }))),
+    }).subscribe({
+      next: (res) => {
+        this.reminders.set(res.reminders.results || []);
+        this.notifyLogs.set(res.logs.results || []);
+      },
+      error: () => this.error.set('Chargement des rappels impossible.'),
+    });
+  }
+
+  setFilter(type: string): void {
+    this.filterType.set(type);
+    this.reload();
+  }
+
+  create(): void {
+    if (!this.canReport()) return;
+    const v = this.form.getRawValue();
+    if (!v.animal && !v.batch) {
+      this.error.set('Indiquez un animal ou un lot.');
+      return;
+    }
+    this.api
+      .createHealthRecord({
+        animal: v.animal || null,
+        batch: v.batch || null,
+        record_type: v.record_type,
+        protocol: v.protocol || null,
+        recorded_at: new Date().toISOString().slice(0, 10),
+        diagnosis: v.diagnosis,
+        medication: v.medication,
+        symptoms: v.symptoms,
+        next_action_at: v.next_action_at || null,
+        observations: v.observations,
+      })
+      .subscribe({
+        next: (row) => {
+          const extra =
+            row.next_action_at && v.record_type === 'VACCINATION'
+              ? ` Prochain rappel : ${row.next_action_at}.`
+              : '';
+          this.message.set('Acte sanitaire enregistré.' + extra);
+          this.error.set('');
+          this.form.patchValue({
+            diagnosis: '',
+            medication: '',
+            symptoms: '',
+            next_action_at: '',
+            observations: '',
+            protocol: '',
+          });
+          this.reload();
+        },
+        error: () => this.error.set('Enregistrement sanitaire impossible.'),
+      });
+  }
+
+  createProtocol(): void {
+    if (!this.canManage() || this.protocolForm.invalid) return;
+    const v = this.protocolForm.getRawValue();
+    this.api
+      .createVaccinationProtocol({
+        species: v.species,
+        name: v.name,
+        interval_days: Number(v.interval_days),
+        first_due_days: v.first_due_days ? Number(v.first_due_days) : null,
+        applies_to: v.applies_to,
+        notes: v.notes,
+        is_active: true,
+      })
+      .subscribe({
+        next: () => {
+          this.message.set('Protocole vaccinal enregistré.');
+          this.error.set('');
+          this.protocolForm.reset({
+            species: '',
+            name: '',
+            interval_days: 90,
+            first_due_days: null,
+            applies_to: 'BOTH',
+            notes: '',
+          });
+          this.loadCalendarAndProtocols();
+        },
+        error: () => this.error.set('Création du protocole impossible.'),
+      });
+  }
+
+  refreshCalendar(): void {
+    this.loadCalendarAndProtocols();
+  }
+
+  startNotify(item: HealthCalendarItem | HealthReminder): void {
+    this.notifyTarget.set(item);
+    this.preparedUrl.set('');
+    const phone = this.auth.user()?.phone || '';
+    this.notifyPhone.set(phone);
+  }
+
+  cancelNotify(): void {
+    this.notifyTarget.set(null);
+    this.preparedUrl.set('');
+  }
+
+  prepareNotify(channel: 'WHATSAPP' | 'SMS'): void {
+    if (!this.canManage()) return;
+    const target = this.notifyTarget();
+    const phone = this.notifyPhone().trim();
+    if (!target || !phone) {
+      this.error.set('Indiquez un numéro de téléphone.');
+      return;
+    }
+    const isReminder = 'id' in target && !('source' in target);
+    const cal = !isReminder ? (target as HealthCalendarItem) : null;
+    const rem = isReminder ? (target as HealthReminder) : null;
+    this.api
+      .prepareHealthNotify({
+        channel,
+        phone,
+        record_id: cal?.record_id || rem?.id || null,
+        due_date: cal?.due_date || rem?.next_action_at || null,
+        label:
+          cal?.label ||
+          rem?.diagnosis ||
+          rem?.medication ||
+          rem?.protocol_name ||
+          'Rappel sanitaire',
+        animal_label: cal?.animal_label || rem?.animal_label || '',
+        batch_label: cal?.batch_label || '',
+      })
+      .subscribe({
+        next: (log) => {
+          this.message.set(
+            channel === 'WHATSAPP'
+              ? 'Message WhatsApp préparé (non envoyé automatiquement).'
+              : 'Message SMS préparé (texte à envoyer manuellement).'
+          );
+          this.error.set('');
+          this.preparedUrl.set(log.whatsapp_url || '');
+          this.notifyLogs.update((list) => [log, ...list].slice(0, 50));
+          if (log.whatsapp_url && typeof window !== 'undefined') {
+            window.open(log.whatsapp_url, '_blank', 'noopener');
+          }
+        },
+        error: (err) => {
+          this.error.set(err?.error?.detail || 'Préparation impossible.');
+        },
+      });
+  }
+
+  copyPrepared(): void {
+    const url = this.preparedUrl();
+    if (!url || !navigator.clipboard) return;
+    void navigator.clipboard.writeText(url).then(() => {
+      this.message.set('Lien WhatsApp copié.');
+    });
+  }
+
+  typeLabel(t: string): string {
+    const map: Record<string, string> = {
+      OBSERVATION: 'Observation',
+      DISEASE: 'Maladie',
+      CONSULTATION: 'Consultation',
+      TREATMENT: 'Traitement',
+      VACCINATION: 'Vaccination',
+      INTERVENTION: 'Intervention',
+    };
+    return map[t] || t;
+  }
+
+  validationLabel(status?: string): string {
+    if (status === 'VALIDATED') return 'Validé';
+    if (status === 'REJECTED') return 'Rejeté';
+    if (status === 'PENDING') return 'En attente';
+    return status || '—';
+  }
+
+  isOverdue(date: string | null | undefined): boolean {
+    if (!date) return false;
+    return date.slice(0, 10) < new Date().toISOString().slice(0, 10);
+  }
+
+  activeProtocols(): VaccinationProtocol[] {
+    return this.protocols().filter((p) => p.is_active);
+  }
+}

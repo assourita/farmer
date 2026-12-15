@@ -1,0 +1,33 @@
+from rest_framework import generics, status
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from apps.common.api import FarmQuerysetMixin, get_request_farm
+
+from .models import DeliveryNote
+from .serializers import DeliveryNoteSerializer
+from .services import confirm_delivery
+
+
+class DeliveryListCreateView(FarmQuerysetMixin, generics.ListCreateAPIView):
+    serializer_class = DeliveryNoteSerializer
+    queryset = DeliveryNote.objects.prefetch_related("items")
+    filterset_fields = ("status", "sales_order")
+
+    def get_serializer_context(self):
+        ctx = super().get_serializer_context()
+        ctx["farm"] = self.get_farm()
+        return ctx
+
+
+class ConfirmDeliveryView(APIView):
+    def post(self, request, id):
+        farm = get_request_farm(request)
+        try:
+            delivery = DeliveryNote.objects.get(id=id, farm=farm)
+            delivery = confirm_delivery(delivery=delivery, user=request.user)
+        except DeliveryNote.DoesNotExist:
+            return Response(status=status.HTTP_404_NOT_FOUND)
+        except ValueError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(DeliveryNoteSerializer(delivery).data)

@@ -1,0 +1,64 @@
+<section class="plat-page">
+  <header class="plat-head">
+    <h1>Exploitations</h1>
+    <p>Liste des fermes — suspendre ou réactiver (super-admin).</p>
+  </header>
+
+  <p class="plat-msg ok" *ngIf="msg()">{{ msg() }}</p>
+  <p class="plat-msg err" *ngIf="error()">{{ error() }}</p>
+  <p class="plat-muted" *ngIf="loading()">Chargement…</p>
+
+  <div class="plat-panel" *ngIf="!loading()">
+    <table class="plat-table" *ngIf="farms().length; else empty">
+      <thead>
+        <tr>
+          <th>Nom</th>
+          <th>Ville</th>
+          <th>Statut</th>
+          <th>Licence</th>
+          <th>Accès SaaS</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let f of farms()">
+          <td>
+            <strong>{{ f.name }}</strong>
+            <div class="plat-muted">{{ f.slug }}</div>
+          </td>
+          <td>{{ f.city || '—' }}</td>
+          <td>
+            <span class="plat-status" [class]="f.status">{{ f.status }}</span>
+          </td>
+          <td>{{ f.license_type || '—' }} / {{ f.license_status || '—' }}</td>
+          <td>{{ f.has_saas_access ? 'Oui' : 'Non' }}</td>
+          <td>
+            <div class="actions">
+              <button
+                type="button"
+                class="plat-btn warn"
+                *ngIf="f.status === 'ACTIVE'"
+                [disabled]="busyId() === f.id"
+                (click)="setStatus(f, 'SUSPENDED')"
+              >
+                Suspendre
+              </button>
+              <button
+                type="button"
+                class="plat-btn ok"
+                *ngIf="f.status !== 'ACTIVE'"
+                [disabled]="busyId() === f.id"
+                (click)="setStatus(f, 'ACTIVE')"
+              >
+                Réactiver
+              </button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <ng-template #empty>
+      <p class="plat-muted">Aucune exploitation.</p>
+    </ng-template>
+  </div>
+</section>

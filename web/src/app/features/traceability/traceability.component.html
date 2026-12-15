@@ -1,0 +1,148 @@
+<section class="page trace-page">
+  <app-page-header
+    eyebrow="Élevage & commercial"
+    title="Traçabilité"
+    subtitle="Origine → parcours → ventes — certificats PDF pour clients et contrôles."
+  ></app-page-header>
+
+  <p class="error" *ngIf="error()">{{ error() }}</p>
+  <p class="ok" *ngIf="message()">{{ message() }}</p>
+
+  <section class="panel">
+    <h2>Rechercher un animal ou un lot</h2>
+    <div class="search-row">
+      <input
+        type="search"
+        placeholder="N° interne, boucle, code lot…"
+        [ngModel]="query()"
+        (ngModelChange)="query.set($event)"
+        (keyup.enter)="search()"
+      />
+      <button type="button" (click)="search()">Chercher</button>
+    </div>
+
+    <app-loading-state *ngIf="loading() && !dossier()" message="Recherche…"></app-loading-state>
+
+    <div class="lookup-grid" *ngIf="lookup() as L">
+      <div>
+        <h3>Animaux ({{ L.animals.length }})</h3>
+        <ul class="hit-list" *ngIf="L.animals.length; else noA">
+          <li *ngFor="let a of L.animals">
+            <button type="button" class="hit" (click)="openAnimal(a.id)">
+              <strong>{{ a.label }}</strong>
+              <small>{{ a.species }} · {{ a.origin || 'origine —' }} · {{ a.status }}</small>
+            </button>
+          </li>
+        </ul>
+        <ng-template #noA>
+          <p class="muted">Aucun animal.</p>
+        </ng-template>
+      </div>
+      <div>
+        <h3>Lots ({{ L.batches.length }})</h3>
+        <ul class="hit-list" *ngIf="L.batches.length; else noB">
+          <li *ngFor="let b of L.batches">
+            <button type="button" class="hit" (click)="openBatch(b.id)">
+              <strong>{{ b.label }}</strong>
+              <small>{{ b.species }} · {{ b.origin || 'origine —' }} · {{ b.status }}</small>
+            </button>
+          </li>
+        </ul>
+        <ng-template #noB>
+          <p class="muted">Aucun lot.</p>
+        </ng-template>
+      </div>
+    </div>
+  </section>
+
+  <ng-container *ngIf="dossier() as d">
+    <section class="panel">
+      <div class="section-head">
+        <div>
+          <h2>{{ d.label }}</h2>
+          <p class="muted">
+            {{ d.subject_type === 'ANIMAL' ? 'Animal' : 'Lot' }}
+            · {{ d.species || '—' }}
+            · Origine : {{ d.origin || 'non renseignée' }}
+          </p>
+        </div>
+        <button type="button" class="ghost" (click)="clearDossier()">Fermer</button>
+      </div>
+
+      <div class="meta-row">
+        <a
+          *ngIf="d.animal_id"
+          class="link"
+          [routerLink]="['/app/animals', d.animal_id]"
+        >
+          Fiche animal
+        </a>
+        <a *ngIf="d.batch_id" class="link" routerLink="/app/batches">Lots</a>
+      </div>
+
+      <h3>Chronologie</h3>
+      <ul class="timeline" *ngIf="d.events?.length; else noEv">
+        <li *ngFor="let e of d.events">
+          <span class="when">{{ e.date | date: 'dd/MM/yyyy' }}</span>
+          <span class="pill">{{ kindLabel(e.kind) }}</span>
+          <div class="body">
+            <strong>{{ e.title }}</strong>
+            <small *ngIf="e.detail">{{ e.detail }}</small>
+          </div>
+        </li>
+      </ul>
+      <ng-template #noEv>
+        <app-empty-state message="Aucun événement enregistré."></app-empty-state>
+      </ng-template>
+
+      <div class="issue-box" *ngIf="canIssue()">
+        <h3>Émettre un certificat</h3>
+        <label>
+          Notes (optionnel)
+          <input
+            [ngModel]="notes()"
+            (ngModelChange)="notes.set($event)"
+            placeholder="Ex. vente client Bamako"
+          />
+        </label>
+        <button type="button" (click)="issue()">Générer PDF certificat</button>
+      </div>
+      <p class="muted" *ngIf="!canIssue()">
+        Consultation seule — l’émission de certificat est réservée au gérant / commercial.
+      </p>
+    </section>
+
+    <section class="panel">
+      <h2>Certificats ({{ certificates().length }})</h2>
+      <div class="table-wrap" *ngIf="certificates().length; else noCert">
+        <table>
+          <thead>
+            <tr>
+              <th>N°</th>
+              <th>Date</th>
+              <th>Client</th>
+              <th>Commande</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let c of certificates()">
+              <td><strong>{{ c.number }}</strong></td>
+              <td>{{ c.issued_at | date: 'dd/MM/yyyy' }}</td>
+              <td>{{ c.customer_name || '—' }}</td>
+              <td>{{ c.sales_order_number || '—' }}</td>
+              <td>
+                <button type="button" class="ghost" (click)="downloadPdf(c.id, c.number)">
+                  PDF
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <ng-template #noCert>
+        <app-empty-state message="Aucun certificat pour ce sujet."></app-empty-state>
+      </ng-template>
+    </section>
+  </ng-container>
+</section>

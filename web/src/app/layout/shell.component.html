@@ -1,0 +1,206 @@
+<div class="shell" [class.collapsed]="collapsed()" [class.mobile-open]="mobileOpen()">
+  <div class="backdrop" *ngIf="mobileOpen()" (click)="closeOverlays()"></div>
+
+  <aside class="sidebar" [attr.aria-expanded]="!collapsed()">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">FM</span>
+      <div class="brand-text" *ngIf="!collapsed()">
+        <strong>FARM MANAGER</strong>
+        <small>Gestion d'élevage</small>
+      </div>
+    </div>
+
+    <nav>
+      <p class="mode-banner" *ngIf="!collapsed()">
+        {{ roleLabel() }}
+        <span *ngIf="modeHint()"> · {{ modeHint() }}</span>
+      </p>
+
+      <div class="nav-group" *ngFor="let group of navGroups()">
+        <p class="nav-title" *ngIf="!collapsed() && group.title">
+          {{ group.title }}
+        </p>
+        <a
+          *ngFor="let item of group.items"
+          [routerLink]="item.path"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: item.path.startsWith('/app/spaces') }"
+          [title]="item.label"
+          (click)="mobileOpen.set(false)"
+        >
+          <app-icon [name]="item.icon" [size]="18"></app-icon>
+          <span *ngIf="!collapsed()">{{ item.label }}</span>
+        </a>
+      </div>
+    </nav>
+
+    <div class="sidebar-foot">
+      <span class="badge" *ngIf="canApprove() && activeNavMode() === 'FARM_MANAGER' && !collapsed()">
+        Approbation finance
+      </span>
+      <button
+        type="button"
+        class="collapse-btn"
+        (click)="toggleCollapse()"
+        [title]="collapsed() ? 'Développer' : 'Réduire le menu'"
+      >
+        <app-icon [name]="collapsed() ? 'chevrons-right' : 'chevrons-left'" [size]="16"></app-icon>
+        <span *ngIf="!collapsed()">Réduire le menu</span>
+      </button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button type="button" class="icon-btn mobile-only" (click)="toggleMobile()" aria-label="Menu">
+        <app-icon name="menu" [size]="20"></app-icon>
+      </button>
+
+      <div class="farm-switch" *ngIf="memberships().length">
+        <app-icon name="home" [size]="16"></app-icon>
+        <select
+          [value]="farm() ? farm()!.id : ''"
+          (change)="onFarmChange($event)"
+          [attr.aria-label]="'Ferme active'"
+        >
+          <option *ngFor="let m of memberships()" [value]="m.farm.id">
+            {{ m.farm.name }}
+          </option>
+        </select>
+        <span class="farm-count" *ngIf="memberships().length > 1">
+          {{ memberships().length }} sites
+        </span>
+        <a
+          class="farm-consol-link"
+          *ngIf="memberships().length > 1 && auth.hasPermission('reports.view')"
+          routerLink="/app/consolidation"
+          title="Consolidation multi-fermes"
+        >
+          Consolider
+        </a>
+      </div>
+
+      <div class="search-wrap">
+        <app-search-input
+          placeholder="Rechercher (animaux, lots, tâches…)"
+          [value]="searchQuery()"
+          (valueChange)="onSearch($event)"
+        ></app-search-input>
+        <div class="search-panel" *ngIf="searchOpen()">
+          <p class="muted" *ngIf="searchBusy()">Recherche…</p>
+          <p class="muted" *ngIf="!searchBusy() && searchQuery().trim().length >= 2 && !searchHits().length">
+            Aucun résultat
+          </p>
+          <button
+            type="button"
+            class="hit"
+            *ngFor="let hit of searchHits()"
+            (click)="goHit(hit)"
+          >
+            <span class="hit-kind">{{ hit.kind }}</span>
+            <strong>{{ hit.title }}</strong>
+            <small>{{ hit.subtitle }}</small>
+          </button>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <div
+          class="sync-pill"
+          [class.off]="!apiOnline()"
+          [title]="apiOnline() ? 'API connectée' : 'API injoignable'"
+        >
+          <app-icon [name]="apiOnline() ? 'wifi' : 'wifi-off'" [size]="14"></app-icon>
+          <span>{{ apiOnline() ? 'Connecté' : 'Hors ligne' }}</span>
+        </div>
+
+        <div class="notif-wrap">
+          <button type="button" class="icon-btn" (click)="toggleNotif()" aria-label="Notifications">
+            <app-icon name="bell" [size]="18"></app-icon>
+            <span class="dot" *ngIf="notifTotal() > 0">{{ notifTotal() }}</span>
+          </button>
+          <div class="dropdown" *ngIf="notifOpen()">
+            <p class="drop-title">Notifications</p>
+            <a
+              *ngFor="let n of inAppNotifications()"
+              [routerLink]="n.link || '/app/support'"
+              (click)="closeOverlays()"
+              [class.unread]="!n.read_at"
+            >
+              {{ n.title }}
+            </a>
+            <a routerLink="/app/health" (click)="closeOverlays()">
+              Rappels sanitaires · {{ reminderCount() }}
+            </a>
+            <a
+              *ngIf="canApprove()"
+              routerLink="/app/purchasing"
+              (click)="closeOverlays()"
+            >
+              Achats à approuver · {{ pendingPurchaseCount() }}
+            </a>
+            <a routerLink="/app/support" (click)="closeOverlays()">
+              Centre support · {{ inAppUnread() }} non lue(s)
+            </a>
+            <p class="muted" *ngIf="notifTotal() === 0">Rien de nouveau</p>
+          </div>
+        </div>
+
+        <div class="user-wrap">
+          <button type="button" class="user-btn" (click)="toggleUserMenu()">
+            <span class="avatar">{{ initials() }}</span>
+            <span class="user-meta">
+              <strong>{{ user()?.first_name || user()?.username }}</strong>
+              <small>{{ roleLabel() }}</small>
+            </span>
+          </button>
+          <div class="dropdown align-end" *ngIf="userMenuOpen()" (click)="$event.stopPropagation()">
+            <p class="drop-title">{{ farm()?.name || 'Ferme' }}</p>
+            <ng-container *ngIf="isMultiRole()">
+              <p class="drop-subtitle">Changer d’espace</p>
+              <button
+                type="button"
+                class="drop-action space-switch"
+                *ngFor="let m of navModes()"
+                [class.active]="activeNavMode() === m.code"
+                (click)="setNavMode(m.code)"
+              >
+                <span class="space-switch-text">
+                  <strong>{{ m.label }}</strong>
+                  <small *ngIf="m.hint">{{ m.hint }}</small>
+                </span>
+                <span class="space-check" *ngIf="activeNavMode() === m.code">✓</span>
+              </button>
+              <hr class="drop-sep" />
+            </ng-container>
+            <button type="button" class="drop-action" (click)="goProfile()">
+              <app-icon name="user" [size]="16"></app-icon>
+              Gérer le profil
+            </button>
+            <button
+              type="button"
+              class="drop-action"
+              *ngIf="user()?.is_platform_admin"
+              (click)="goPlatform()"
+            >
+              <app-icon name="shield" [size]="16"></app-icon>
+              Admin plateforme
+            </button>
+            <button type="button" class="drop-action" (click)="goPublicSite()">
+              <app-icon name="home" [size]="16"></app-icon>
+              Site public
+            </button>
+            <button type="button" class="drop-action danger-action" (click)="logout()">
+              <app-icon name="log-out" [size]="16"></app-icon>
+              Déconnexion
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="content" (click)="searchOpen.set(false); notifOpen.set(false); userMenuOpen.set(false)">
+      <router-outlet />
+    </main>
+  </div>
+</div>

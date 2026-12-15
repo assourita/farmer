@@ -1,0 +1,43 @@
+<section class="plat-page">
+  <header class="plat-head">
+    <h1>Vue d’ensemble</h1>
+    <p>Compteurs fermes, licences et abonnements SaaS.</p>
+  </header>
+
+  <p class="plat-msg err" *ngIf="error()">{{ error() }}</p>
+  <p class="plat-muted" *ngIf="loading()">Chargement…</p>
+
+  <ng-container *ngIf="!loading() && !error()">
+    <div class="plat-kpis">
+      <div class="plat-kpi">
+        <span>Fermes</span>
+        <strong>{{ farms().length }}</strong>
+      </div>
+      <div class="plat-kpi">
+        <span>Actives</span>
+        <strong>{{ activeFarms() }}</strong>
+      </div>
+      <div class="plat-kpi">
+        <span>Suspendues</span>
+        <strong>{{ suspendedFarms() }}</strong>
+      </div>
+      <div class="plat-kpi">
+        <span>Licences lifetime</span>
+        <strong>{{ lifetimeCount() }}</strong>
+      </div>
+      <div class="plat-kpi">
+        <span>Abonnements actifs</span>
+        <strong>{{ activeSubs() }}</strong>
+      </div>
+    </div>
+
+    <div class="plat-panel">
+      <h2>Raccourcis</h2>
+      <p class="plat-muted">
+        <a routerLink="/platform/farms">Gérer les exploitations</a>
+        ·
+        <a routerLink="/platform/licenses">Licences &amp; abonnements</a>
+      </p>
+    </div>
+  </ng-container>
+</section>

@@ -1,0 +1,117 @@
+<section class="plat-page">
+  <header class="plat-head">
+    <h1>Licences</h1>
+    <p>Accorder une licence lifetime ou créer un abonnement.</p>
+  </header>
+
+  <p class="plat-msg ok" *ngIf="msg()">{{ msg() }}</p>
+  <p class="plat-msg err" *ngIf="error()">{{ error() }}</p>
+  <p class="plat-muted" *ngIf="loading()">Chargement…</p>
+
+  <ng-container *ngIf="!loading()">
+    <div class="plat-panel">
+      <h2>Accorder lifetime</h2>
+      <form class="plat-form" [formGroup]="lifetimeForm" (ngSubmit)="grantLifetime()">
+        <label>
+          Ferme
+          <select formControlName="farm_id">
+            <option *ngFor="let f of farms()" [value]="f.id">{{ f.name }}</option>
+          </select>
+        </label>
+        <label>
+          Notes
+          <input formControlName="notes" placeholder="Optionnel" />
+        </label>
+        <button type="submit" class="plat-btn primary" [disabled]="busy() || lifetimeForm.invalid">
+          Accorder
+        </button>
+      </form>
+    </div>
+
+    <div class="plat-panel">
+      <h2>Créer un abonnement</h2>
+      <form class="plat-form" [formGroup]="subForm" (ngSubmit)="createSubscription()">
+        <label>
+          Ferme
+          <select formControlName="farm_id">
+            <option *ngFor="let f of farms()" [value]="f.id">{{ f.name }}</option>
+          </select>
+        </label>
+        <label>
+          Plan
+          <select formControlName="plan_id">
+            <option *ngFor="let p of plans()" [value]="p.id">
+              {{ p.name }} ({{ p.price_xof }} {{ p.currency }})
+            </option>
+          </select>
+        </label>
+        <label>
+          Durée (jours)
+          <input type="number" formControlName="duration_days" min="1" />
+        </label>
+        <button type="submit" class="plat-btn primary" [disabled]="busy() || subForm.invalid">
+          Créer
+        </button>
+      </form>
+      <p class="plat-muted" *ngIf="!plans().length">
+        Aucun plan actif. Utilisez l’API seed plans si besoin.
+      </p>
+    </div>
+
+    <div class="plat-panel">
+      <h2>Licences existantes</h2>
+      <table class="plat-table" *ngIf="licenses().length; else noLic">
+        <thead>
+          <tr>
+            <th>Ferme</th>
+            <th>Type</th>
+            <th>Statut</th>
+            <th>Début</th>
+            <th>Fin</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let l of licenses()">
+            <td>{{ l.farm?.name || '—' }}</td>
+            <td>{{ l.license_type }}</td>
+            <td>
+              <span class="plat-status" [class]="l.status">{{ l.status }}</span>
+            </td>
+            <td>{{ l.starts_at || '—' }}</td>
+            <td>{{ l.ends_at || '—' }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <ng-template #noLic>
+        <p class="plat-muted">Aucune licence.</p>
+      </ng-template>
+    </div>
+
+    <div class="plat-panel">
+      <h2>Abonnements</h2>
+      <table class="plat-table" *ngIf="subscriptions().length; else noSub">
+        <thead>
+          <tr>
+            <th>Ferme</th>
+            <th>Plan</th>
+            <th>Statut</th>
+            <th>Fin</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let s of subscriptions()">
+            <td>{{ s.farm_name }}</td>
+            <td>{{ s.plan?.name || '—' }}</td>
+            <td>
+              <span class="plat-status" [class]="s.status">{{ s.status }}</span>
+            </td>
+            <td>{{ s.ends_at || '—' }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <ng-template #noSub>
+        <p class="plat-muted">Aucun abonnement.</p>
+      </ng-template>
+    </div>
+  </ng-container>
+</section>

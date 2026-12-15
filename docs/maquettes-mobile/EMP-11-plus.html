@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>EMP-11 Plus</title>
+    <link rel="stylesheet" href="assets/mock.css" />
+  </head>
+  <body>
+    <div class="stage">
+      <div class="stage-bar">
+        <a href="EMP-01-accueil.html">← Accueil</a>
+        <a href="index.html">Index</a>
+      </div>
+      <div class="phone" id="phone" data-shell="employee" data-active-nav="EMP-11" data-notif="2">
+        <main class="content">
+          <h1 class="page-title">Plus</h1>
+          <p class="page-sub">Raccourcis &amp; synchronisation</p>
+          <div class="sync-pill">● Synchronisé · 0 en attente</div>
+          <section class="panel">
+            <div class="list">
+              <a class="list-row" href="EMP-08-animaux.html">
+                <div class="meta"><strong>Animaux</strong><small>Consultation</small></div>
+              </a>
+              <a class="list-row" href="EMP-10-besoin-materiel.html">
+                <div class="meta"><strong>Besoin matériel</strong><small>Demande d’achat</small></div>
+              </a>
+              <a class="list-row" href="#">
+                <div class="meta"><strong>File hors ligne</strong><small>Opérations à envoyer</small></div>
+                <span class="badge">0</span>
+              </a>
+              <a class="list-row" href="SH-08-notifications.html">
+                <div class="meta"><strong>Notifications</strong><small>Aussi via cloche header</small></div>
+              </a>
+              <a class="list-row" href="SH-09-profil.html">
+                <div class="meta"><strong>Profil</strong><small>Aussi via avatar header</small></div>
+              </a>
+            </div>
+          </section>
+          <button type="button" class="btn btn-primary">Synchroniser maintenant</button>
+        </main>
+        <nav class="tabbar">
+          <a href="EMP-01-accueil.html">Accueil</a>
+          <a href="EMP-02-planning.html">Tâches</a>
+          <a href="EMP-06-collecte-oeufs.html">Œufs</a>
+          <a href="EMP-04-signalement.html">Santé</a>
+          <a class="active" href="EMP-11-plus.html">Plus</a>
+        </nav>
+      </div>
+      <p class="annot"><strong>EMP-11</strong> — Notif &amp; profil restent aussi dans le header.</p>
+    </div>
+    <script src="assets/shell.js"></script>
+    <script src="assets/mock.js"></script>
+  </body>
+</html>

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SH-08 Notifications</title>
+    <link rel="stylesheet" href="assets/mock.css" />
+  </head>
+  <body>
+    <div class="stage">
+      <div class="stage-bar">
+        <a href="EMP-01-accueil.html">← Retour</a>
+        <a href="index.html">Index</a>
+      </div>
+      <div class="phone" id="phone" data-shell="employee" data-active-nav="SH-08" data-notif="2">
+        <main class="content">
+          <h1 class="page-title">Notifications</h1>
+          <p class="page-sub">Ouvert depuis la cloche du header</p>
+          <section class="panel">
+            <div class="list">
+              <div class="list-row">
+                <div class="meta">
+                  <strong>Rappel sanitaire</strong>
+                  <small>Vaccination lot PND-12 · demain</small>
+                </div>
+                <span class="badge warn">Nouveau</span>
+              </div>
+              <div class="list-row">
+                <div class="meta">
+                  <strong>Tâche assignée</strong>
+                  <small>Nourrir poulailler A</small>
+                </div>
+                <span class="badge warn">Nouveau</span>
+              </div>
+              <div class="list-row">
+                <div class="meta">
+                  <strong>Sync réussie</strong>
+                  <small>Il y a 2 h</small>
+                </div>
+              </div>
+            </div>
+          </section>
+        </main>
+        <nav class="tabbar">
+          <a href="EMP-01-accueil.html">Accueil</a>
+          <a href="EMP-02-planning.html">Tâches</a>
+          <a href="EMP-06-collecte-oeufs.html">Œufs</a>
+          <a href="EMP-04-signalement.html">Santé</a>
+          <a href="EMP-11-plus.html">Plus</a>
+        </nav>
+      </div>
+      <p class="annot"><strong>SH-08</strong> — Cible du bouton ③ Notifications.</p>
+    </div>
+    <script src="assets/shell.js"></script>
+    <script src="assets/mock.js"></script>
+  </body>
+</html>

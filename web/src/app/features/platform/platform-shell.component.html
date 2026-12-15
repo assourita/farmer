@@ -1,0 +1,28 @@
+<div class="platform-shell">
+  <aside class="platform-nav">
+    <div class="brand">
+      <span class="mark">SA</span>
+      <div>
+        <strong>Super-admin</strong>
+        <small>Plateforme FARM MANAGER</small>
+      </div>
+    </div>
+    <nav>
+      <a routerLink="/platform" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+        Vue d’ensemble
+      </a>
+      <a routerLink="/platform/farms" routerLinkActive="active">Exploitations</a>
+      <a routerLink="/platform/licenses" routerLinkActive="active">Licences</a>
+    </nav>
+    <div class="nav-foot">
+      <p class="who" *ngIf="auth.user() as u">
+        {{ u.first_name || u.username }}
+      </p>
+      <a class="link" routerLink="/app" *ngIf="auth.memberships().length">Espace ferme</a>
+      <button type="button" class="linkish" (click)="logout()">Déconnexion</button>
+    </div>
+  </aside>
+  <main class="platform-main">
+    <router-outlet />
+  </main>
+</div>

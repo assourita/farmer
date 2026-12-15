@@ -1,0 +1,104 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <p class="crumb">Analyse</p>
+      <h1>Rapports</h1>
+      <p>Synthèse élevage, stocks, commercial et trésorerie (FCFA)</p>
+    </div>
+  </header>
+
+  <p class="error" *ngIf="error()">{{ error() }}</p>
+  <p class="ok" *ngIf="message()">{{ message() }}</p>
+  <p *ngIf="loading()">Chargement…</p>
+
+  <form
+    class="panel export-panel"
+    *ngIf="!loading() && canExport()"
+    [formGroup]="exportForm"
+    (ngSubmit)="downloadAccountingExport()"
+  >
+    <h2>Export compta (CSV)</h2>
+      <p class="muted">
+      Paiements, trésorerie et factures — {{ regional.currencyLabel() }},
+      séparateur point-virgule (Excel).
+    </p>
+    <div class="export-row">
+      <label>Du <input type="date" formControlName="from" /></label>
+      <label>Au <input type="date" formControlName="to" /></label>
+      <button type="submit" [disabled]="exportBusy()">
+        {{ exportBusy() ? 'Export…' : 'Télécharger CSV' }}
+      </button>
+    </div>
+  </form>
+
+  <ng-container *ngIf="data() as r">
+    <div class="kpi-grid">
+      <article>
+        <span>Animaux</span>
+        <strong>{{ r.livestock.total_animals }}</strong>
+      </article>
+      <article>
+        <span>Valeur stock estimée</span>
+        <strong>{{ r.inventory.estimated_stock_value_xof | number:'1.0-0' }}</strong>
+      </article>
+      <article>
+        <span>Créances clients</span>
+        <strong>{{ r.commercial.customer_receivable_xof | number:'1.0-0' }}</strong>
+      </article>
+      <article>
+        <span>Trésorerie</span>
+        <strong>{{ r.finance.treasury_total_xof | number:'1.0-0' }}</strong>
+      </article>
+    </div>
+
+    <div class="split">
+      <section class="panel">
+        <h2>Élevage</h2>
+        <ul>
+          <li *ngFor="let s of r.livestock.by_species">
+            {{ s.species__name }} — {{ s.count }}
+          </li>
+        </ul>
+        <p class="muted" *ngIf="!r.livestock.by_species.length">Aucun animal.</p>
+      </section>
+
+      <section class="panel">
+        <h2>Stocks bas ({{ r.inventory.low_stock_count }})</h2>
+        <ul>
+          <li *ngFor="let i of r.inventory.low_stock">
+            {{ i.code }} {{ i.name }} — {{ i.quantity_on_hand }} {{ i.unit }}
+            (seuil {{ i.alert_threshold }})
+          </li>
+        </ul>
+        <p class="muted" *ngIf="!r.inventory.low_stock.length">Aucun stock bas.</p>
+      </section>
+    </div>
+
+    <div class="split">
+      <section class="panel">
+        <h2>Commercial</h2>
+        <ul>
+          <li>Commandes vente : {{ r.commercial.sales_orders_count }}</li>
+          <li>CA commandes : {{ r.commercial.sales_total_xof | number:'1.0-0' }} FCFA</li>
+          <li>Achats en attente d’approbation : {{ r.commercial.purchase_requests_pending }}</li>
+          <li>Dettes fournisseurs : {{ r.commercial.supplier_payable_xof | number:'1.0-0' }} FCFA</li>
+        </ul>
+      </section>
+
+      <section class="panel">
+        <h2>Finance</h2>
+        <ul>
+          <li>Encaissements : {{ r.finance.payments_in_xof | number:'1.0-0' }} FCFA</li>
+          <li>Décaissements : {{ r.finance.payments_out_xof | number:'1.0-0' }} FCFA</li>
+          <li>Tâches en retard : {{ r.finance.overdue_tasks }}</li>
+        </ul>
+        <h3>Comptes</h3>
+        <ul>
+          <li *ngFor="let a of r.finance.accounts">
+            {{ a.code }} {{ a.name }} — {{ a.balance_xof | number:'1.0-0' }} FCFA
+          </li>
+        </ul>
+      </section>
+    </div>
+  </ng-container>
+</section>

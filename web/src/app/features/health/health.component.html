@@ -1,0 +1,405 @@
+<section class="page health-page">
+  <app-page-header
+    eyebrow="Élevage"
+    [title]="reportOnly() ? 'Mes signalements' : 'Santé'"
+    [subtitle]="
+      reportOnly()
+        ? 'Observations animales — validation vétérinaire si acte sensible'
+        : 'Actes, calendrier vaccinal et rappels WhatsApp/SMS préparés'
+    "
+  ></app-page-header>
+
+  <p class="error" *ngIf="error()">{{ error() }}</p>
+  <p class="ok" *ngIf="message()">{{ message() }}</p>
+  <app-loading-state *ngIf="loading()" message="Chargement sanitaire…"></app-loading-state>
+
+  <ng-container *ngIf="!loading()">
+    <div class="tabs" *ngIf="!reportOnly()">
+      <button type="button" [class.active]="tab() === 'actes'" (click)="setTab('actes')">
+        Actes
+      </button>
+      <button
+        type="button"
+        [class.active]="tab() === 'calendrier'"
+        (click)="setTab('calendrier')"
+      >
+        Calendrier vaccinal
+      </button>
+      <button
+        type="button"
+        [class.active]="tab() === 'rappels'"
+        (click)="setTab('rappels')"
+      >
+        Rappels
+      </button>
+    </div>
+
+    <!-- ——— Actes ——— -->
+    <ng-container *ngIf="tab() === 'actes' || reportOnly()">
+      <form class="panel" *ngIf="canReport()" [formGroup]="form" (ngSubmit)="create()">
+        <h2>{{ canManage() ? 'Nouvel acte sanitaire' : 'Signaler une observation' }}</h2>
+        <div class="grid">
+          <label>
+            Animal
+            <select formControlName="animal">
+              <option value="">—</option>
+              <option *ngFor="let a of animals()" [value]="a.id">
+                {{ a.internal_id }} — {{ a.name || a.species_name }}
+              </option>
+            </select>
+          </label>
+          <label *ngIf="canManage()">
+            Lot
+            <select formControlName="batch">
+              <option value="">—</option>
+              <option *ngFor="let b of batches()" [value]="b.id">
+                {{ b.code }} — {{ b.name }}
+              </option>
+            </select>
+          </label>
+          <label>
+            Type
+            <select formControlName="record_type">
+              <option value="OBSERVATION">Observation</option>
+              <option *ngIf="canManage()" value="TREATMENT">Traitement</option>
+              <option *ngIf="canManage()" value="VACCINATION">Vaccination</option>
+              <option *ngIf="canManage()" value="DISEASE">Maladie</option>
+              <option *ngIf="canManage()" value="CONSULTATION">Consultation</option>
+              <option *ngIf="canManage()" value="INTERVENTION">Intervention</option>
+            </select>
+          </label>
+          <label *ngIf="canManage() && form.value.record_type === 'VACCINATION'">
+            Protocole
+            <select formControlName="protocol">
+              <option value="">Aucun</option>
+              <option *ngFor="let p of activeProtocols()" [value]="p.id">
+                {{ p.name }} ({{ p.interval_days }} j)
+              </option>
+            </select>
+          </label>
+          <label *ngIf="canManage()">Diagnostic <input formControlName="diagnosis" /></label>
+          <label *ngIf="canManage()">Médicament <input formControlName="medication" /></label>
+          <label>Symptômes <input formControlName="symptoms" /></label>
+          <label *ngIf="canManage()">
+            Prochaine action
+            <input type="date" formControlName="next_action_at" />
+          </label>
+          <label class="span-2">Observations <input formControlName="observations" /></label>
+        </div>
+        <button type="submit">Enregistrer</button>
+      </form>
+
+      <div class="filters" *ngIf="!reportOnly()">
+        <button type="button" [class.active]="filterType() === ''" (click)="setFilter('')">
+          Tous
+        </button>
+        <button
+          type="button"
+          [class.active]="filterType() === 'DISEASE'"
+          (click)="setFilter('DISEASE')"
+        >
+          Maladies
+        </button>
+        <button
+          type="button"
+          [class.active]="filterType() === 'VACCINATION'"
+          (click)="setFilter('VACCINATION')"
+        >
+          Vaccins
+        </button>
+        <button
+          type="button"
+          [class.active]="filterType() === 'TREATMENT'"
+          (click)="setFilter('TREATMENT')"
+        >
+          Traitements
+        </button>
+        <button
+          type="button"
+          [class.active]="filterType() === 'OBSERVATION'"
+          (click)="setFilter('OBSERVATION')"
+        >
+          Observations
+        </button>
+      </div>
+
+      <section class="panel">
+        <h2>{{ reportOnly() ? 'Mes observations' : 'Historique' }}</h2>
+        <div class="table-wrap flat">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Type</th>
+                <th>Animal / Lot</th>
+                <th *ngIf="!reportOnly()">Diagnostic</th>
+                <th *ngIf="!reportOnly()">Médicament</th>
+                <th *ngIf="reportOnly()">Détail</th>
+                <th *ngIf="reportOnly()">Validation</th>
+                <th *ngIf="!reportOnly()">Suivi</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let h of records()">
+                <td>{{ h.recorded_at }}</td>
+                <td><span class="pill">{{ typeLabel(h.record_type) }}</span></td>
+                <td>
+                  <a
+                    *ngIf="h.animal"
+                    class="link"
+                    [routerLink]="['/app/animals', h.animal]"
+                  >
+                    {{ h.animal_label || 'Animal' }}
+                  </a>
+                  <span *ngIf="!h.animal">{{ h.batch_label || '—' }}</span>
+                </td>
+                <td *ngIf="!reportOnly()">{{ h.diagnosis || h.protocol_name || '—' }}</td>
+                <td *ngIf="!reportOnly()">{{ h.medication || '—' }}</td>
+                <td *ngIf="reportOnly()">{{ h.observations || h.symptoms || '—' }}</td>
+                <td *ngIf="reportOnly()">
+                  <span class="pill">{{ validationLabel(h.validation_status) }}</span>
+                </td>
+                <td *ngIf="!reportOnly()">{{ h.next_action_at || '—' }}</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="empty" *ngIf="!records().length">
+            {{ reportOnly() ? 'Aucun signalement.' : 'Aucun acte sanitaire.' }}
+          </p>
+        </div>
+      </section>
+    </ng-container>
+
+    <!-- ——— Calendrier ——— -->
+    <ng-container *ngIf="tab() === 'calendrier' && !reportOnly()">
+      <section class="panel" *ngIf="canManage()">
+        <h2>Nouveau protocole vaccinal</h2>
+        <form [formGroup]="protocolForm" (ngSubmit)="createProtocol()">
+          <div class="grid">
+            <label>
+              Espèce
+              <select formControlName="species">
+                <option value="">Choisir…</option>
+                <option *ngFor="let s of species()" [value]="s.id">{{ s.name }}</option>
+              </select>
+            </label>
+            <label>Nom du vaccin <input formControlName="name" /></label>
+            <label>Intervalle (jours) <input type="number" formControlName="interval_days" /></label>
+            <label>
+              1re dose (jours après naissance / formation)
+              <input type="number" formControlName="first_due_days" />
+            </label>
+            <label>
+              S’applique à
+              <select formControlName="applies_to">
+                <option value="BOTH">Animaux et lots</option>
+                <option value="ANIMAL">Animaux</option>
+                <option value="BATCH">Lots</option>
+              </select>
+            </label>
+            <label class="span-2">Notes <input formControlName="notes" /></label>
+          </div>
+          <button type="submit" [disabled]="protocolForm.invalid">Ajouter le protocole</button>
+        </form>
+      </section>
+
+      <section class="panel">
+        <div class="section-head">
+          <h2>Protocoles ({{ protocols().length }})</h2>
+        </div>
+        <ul class="proto-list" *ngIf="protocols().length; else noProto">
+          <li *ngFor="let p of protocols()">
+            <strong>{{ p.name }}</strong>
+            <small>
+              {{ p.species_name }} · tous les {{ p.interval_days }} j
+              <ng-container *ngIf="p.first_due_days">
+                · 1re dose J+{{ p.first_due_days }}
+              </ng-container>
+            </small>
+          </li>
+        </ul>
+        <ng-template #noProto>
+          <app-empty-state message="Aucun protocole — créez-en un ci-dessus."></app-empty-state>
+        </ng-template>
+      </section>
+
+      <section class="panel">
+        <div class="section-head">
+          <h2>Échéances</h2>
+          <div class="toolbar-inline">
+            <label>
+              Du
+              <input
+                type="date"
+                [value]="calendarFrom()"
+                (change)="calendarFrom.set($any($event.target).value)"
+              />
+            </label>
+            <label>
+              Au
+              <input
+                type="date"
+                [value]="calendarTo()"
+                (change)="calendarTo.set($any($event.target).value)"
+              />
+            </label>
+            <button type="button" (click)="refreshCalendar()">Actualiser</button>
+          </div>
+        </div>
+        <div class="table-wrap flat" *ngIf="calendar().length; else noCal">
+          <table>
+            <thead>
+              <tr>
+                <th>Échéance</th>
+                <th>Vaccin / acte</th>
+                <th>Cible</th>
+                <th>Source</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let c of calendar()" [class.warn]="c.overdue">
+                <td>{{ c.due_date | date: 'dd/MM/yyyy' }}</td>
+                <td>{{ c.label }}</td>
+                <td>
+                  <a
+                    *ngIf="c.animal_id"
+                    class="link"
+                    [routerLink]="['/app/animals', c.animal_id]"
+                  >
+                    {{ c.animal_label }}
+                  </a>
+                  <span *ngIf="!c.animal_id">{{ c.batch_label || '—' }}</span>
+                </td>
+                <td>{{ c.source === 'PROTOCOL' ? 'Protocole' : 'Acte' }}</td>
+                <td *ngIf="canManage()">
+                  <button type="button" class="ghost" (click)="startNotify(c)">
+                    WhatsApp
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <ng-template #noCal>
+          <app-empty-state message="Aucune échéance sur cette période."></app-empty-state>
+        </ng-template>
+      </section>
+    </ng-container>
+
+    <!-- ——— Rappels ——— -->
+    <ng-container *ngIf="tab() === 'rappels' && !reportOnly()">
+      <section class="panel">
+        <h2>Rappels à venir ({{ reminders().length }})</h2>
+        <div class="table-wrap flat" *ngIf="reminders().length; else noRem">
+          <table>
+            <thead>
+              <tr>
+                <th>Échéance</th>
+                <th>Animal</th>
+                <th>Type</th>
+                <th>Détail</th>
+                <th *ngIf="canManage()"></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                *ngFor="let r of reminders()"
+                [class.warn]="isOverdue(r.next_action_at)"
+              >
+                <td>{{ r.next_action_at }}</td>
+                <td>
+                  <a
+                    *ngIf="r.animal"
+                    class="link"
+                    [routerLink]="['/app/animals', r.animal]"
+                  >
+                    {{ r.animal_label || 'Fiche' }}
+                  </a>
+                  <span *ngIf="!r.animal">—</span>
+                </td>
+                <td>{{ typeLabel(r.record_type || '') }}</td>
+                <td>{{ r.diagnosis || r.medication || r.observations || '—' }}</td>
+                <td *ngIf="canManage()">
+                  <button type="button" class="ghost" (click)="startNotify(r)">
+                    Préparer rappel
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <ng-template #noRem>
+          <app-empty-state message="Aucun rappel à venir."></app-empty-state>
+        </ng-template>
+      </section>
+
+      <section class="panel" *ngIf="canManage() && notifyTarget() as t">
+        <h2>Préparer un message</h2>
+        <p class="muted">
+          Aucun envoi automatique — le message est préparé (WhatsApp ouvre wa.me, SMS =
+          texte à copier).
+        </p>
+        <div class="grid">
+          <label>
+            Téléphone
+            <input
+              [value]="notifyPhone()"
+              (input)="notifyPhone.set($any($event.target).value)"
+              placeholder="+223…"
+            />
+          </label>
+        </div>
+        <div class="actions">
+          <button type="button" (click)="prepareNotify('WHATSAPP')">WhatsApp</button>
+          <button type="button" class="ghost" (click)="prepareNotify('SMS')">
+            SMS (texte)
+          </button>
+          <button type="button" class="ghost" (click)="cancelNotify()">Annuler</button>
+          <button
+            type="button"
+            class="ghost"
+            *ngIf="preparedUrl()"
+            (click)="copyPrepared()"
+          >
+            Copier le lien
+          </button>
+        </div>
+        <p class="ok" *ngIf="preparedUrl()">
+          <a class="link" [href]="preparedUrl()" target="_blank" rel="noopener">
+            Ouvrir WhatsApp
+          </a>
+        </p>
+      </section>
+
+      <section class="panel">
+        <h2>Historique préparations</h2>
+        <div class="table-wrap flat" *ngIf="notifyLogs().length; else noLog">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Canal</th>
+                <th>Tél.</th>
+                <th>Libellé</th>
+                <th>Échéance</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let n of notifyLogs()">
+                <td>{{ n.created_at | date: 'dd/MM/yyyy HH:mm' }}</td>
+                <td>{{ n.channel }}</td>
+                <td>{{ n.target_phone }}</td>
+                <td>{{ n.label || '—' }}</td>
+                <td>{{ n.due_date || '—' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <ng-template #noLog>
+          <app-empty-state message="Aucune préparation de rappel."></app-empty-state>
+        </ng-template>
+      </section>
+    </ng-container>
+  </ng-container>
+</section>

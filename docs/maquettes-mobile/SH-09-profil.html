@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SH-09 Profil</title>
+    <link rel="stylesheet" href="assets/mock.css" />
+  </head>
+  <body>
+    <div class="stage">
+      <div class="stage-bar">
+        <a href="EMP-01-accueil.html">← Retour</a>
+        <a href="index.html">Index</a>
+      </div>
+      <div class="phone" id="phone" data-shell="employee" data-active-nav="SH-09" data-notif="2">
+        <main class="content">
+          <h1 class="page-title">Profil</h1>
+          <p class="page-sub">Ouvert depuis l’avatar du header</p>
+          <section class="panel" style="text-align: center; padding: 20px">
+            <div class="avatar" style="width: 64px; height: 64px; margin: 0 auto 10px; font-size: 1.1rem; background: var(--green-soft); color: var(--green-deep); border-radius: 50%; display: grid; place-items: center; font-weight: 800">
+              OK
+            </div>
+            <strong>Oumar Keita</strong>
+            <p style="margin: 4px 0 0; color: var(--muted); font-size: 0.85rem">ouvrier.ferme · Employé</p>
+          </section>
+          <section class="panel">
+            <div class="list">
+              <div class="list-row">
+                <div class="meta"><strong>Ferme active</strong><small>Ferme Assourita</small></div>
+              </div>
+              <div class="list-row">
+                <div class="meta"><strong>Mode / rôle</strong><small>Cumul → un menu</small></div>
+              </div>
+              <div class="list-row">
+                <div class="meta"><strong>Support</strong><small>Tickets</small></div>
+              </div>
+            </div>
+          </section>
+          <button type="button" class="btn btn-ghost" style="color: var(--danger); border-color: #fecaca">
+            Déconnexion
+          </button>
+        </main>
+        <nav class="tabbar">
+          <a href="EMP-01-accueil.html">Accueil</a>
+          <a href="EMP-02-planning.html">Tâches</a>
+          <a href="EMP-06-collecte-oeufs.html">Œufs</a>
+          <a href="EMP-04-signalement.html">Santé</a>
+          <a class="active" href="EMP-11-plus.html">Plus</a>
+        </nav>
+      </div>
+      <p class="annot"><strong>SH-09</strong> — Cible du bouton ④ Profil.</p>
+    </div>
+    <script src="assets/shell.js"></script>
+    <script src="assets/mock.js"></script>
+  </body>
+</html>

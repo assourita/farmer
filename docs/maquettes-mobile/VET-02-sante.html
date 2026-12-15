@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>VET-02 Santé — Vétérinaire</title>
+    <link rel="stylesheet" href="assets/mock.css" />
+  </head>
+  <body>
+    <div class="stage">
+      <div class="stage-bar">
+        <a href="VET-01-accueil.html">← Accueil</a>
+        <a href="index.html">Index →</a>
+      </div>
+
+      <div class="phone" id="phone">
+        <header class="app-header">
+          <button type="button" class="icon-btn" data-action="open-menu" aria-label="Menu">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="4" y1="6" x2="20" y2="6" /><line x1="4" y1="12" x2="20" y2="12" /><line x1="4" y1="18" x2="20" y2="18" />
+            </svg>
+          </button>
+          <div class="brand">
+            <span class="brand-name">FARM MANAGER</span>
+            <span class="brand-sub">Ferme Assourita · Vétérinaire</span>
+          </div>
+          <div class="header-actions">
+            <button type="button" class="icon-btn" data-action="notif" aria-label="Notifications">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+                <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+              </svg>
+            </button>
+            <button type="button" class="icon-btn" data-action="profil" aria-label="Profil">
+              <span class="avatar">AS</span>
+            </button>
+          </div>
+        </header>
+
+        <button type="button" class="backdrop" data-action="close-menu" aria-label="Fermer"></button>
+        <aside class="sidebar">
+          <div class="sidebar-head"><strong>Menu vétérinaire</strong></div>
+          <nav>
+            <a href="VET-01-accueil.html">Espace sanitaire</a>
+            <a class="active" href="VET-02-sante.html">Actes / signalements</a>
+            <a href="SH-09-profil.html">Profil</a>
+          </nav>
+        </aside>
+
+        <main class="content">
+          <h1 class="page-title">Santé</h1>
+          <p class="page-sub">Actes sanitaires et observations terrain</p>
+
+          <section class="panel">
+            <h2>Type</h2>
+            <div class="chip-row">
+              <span class="chip on">Traitement</span>
+              <span class="chip">Vaccination</span>
+              <span class="chip">Observation</span>
+            </div>
+            <label class="field">
+              <span>Animal / lot</span>
+              <input type="text" value="AN-0142 — Bella" readonly />
+            </label>
+            <label class="field">
+              <span>Notes</span>
+              <textarea readonly rows="3">Antibiotique J1 — suivi demain</textarea>
+            </label>
+          </section>
+
+          <button type="button" class="btn btn-primary">Enregistrer hors ligne</button>
+        </main>
+
+        <nav class="tabbar">
+          <a href="VET-01-accueil.html">Accueil</a>
+          <a class="active" href="VET-02-sante.html">Santé</a>
+          <a href="EMP-08-animaux.html">Animaux</a>
+          <a href="EMP-02-planning.html">Tâches</a>
+          <a href="EMP-11-plus.html">Plus</a>
+        </nav>
+      </div>
+
+      <p class="annot"><strong>VET-02</strong> — Aligné sur l’écran Santé mobile (actes + observations).</p>
+    </div>
+    <script src="assets/mock.js"></script>
+  </body>
+</html>

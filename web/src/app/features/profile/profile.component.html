@@ -1,0 +1,63 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <p class="crumb">Compte</p>
+      <h1>Mon profil</h1>
+      <p>Informations personnelles et coordonnées</p>
+    </div>
+    <div class="header-actions">
+      <a
+        *ngIf="auth.user()?.is_platform_admin"
+        routerLink="/platform"
+        class="link"
+      >
+        Administration plateforme
+      </a>
+      <a routerLink="/" class="link">Site public</a>
+    </div>
+  </header>
+
+  <p class="error" *ngIf="error()">{{ error() }}</p>
+  <p class="ok" *ngIf="message()">{{ message() }}</p>
+
+  <form class="panel profile-form" [formGroup]="form" (ngSubmit)="save()">
+    <div class="grid">
+      <label>
+        Identifiant
+        <input formControlName="username" />
+      </label>
+      <label>
+        E-mail
+        <input formControlName="email" type="email" />
+      </label>
+      <label>
+        Prénom
+        <input formControlName="first_name" />
+      </label>
+      <label>
+        Nom
+        <input formControlName="last_name" />
+      </label>
+      <label>
+        Téléphone
+        <input formControlName="phone" />
+      </label>
+      <label>
+        Rôle sur la ferme
+        <input [value]="auth.activeMembership()?.role_name || '—'" disabled />
+      </label>
+    </div>
+
+    <div class="meta" *ngIf="auth.activeFarm() as farm">
+      <span class="pill">Ferme active : {{ farm.name }}</span>
+      <span class="pill info" *ngIf="auth.user()?.is_platform_admin">Admin plateforme</span>
+    </div>
+
+    <div class="actions">
+      <button type="submit" [disabled]="loading() || form.invalid">
+        {{ loading() ? 'Enregistrement…' : 'Enregistrer' }}
+      </button>
+      <a routerLink="/app" class="link">Retour à mon espace</a>
+    </div>
+  </form>
+</section>
