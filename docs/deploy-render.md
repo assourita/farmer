@@ -20,7 +20,7 @@ Render crée :
 | `farmer-web` | https://farmer-web.onrender.com | Angular (static) |
 | `farmer-db` | (interne) | PostgreSQL |
 
-Au premier build, `SEED_DEMO=1` charge les comptes démo (`*.ferme` / `Ferme2026!`).
+Au premier démarrage de l’API, `SEED_DEMO=1` charge les comptes démo (`*.ferme` / `Ferme2026!`). Les migrations tournent au **start** (pas au build) : le DNS Postgres interne n’est pas joignable pendant le build Render.
 
 ## 3. Après le premier deploy
 
