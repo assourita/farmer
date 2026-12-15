@@ -187,9 +187,13 @@ def _normalize_origins(raw: str) -> list[str]:
 CORS_ALLOWED_ORIGINS = _normalize_origins(
     os.getenv(
         "DJANGO_CORS_ALLOWED_ORIGINS",
-        "http://localhost:4200,http://127.0.0.1:4200",
+        "http://localhost:4200,http://127.0.0.1:4200,https://farmer-web.onrender.com",
     )
 )
+# fromService host / suffixes Render (farmer-web-xxxx) : regex de secours
+CORS_ALLOWED_ORIGIN_REGEXES = [
+    r"^https://farmer-web(?:-[a-z0-9]+)?\.onrender\.com$",
+]
 CORS_ALLOW_CREDENTIALS = True
 # Dev : autoriser tout origin local (proxy Angular + LAN)
 if DEBUG:
@@ -200,10 +204,13 @@ CSRF_TRUSTED_ORIGINS = _normalize_origins(
         "DJANGO_CSRF_TRUSTED_ORIGINS",
         os.getenv(
             "DJANGO_CORS_ALLOWED_ORIGINS",
-            "http://localhost:4200,http://127.0.0.1:4200",
+            "http://localhost:4200,http://127.0.0.1:4200,https://farmer-web.onrender.com",
         ),
     )
 )
+if "https://farmer-web.onrender.com" not in CSRF_TRUSTED_ORIGINS:
+    CSRF_TRUSTED_ORIGINS.append("https://farmer-web.onrender.com")
+
 
 # Behind Render / TLS terminators
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
