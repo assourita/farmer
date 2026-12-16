@@ -20,7 +20,7 @@ Render crée :
 | `farmer-web` | https://farmer-web.onrender.com | Angular (static) |
 | `farmer-db` | (interne) | PostgreSQL |
 
-Au premier démarrage de l’API, `SEED_DEMO=1` charge les comptes démo (`prop.ferme` / `Ferme2026!`, etc.). Les migrations tournent au **start** (pas au build) : le DNS Postgres interne n’est pas joignable pendant le build Render.
+Au premier démarrage de l’API, `SEED_DEMO=1` charge les comptes démo (`prop.ferme` / `Ferme2026!`, etc.). Les migrations tournent au **démarrage WSGI** (et via `start.sh`) : le dashboard Render peut encore lancer `gunicorn` sans `start.sh`.
 
 Si l’API et Postgres ne sont pas dans la **même région**, l’URL interne `dpg-…` ne se résout pas. Django réécrit alors l’hôte vers `dpg-….oregon-postgres.render.com` (SSL). On peut aussi coller l’**External Database URL** de `farmer-db` dans `DATABASE_URL`.
 
