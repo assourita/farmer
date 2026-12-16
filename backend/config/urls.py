@@ -29,7 +29,20 @@ def readyz(_request):
         connection.ensure_connection()
         with connection.cursor() as cursor:
             cursor.execute("SELECT 1")
-        return JsonResponse({"ok": True, "db": "ok", "host": host, "commit": commit})
+        from django.contrib.auth import get_user_model
+
+        users = get_user_model().objects.count()
+        demo = get_user_model().objects.filter(username="prop.ferme").exists()
+        return JsonResponse(
+            {
+                "ok": True,
+                "db": "ok",
+                "host": host,
+                "commit": commit,
+                "users": users,
+                "demo": demo,
+            }
+        )
     except Exception as exc:  # noqa: BLE001
         return JsonResponse(
             {"ok": False, "db": str(exc)[:240], "host": host, "commit": commit},
