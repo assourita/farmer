@@ -136,6 +136,8 @@ def _render_public_database_url(url: str) -> str:
 
 if DATABASE_URL:
     DATABASE_URL = _render_public_database_url(DATABASE_URL)
+    # dj_database_url.config() relit os.environ et ignorerait le rewrite
+    os.environ["DATABASE_URL"] = DATABASE_URL
 
 if USE_SQLITE:
     DATABASES = {
@@ -148,8 +150,8 @@ elif DATABASE_URL:
     import dj_database_url
 
     DATABASES = {
-        "default": dj_database_url.config(
-            default=DATABASE_URL,
+        "default": dj_database_url.parse(
+            DATABASE_URL,
             conn_max_age=600,
             ssl_require=env_bool("DATABASE_SSL_REQUIRE", True),
         )
