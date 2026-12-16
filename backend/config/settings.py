@@ -221,6 +221,16 @@ CORS_ALLOWED_ORIGIN_REGEXES = [
     r"^https://farmer-web(?:-[a-z0-9]+)?\.onrender\.com$",
 ]
 CORS_ALLOW_CREDENTIALS = True
+# Header multi-ferme envoyé par le web et le mobile
+CORS_ALLOW_HEADERS = (
+    "accept",
+    "authorization",
+    "content-type",
+    "user-agent",
+    "x-csrftoken",
+    "x-requested-with",
+    "x-farm-id",
+)
 # Dev : autoriser tout origin local (proxy Angular + LAN)
 if DEBUG:
     CORS_ALLOW_ALL_ORIGINS = True
