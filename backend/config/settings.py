@@ -113,6 +113,30 @@ ASGI_APPLICATION = "config.asgi.application"
 USE_SQLITE = env_bool("USE_SQLITE", False)
 DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
 
+
+def _render_public_database_url(url: str) -> str:
+    """Internal Render hosts (dpg-xxx-a) only resolve in the same region.
+
+    farmer-api was created in Frankfurt and farmer-db in Oregon; the private
+    hostname cannot be used across regions, so rewrite to the public host.
+    """
+    from urllib.parse import urlparse, urlunparse
+
+    parsed = urlparse(url)
+    host = parsed.hostname or ""
+    if not (host.startswith("dpg-") and "." not in host):
+        return url
+    region = os.getenv("RENDER_POSTGRES_REGION", "oregon").strip() or "oregon"
+    public_host = f"{host}.{region}-postgres.render.com"
+    creds, _, hostport = parsed.netloc.rpartition("@")
+    new_hostport = hostport.replace(host, public_host, 1)
+    netloc = f"{creds}@{new_hostport}" if creds else new_hostport
+    return urlunparse(parsed._replace(netloc=netloc))
+
+
+if DATABASE_URL:
+    DATABASE_URL = _render_public_database_url(DATABASE_URL)
+
 if USE_SQLITE:
     DATABASES = {
         "default": {

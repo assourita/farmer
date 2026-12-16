@@ -13,8 +13,9 @@ services:
     name: farmer-api
     runtime: python
     plan: free
-    # Doit être la même région que farmer-db (free Postgres = Oregon)
-    region: oregon
+    # Région figée à la création. DB free = Oregon ; le code réécrit l'hôte
+    # Postgres interne vers l'URL publique si l'API n'est pas dans la même région.
+    region: frankfurt
     rootDir: backend
     buildCommand: chmod +x ./build.sh ./start.sh && ./build.sh
     startCommand: ./start.sh

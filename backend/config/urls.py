@@ -5,25 +5,25 @@ from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 
 def healthz(_request):
+    """Liveness for Render — must stay 200 even if Postgres is down."""
+    return JsonResponse({"ok": True, "service": "farm-manager-api"})
+
+
+def readyz(_request):
     from django.db import connection
 
-    db = "ok"
-    status = 200
     try:
         connection.ensure_connection()
         with connection.cursor() as cursor:
             cursor.execute("SELECT 1")
-    except Exception as exc:  # noqa: BLE001 — surface readiness for Render
-        db = str(exc)[:200]
-        status = 503
-    return JsonResponse(
-        {"ok": status == 200, "service": "farm-manager-api", "db": db},
-        status=status,
-    )
+        return JsonResponse({"ok": True, "db": "ok"})
+    except Exception as exc:  # noqa: BLE001
+        return JsonResponse({"ok": False, "db": str(exc)[:240]}, status=503)
 
 
 urlpatterns = [
     path("healthz/", healthz, name="healthz"),
+    path("readyz/", readyz, name="readyz"),
     path("admin/", admin.site.urls),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path(

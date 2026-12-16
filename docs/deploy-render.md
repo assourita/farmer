@@ -20,13 +20,16 @@ Render crée :
 | `farmer-web` | https://farmer-web.onrender.com | Angular (static) |
 | `farmer-db` | (interne) | PostgreSQL |
 
-Au premier démarrage de l’API, `SEED_DEMO=1` charge les comptes démo (`*.ferme` / `Ferme2026!`). Les migrations tournent au **start** (pas au build) : le DNS Postgres interne n’est pas joignable pendant le build Render.
+Au premier démarrage de l’API, `SEED_DEMO=1` charge les comptes démo (`prop.ferme` / `Ferme2026!`, etc.). Les migrations tournent au **start** (pas au build) : le DNS Postgres interne n’est pas joignable pendant le build Render.
+
+Si l’API et Postgres ne sont pas dans la **même région**, l’URL interne `dpg-…` ne se résout pas. Django réécrit alors l’hôte vers `dpg-….oregon-postgres.render.com` (SSL). On peut aussi coller l’**External Database URL** de `farmer-db` dans `DATABASE_URL`.
 
 ## 3. Après le premier deploy
 
 - Web : https://farmer-web.onrender.com  
 - API docs : https://farmer-api.onrender.com/api/docs/  
-- Santé : https://farmer-api.onrender.com/healthz/
+- Santé (liveness) : https://farmer-api.onrender.com/healthz/  
+- Base : https://farmer-api.onrender.com/readyz/ (`"db": "ok"`)
 
 Si le CORS bloque le web, vérifier que `DJANGO_CORS_ALLOWED_ORIGINS` pointe vers l’hôte `farmer-web`.
 
