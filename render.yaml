@@ -13,7 +13,8 @@ services:
     name: farmer-api
     runtime: python
     plan: free
-    region: frankfurt
+    # Doit être la même région que farmer-db (free Postgres = Oregon)
+    region: oregon
     rootDir: backend
     buildCommand: chmod +x ./build.sh ./start.sh && ./build.sh
     startCommand: ./start.sh

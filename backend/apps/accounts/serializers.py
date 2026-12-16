@@ -1,7 +1,22 @@
 from django.contrib.auth import get_user_model
 from rest_framework import serializers
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
 User = get_user_model()
+
+
+class LoginTokenObtainPairSerializer(TokenObtainPairSerializer):
+    """UUID pk : PyJWT refuse un UUID brut → 500 au login."""
+
+    @classmethod
+    def get_token(cls, user):
+        from rest_framework_simplejwt.settings import api_settings
+
+        token = super().get_token(user)
+        token[api_settings.USER_ID_CLAIM] = str(
+            getattr(user, api_settings.USER_ID_FIELD)
+        )
+        return token
 
 
 class UserSerializer(serializers.ModelSerializer):

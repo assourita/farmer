@@ -4,7 +4,12 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
-from .serializers import ProfileUpdateSerializer, RegisterSerializer, UserSerializer
+from .serializers import (
+    LoginTokenObtainPairSerializer,
+    ProfileUpdateSerializer,
+    RegisterSerializer,
+    UserSerializer,
+)
 
 User = get_user_model()
 
@@ -30,6 +35,7 @@ class MeView(APIView):
 
 class LoginView(TokenObtainPairView):
     permission_classes = [permissions.AllowAny]
+    serializer_class = LoginTokenObtainPairSerializer
 
 
 class RefreshTokenView(TokenRefreshView):

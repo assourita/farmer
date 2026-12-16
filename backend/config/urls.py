@@ -5,7 +5,21 @@ from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 
 def healthz(_request):
-    return JsonResponse({"ok": True, "service": "farm-manager-api"})
+    from django.db import connection
+
+    db = "ok"
+    status = 200
+    try:
+        connection.ensure_connection()
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+    except Exception as exc:  # noqa: BLE001 — surface readiness for Render
+        db = str(exc)[:200]
+        status = 503
+    return JsonResponse(
+        {"ok": status == 200, "service": "farm-manager-api", "db": db},
+        status=status,
+    )
 
 
 urlpatterns = [
