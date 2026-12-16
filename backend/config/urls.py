@@ -6,19 +6,35 @@ from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 def healthz(_request):
     """Liveness for Render — must stay 200 even if Postgres is down."""
-    return JsonResponse({"ok": True, "service": "farm-manager-api"})
+    import os
+
+    return JsonResponse(
+        {
+            "ok": True,
+            "service": "farm-manager-api",
+            "commit": (os.getenv("RENDER_GIT_COMMIT") or "")[:7],
+        }
+    )
 
 
 def readyz(_request):
+    import os
+
+    from django.conf import settings
     from django.db import connection
 
+    host = settings.DATABASES.get("default", {}).get("HOST", "")
+    commit = (os.getenv("RENDER_GIT_COMMIT") or "")[:7]
     try:
         connection.ensure_connection()
         with connection.cursor() as cursor:
             cursor.execute("SELECT 1")
-        return JsonResponse({"ok": True, "db": "ok"})
+        return JsonResponse({"ok": True, "db": "ok", "host": host, "commit": commit})
     except Exception as exc:  # noqa: BLE001
-        return JsonResponse({"ok": False, "db": str(exc)[:240]}, status=503)
+        return JsonResponse(
+            {"ok": False, "db": str(exc)[:240], "host": host, "commit": commit},
+            status=503,
+        )
 
 
 urlpatterns = [

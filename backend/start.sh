@@ -4,6 +4,7 @@ set -o errexit
 set -o pipefail
 
 echo "==> migrate"
+python -c "import django,os; os.environ.setdefault('DJANGO_SETTINGS_MODULE','config.settings'); django.setup(); from django.conf import settings; print('==> db host:', settings.DATABASES['default'].get('HOST'))"
 python manage.py migrate --noinput
 
 if [ "${SEED_DEMO:-}" = "1" ] || [ "${SEED_DEMO:-}" = "true" ]; then
