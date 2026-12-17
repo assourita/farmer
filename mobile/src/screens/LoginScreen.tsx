@@ -7,9 +7,11 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  Linking,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { login } from '../api';
+import { changePassword, login, type LoginResult } from '../api';
+import { WEB_URL } from '../config';
 import { persistSession } from '../authSession';
 import { colors, radius, spacing, typography, shadow } from '../theme';
 import {
@@ -29,21 +31,49 @@ export function LoginScreen({
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [slow, setSlow] = useState(false);
+  /** Session ouverte avec un mot de passe provisoire, à remplacer. */
+  const [provisional, setProvisional] = useState<LoginResult | null>(null);
+  const [newPassword, setNewPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
 
   const submit = async () => {
     if (!username.trim() || !password) {
       setError('Identifiant et mot de passe requis.');
       return;
     }
+    if (provisional && newPassword.length < 8) {
+      setError('8 caractères au moins.');
+      return;
+    }
+    if (provisional && newPassword !== confirm) {
+      setError('Les deux mots de passe sont différents.');
+      return;
+    }
     setLoading(true);
     setError('');
+    const slowTimer = setTimeout(() => setSlow(true), 5000);
     try {
-      const tokens = await login(username.trim(), password);
+      let tokens: LoginResult;
+      if (provisional) {
+        tokens = await changePassword(provisional.access, password, newPassword);
+        // Si la suite échoue, on se reconnecte avec le nouveau mot de passe.
+        setPassword(newPassword);
+        setProvisional(null);
+      } else {
+        tokens = await login(username.trim(), password);
+        if (tokens.must_change_password) {
+          setProvisional(tokens);
+          return;
+        }
+      }
       await persistSession(tokens);
       onLoggedIn();
     } catch (e: any) {
       setError(e?.message || 'Échec de connexion');
     } finally {
+      clearTimeout(slowTimer);
+      setSlow(false);
       setLoading(false);
     }
   };
@@ -76,29 +106,68 @@ export function LoginScreen({
         </View>
 
         <View style={styles.panel}>
-          <Field
-            label="Identifiant"
-            placeholder="ex. gerant.ferme"
-            autoCapitalize="none"
-            autoCorrect={false}
-            value={username}
-            onChangeText={setUsername}
-          />
-          <Field
-            label="Mot de passe"
-            placeholder="••••••••"
-            secureTextEntry
-            value={password}
-            onChangeText={setPassword}
-          />
+          {provisional ? (
+            <>
+              <Text style={styles.notice}>
+                Votre mot de passe est provisoire. Choisissez le vôtre.
+              </Text>
+              <Field
+                label="Nouveau mot de passe"
+                secureTextEntry
+                autoCapitalize="none"
+                value={newPassword}
+                onChangeText={setNewPassword}
+              />
+              <Field
+                label="Confirmer"
+                secureTextEntry
+                autoCapitalize="none"
+                value={confirm}
+                onChangeText={setConfirm}
+              />
+            </>
+          ) : (
+            <>
+              <Field
+                label="Identifiant"
+                placeholder="ex. awa.traore"
+                autoCapitalize="none"
+                autoCorrect={false}
+                value={username}
+                onChangeText={setUsername}
+              />
+              <Field
+                label="Mot de passe"
+                placeholder="••••••••"
+                secureTextEntry
+                value={password}
+                onChangeText={setPassword}
+              />
+            </>
+          )}
           {!!error && <Text style={styles.error}>{error}</Text>}
+          {slow && (
+            <Text style={styles.notice}>
+              Le serveur se réveille, cela peut prendre une à deux minutes.
+            </Text>
+          )}
 
           <PrimaryButton
-            label={loading ? 'Connexion…' : 'Se connecter'}
+            label={
+              loading ? 'Connexion…' : provisional ? 'Enregistrer' : 'Se connecter'
+            }
             onPress={submit}
             busy={loading}
             disabled={loading}
           />
+          {!provisional && (
+            <Pressable
+              onPress={() => void Linking.openURL(`${WEB_URL}/forgot-password`)}
+              style={styles.forgot}
+            >
+              <Text style={styles.linkMuted}>Mot de passe oublié ?</Text>
+            </Pressable>
+          )}
         </View>
 
         <Pressable
@@ -182,6 +251,8 @@ const styles = StyleSheet.create({
     marginBottom: 10,
     fontSize: 13,
   },
+  notice: { color: colors.muted, marginBottom: 10, fontSize: 13 },
+  forgot: { marginTop: 14, alignItems: 'center' },
   linkWrap: {
     marginTop: 22,
     alignItems: 'center',

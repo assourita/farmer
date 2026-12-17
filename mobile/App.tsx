@@ -54,6 +54,7 @@ import { AppHeader } from './src/components/AppHeader';
 import { AppDrawer, DrawerItem } from './src/components/AppDrawer';
 import { ShellProvider, useShell } from './src/shell/ShellContext';
 import { navigateRoleTarget, TabKey } from './src/nav/roleNav';
+import { setSessionExpiredHandler } from './src/api';
 import { logoutSession } from './src/authSession';
 import { colors } from './src/theme';
 
@@ -207,6 +208,16 @@ export default function App() {
       setReady(true);
     })();
   }, []);
+
+  useEffect(() => {
+    if (!authed) return;
+    // Les saisies en attente restent dans le téléphone jusqu'à la reconnexion.
+    setSessionExpiredHandler(() => {
+      setSessionExpiredHandler(null);
+      void logoutSession(() => setAuthed(false));
+    });
+    return () => setSessionExpiredHandler(null);
+  }, [authed]);
 
   useEffect(() => {
     if (!ready) return;

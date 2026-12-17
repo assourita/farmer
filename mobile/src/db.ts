@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+import * as SecureStore from 'expo-secure-store';
 import * as SQLite from 'expo-sqlite';
 
 export type SyncStatus = 'PENDING' | 'SYNCING' | 'SYNCED' | 'FAILED' | 'CONFLICT';
@@ -102,7 +104,49 @@ export async function getDb() {
   return dbPromise;
 }
 
+/** Jetons de session : coffre du téléphone (Keystore / Keychain), jamais SQLite. */
+const SECURE_KEYS = new Set(['access_token', 'refresh_token']);
+const secureStorage = Platform.OS !== 'web';
+let secureReady: Promise<void> | null = null;
+
+/**
+ * Au premier lancement, déplace les jetons des anciennes versions dans le coffre.
+ * Sans ancien jeton, vide le coffre : sur iOS il survit à une désinstallation.
+ */
+function ensureSecureReady(): Promise<void> {
+  secureReady ??= (async () => {
+    if (await readMeta('secure_tokens')) return;
+    for (const key of SECURE_KEYS) {
+      const legacy = await readMeta(key);
+      if (legacy) await SecureStore.setItemAsync(key, legacy);
+      else await SecureStore.deleteItemAsync(key);
+    }
+    const db = await getDb();
+    await db.runAsync(
+      "DELETE FROM meta WHERE key IN ('access_token', 'refresh_token')"
+    );
+    await writeMeta('secure_tokens', '1');
+  })().catch((e) => {
+    secureReady = null;
+    throw e;
+  });
+  return secureReady;
+}
+
 export async function setMeta(key: string, value: string) {
+  if (!secureStorage || !SECURE_KEYS.has(key)) return writeMeta(key, value);
+  await ensureSecureReady();
+  if (value) await SecureStore.setItemAsync(key, value);
+  else await SecureStore.deleteItemAsync(key);
+}
+
+export async function getMeta(key: string): Promise<string | null> {
+  if (!secureStorage || !SECURE_KEYS.has(key)) return readMeta(key);
+  await ensureSecureReady();
+  return SecureStore.getItemAsync(key);
+}
+
+async function writeMeta(key: string, value: string) {
   const db = await getDb();
   await db.runAsync(
     'INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)',
@@ -111,7 +155,7 @@ export async function setMeta(key: string, value: string) {
   );
 }
 
-export async function getMeta(key: string): Promise<string | null> {
+async function readMeta(key: string): Promise<string | null> {
   const db = await getDb();
   const row = await db.getFirstAsync<{ value: string }>(
     'SELECT value FROM meta WHERE key = ?',

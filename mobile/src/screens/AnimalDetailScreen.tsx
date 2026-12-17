@@ -33,12 +33,7 @@ import { useShell } from '../shell/ShellContext';
 
 type TabId = 'identite' | 'poids' | 'sante' | 'mouvements';
 
-const UPDATE_ROLES = new Set([
-  'LIVESTOCK_MANAGER',
-  'FARM_MANAGER',
-  'ADMIN',
-  'OWNER',
-]);
+const UPDATE_ROLES = new Set(['LIVESTOCK_MANAGER', 'FARM_MANAGER']);
 const HEALTH_ROLES = new Set([
   'VET',
   'FARM_MANAGER',

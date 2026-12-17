@@ -59,15 +59,7 @@ const TYPE_FILTERS: { value: PartnerType; label: string }[] = [
 
 const CREATE_TYPES = TYPE_FILTERS.filter((t) => t.value !== 'ALL');
 
-const MANAGE_ROLES = new Set([
-  'SALES',
-  'ACCOUNTANT',
-  'FARM_MANAGER',
-  'ADMIN',
-  'OWNER',
-  'STOREKEEPER',
-  'LIVESTOCK_MANAGER',
-]);
+const MANAGE_ROLES = new Set(['SALES', 'FARM_MANAGER']);
 
 function typeLabel(type: string) {
   const map: Record<string, string> = {

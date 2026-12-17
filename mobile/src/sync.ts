@@ -57,7 +57,7 @@ export async function listOutbox() {
 export async function pendingCount() {
   const db = await getDb();
   const row = await db.getFirstAsync<{ c: number }>(
-    `SELECT COUNT(*) as c FROM sync_outbox WHERE status IN ('PENDING','FAILED')`
+    `SELECT COUNT(*) as c FROM sync_outbox WHERE status IN ('PENDING','SYNCING','FAILED')`
   );
   return row?.c ?? 0;
 }
@@ -194,8 +194,25 @@ export async function pullAndCache() {
   return data;
 }
 
-export async function pushOutbox() {
+let pushInFlight: ReturnType<typeof sendOutbox> | null = null;
+
+/** Un seul envoi à la fois : la synchro automatique et le bouton se croisent. */
+export function pushOutbox() {
+  pushInFlight ??= sendOutbox().finally(() => {
+    pushInFlight = null;
+  });
+  return pushInFlight;
+}
+
+/**
+ * SYNCING est repris : c'est un envoi coupé avant la réponse. Le serveur
+ * reconnaît `client_operation_id` et n'enregistre jamais deux fois l'opération.
+ * Les échecs passent après le reste pour ne pas bloquer les nouvelles saisies.
+ */
+async function sendOutbox() {
   const db = await getDb();
+  const farmId = (await getMeta('farm_id')) || '';
+  const userId = (await getMeta('user_id')) || '';
   const rows = await db.getAllAsync<{
     id: string;
     operation_type: string;
@@ -203,7 +220,11 @@ export async function pushOutbox() {
     created_at: string;
   }>(
     `SELECT id, operation_type, payload, created_at FROM sync_outbox
-     WHERE status IN ('PENDING','FAILED') ORDER BY created_at ASC LIMIT 50`
+     WHERE status IN ('PENDING','SYNCING','FAILED')
+       AND farm_id = ? AND COALESCE(user_id, '') IN (?, '')
+     ORDER BY status = 'FAILED', created_at ASC LIMIT 50`,
+    farmId,
+    userId
   );
   if (!rows.length) return { pushed: 0, results: [] as any[] };
 

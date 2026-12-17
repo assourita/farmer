@@ -1,31 +1,40 @@
-import { API_HOST, API_URL } from './config';
+import { API_URL } from './config';
 import { getMeta, setMeta } from './db';
 
-let refreshInFlight: Promise<boolean> | null = null;
+type RefreshResult = 'ok' | 'refused' | 'unavailable';
 
-async function refreshAccessToken(): Promise<boolean> {
+let refreshInFlight: Promise<RefreshResult> | null = null;
+let onSessionExpired: (() => void) | null = null;
+
+/** Appelé quand le serveur refuse définitivement la session (mot de passe changé…). */
+export function setSessionExpiredHandler(handler: (() => void) | null) {
+  onSessionExpired = handler;
+}
+
+async function refreshAccessToken(): Promise<RefreshResult> {
   if (refreshInFlight) return refreshInFlight;
   refreshInFlight = (async () => {
     const refresh = await getMeta('refresh_token');
-    if (!refresh) return false;
+    if (!refresh) return 'refused';
     try {
       const res = await fetch(`${API_URL}/auth/refresh/`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ refresh }),
       });
-      if (!res.ok) return false;
+      if (res.status === 400 || res.status === 401) return 'refused';
+      if (!res.ok) return 'unavailable';
       const data = (await res.json()) as { access?: string; refresh?: string };
-      if (!data.access) return false;
+      if (!data.access) return 'unavailable';
       await setMeta('access_token', data.access);
       if (data.refresh) await setMeta('refresh_token', data.refresh);
-      return true;
+      return 'ok';
     } catch {
-      return false;
-    } finally {
-      refreshInFlight = null;
+      return 'unavailable';
     }
-  })();
+  })().finally(() => {
+    refreshInFlight = null;
+  });
   return refreshInFlight;
 }
 
@@ -48,13 +57,16 @@ export async function apiFetch(
     res = await fetch(`${API_URL}${path}`, { ...options, headers });
   } catch {
     throw new Error(
-      `Serveur injoignable (${API_HOST}:8000). Lancez: python manage.py runserver 0.0.0.0:8000 — et vérifiez EXPO_PUBLIC_API_HOST / IP Wi‑Fi.`
+      __DEV__
+        ? `Serveur injoignable (${API_URL}). Vérifiez runserver 0.0.0.0:8000 et EXPO_PUBLIC_API_HOST.`
+        : 'Serveur injoignable. Vérifiez votre connexion, puis réessayez.'
     );
   }
 
-  if (res.status === 401 && !retried && !path.includes('/auth/')) {
-    const ok = await refreshAccessToken();
-    if (ok) return apiFetch(path, options, true);
+  if (res.status === 401 && token && !path.includes('/auth/')) {
+    const result = retried ? 'refused' : await refreshAccessToken();
+    if (result === 'ok') return apiFetch(path, options, true);
+    if (result === 'refused') onSessionExpired?.();
   }
   return res;
 }
@@ -64,8 +76,42 @@ export async function login(username: string, password: string) {
     method: 'POST',
     body: JSON.stringify({ username, password }),
   });
-  if (!res.ok) throw new Error('Identifiants refusés ou API indisponible');
-  return res.json() as Promise<{ access: string; refresh: string }>;
+  if (res.status === 401) throw new Error('Identifiant ou mot de passe incorrect.');
+  if (res.status === 429) {
+    throw new Error('Trop de tentatives. Patientez quelques minutes.');
+  }
+  if (!res.ok) throw new Error('Serveur indisponible. Réessayez dans un instant.');
+  return res.json() as Promise<LoginResult>;
+}
+
+export type LoginResult = {
+  access: string;
+  refresh: string;
+  must_change_password?: boolean;
+};
+
+/** Remplace le mot de passe ; renvoie une session neuve. */
+export async function changePassword(
+  accessToken: string,
+  currentPassword: string,
+  password: string
+): Promise<LoginResult> {
+  const res = await fetch(`${API_URL}/auth/password/change/`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${accessToken}`,
+    },
+    body: JSON.stringify({ current_password: currentPassword, password }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const reason = data.detail || data.password;
+    throw new Error(
+      Array.isArray(reason) ? reason.join(' ') : reason || 'Modification impossible.'
+    );
+  }
+  return data;
 }
 
 /** Wizard public création ferme (6 étapes web). */
