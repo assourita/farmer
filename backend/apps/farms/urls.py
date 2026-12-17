@@ -5,6 +5,7 @@ from .views import (
     FarmCreateView,
     FarmDetailView,
     FarmMemberDetailView,
+    FarmMemberPasswordView,
     FarmMembersView,
     FarmOnboardView,
     FarmRolesView,
@@ -20,6 +21,11 @@ urlpatterns = [
     path("roles/", FarmRolesView.as_view(), name="farms-roles"),
     path("members/", FarmMembersView.as_view(), name="farms-members"),
     path("members/<uuid:id>/", FarmMemberDetailView.as_view(), name="farms-member-detail"),
+    path(
+        "members/<uuid:id>/reset-password/",
+        FarmMemberPasswordView.as_view(),
+        name="farms-member-password",
+    ),
     path("", FarmCreateView.as_view(), name="farms-create"),
     path("<uuid:id>/", FarmDetailView.as_view(), name="farms-detail"),
 ]

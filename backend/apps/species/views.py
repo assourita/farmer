@@ -1,9 +1,11 @@
 from django.db.models import Q
 from rest_framework import generics, status
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.common.api import FarmQuerysetMixin, get_request_farm
+from apps.permissions.rbac import HasFarmPermission
 
 from .models import Breed, Species
 from .serializers import BreedCreateSerializer, BreedSerializer, SpeciesSerializer
@@ -18,6 +20,12 @@ class SpeciesListView(generics.ListAPIView):
 
 class BreedListCreateView(FarmQuerysetMixin, generics.ListCreateAPIView):
     """List system breeds + farm breeds; create farm-scoped breeds."""
+
+    # Lecture : tout membre de la ferme (référentiel partagé).
+    permission_classes = [IsAuthenticated, HasFarmPermission]
+    permission_map = {
+        "POST": ("species.manage",),
+    }
 
     def get_serializer_class(self):
         if self.request.method == "POST":
@@ -47,6 +55,11 @@ class BreedListCreateView(FarmQuerysetMixin, generics.ListCreateAPIView):
 
 
 class BreedDetailView(FarmQuerysetMixin, generics.RetrieveUpdateAPIView):
+    permission_classes = [IsAuthenticated, HasFarmPermission]
+    permission_map = {
+        "PUT": ("species.manage",),
+        "PATCH": ("species.manage",),
+    }
     serializer_class = BreedSerializer
     lookup_field = "id"
 
@@ -60,6 +73,9 @@ class BreedDetailView(FarmQuerysetMixin, generics.RetrieveUpdateAPIView):
 
 
 class SeedSpeciesView(APIView):
+    permission_classes = [IsAuthenticated, HasFarmPermission]
+    required_any_permissions = ("species.manage", "animals.create", "batches.manage")
+
     def post(self, request):
         get_request_farm(request)  # require farm membership context
         result = ensure_default_species_and_breeds()

@@ -79,6 +79,8 @@ class PaymentCreateView(APIView):
                 check_number=data.get("check_number", ""),
                 check_bank=data.get("check_bank", ""),
             )
+        except PermissionError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_403_FORBIDDEN)
         except ValueError as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
         return Response(
@@ -87,6 +89,9 @@ class PaymentCreateView(APIView):
 
 
 class PartnerBalanceView(APIView):
+    permission_classes = [IsAuthenticated, HasFarmPermission]
+    required_any_permissions = ("invoices.view", "payments.view", "finance.view")
+
     def get(self, request, partner_id):
         farm = get_request_farm(request)
         try:

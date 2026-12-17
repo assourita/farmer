@@ -45,6 +45,8 @@ class PurchaseRequestListCreateView(FarmQuerysetMixin, generics.ListCreateAPIVie
 
 
 class PurchaseRequestDetailView(FarmQuerysetMixin, generics.RetrieveAPIView):
+    permission_classes = [IsAuthenticated, HasFarmPermission]
+    required_any_permissions = ("purchases.view", "purchases.request", "purchases.approve")
     serializer_class = PurchaseRequestSerializer
     queryset = PurchaseRequest.objects.prefetch_related("items")
     lookup_field = "id"
@@ -112,7 +114,7 @@ class RejectPurchaseRequestView(PurchaseRequestActionView):
 
 
 class CreateOrderFromRequestView(PurchaseRequestActionView):
-    required_any_permissions = ("purchases.approve", "purchases.view")
+    required_permissions = ("purchases.approve",)
 
     def post(self, request, id):
         try:

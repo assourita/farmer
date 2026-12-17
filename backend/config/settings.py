@@ -3,6 +3,7 @@
 from datetime import timedelta
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 import os
 
@@ -19,8 +20,12 @@ def env_bool(name: str, default: bool = False) -> bool:
     return value.strip().lower() in {"1", "true", "yes", "on"}
 
 
-SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "dev-only-insecure-secret-key")
 DEBUG = env_bool("DJANGO_DEBUG", True)
+SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "")
+if not SECRET_KEY:
+    if not DEBUG:
+        raise ImproperlyConfigured("DJANGO_SECRET_KEY est obligatoire en production.")
+    SECRET_KEY = "dev-only-insecure-secret-key"
 ALLOWED_HOSTS = [
     host.strip()
     for host in os.getenv("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
@@ -168,6 +173,24 @@ else:
         }
     }
 
+# Partagé entre les processus gunicorn : sert à compter les tentatives de connexion.
+if DEBUG or USE_SQLITE:
+    CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+else:
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+            "LOCATION": "django_cache",
+        }
+    }
+
+AUTHENTICATION_BACKENDS = ["apps.accounts.security.ThrottledModelBackend"]
+# Render passe par Cloudflare, qui fixe lui-même cet en-tête.
+TRUSTED_CLIENT_IP_HEADER = os.getenv(
+    "TRUSTED_CLIENT_IP_HEADER",
+    "HTTP_CF_CONNECTING_IP" if os.getenv("RENDER") else "",
+)
+
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
@@ -253,6 +276,7 @@ SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 if not DEBUG:
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 30 * 24 * 3600
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
@@ -269,6 +293,10 @@ REST_FRAMEWORK = {
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 25,
+    "DEFAULT_THROTTLE_RATES": {
+        "signup": "20/hour",
+        "password_reset": "20/hour",
+    },
 }
 
 SIMPLE_JWT = {
@@ -281,9 +309,47 @@ SIMPLE_JWT = {
     "ROTATE_REFRESH_TOKENS": False,
     "BLACKLIST_AFTER_ROTATION": False,
     "UPDATE_LAST_LOGIN": True,
+    # Changer de mot de passe ferme les sessions ouvertes ailleurs.
+    "CHECK_REVOKE_TOKEN": True,
     "AUTH_HEADER_TYPES": ("Bearer",),
     "TOKEN_OBTAIN_SERIALIZER": "apps.accounts.serializers.LoginTokenObtainPairSerializer",
 }
+
+# Courriels (mot de passe oublié). Sans EMAIL_HOST, l'application oriente vers le
+# propriétaire ou l'administrateur de la ferme, qui donne un mot de passe provisoire.
+FRONTEND_URL = os.getenv(
+    "FRONTEND_URL",
+    "http://127.0.0.1:4200" if DEBUG else "https://farmer-web.onrender.com",
+).rstrip("/")
+EMAIL_HOST = os.getenv("EMAIL_HOST", "")
+EMAIL_PORT = int(os.getenv("EMAIL_PORT", "587"))
+EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
+EMAIL_TIMEOUT = 15
+DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "FARM MANAGER <no-reply@localhost>")
+EMAIL_BACKEND = (
+    "django.core.mail.backends.smtp.EmailBackend"
+    if EMAIL_HOST
+    else "django.core.mail.backends.console.EmailBackend"
+)
+PASSWORD_RESET_BY_EMAIL = bool(EMAIL_HOST) or DEBUG
+PASSWORD_RESET_TIMEOUT = 3600
+EMAIL_SEND_ASYNC = not DEBUG
+
+# Alertes d'erreurs (facultatif)
+SENTRY_DSN = os.getenv("SENTRY_DSN", "")
+if SENTRY_DSN:
+    import sentry_sdk
+
+    sentry_sdk.init(
+        dsn=SENTRY_DSN,
+        release=os.getenv("RENDER_GIT_COMMIT") or None,
+        send_default_pii=False,
+        # Les corps de requête contiennent mots de passe et données de ferme.
+        max_request_body_size="never",
+        include_local_variables=False,
+    )
 
 SPECTACULAR_SETTINGS = {
     "TITLE": "FARM MANAGER API",

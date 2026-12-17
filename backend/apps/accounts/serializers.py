@@ -1,8 +1,17 @@
 from django.contrib.auth import get_user_model
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
 User = get_user_model()
+
+
+def check_new_password(password: str, user) -> None:
+    try:
+        validate_password(password, user)
+    except DjangoValidationError as exc:
+        raise serializers.ValidationError({"password": exc.messages}) from exc
 
 
 class LoginTokenObtainPairSerializer(TokenObtainPairSerializer):
@@ -18,6 +27,11 @@ class LoginTokenObtainPairSerializer(TokenObtainPairSerializer):
         )
         return token
 
+    def validate(self, attrs):
+        data = super().validate(attrs)
+        data["must_change_password"] = self.user.must_change_password
+        return data
+
 
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
@@ -30,8 +44,14 @@ class UserSerializer(serializers.ModelSerializer):
             "last_name",
             "phone",
             "is_platform_admin",
+            "must_change_password",
         )
-        read_only_fields = ("id", "username", "is_platform_admin")
+        read_only_fields = (
+            "id",
+            "username",
+            "is_platform_admin",
+            "must_change_password",
+        )
 
 
 class ProfileUpdateSerializer(serializers.ModelSerializer):
@@ -57,6 +77,22 @@ class RegisterSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         password = validated_data.pop("password")
         user = User(**validated_data)
+        check_new_password(password, user)
         user.set_password(password)
         user.save()
         return user
+
+
+class PasswordForgotSerializer(serializers.Serializer):
+    identifier = serializers.CharField(max_length=254)
+
+
+class PasswordResetSerializer(serializers.Serializer):
+    uid = serializers.CharField(max_length=128)
+    token = serializers.CharField(max_length=128)
+    password = serializers.CharField(max_length=128, trim_whitespace=False)
+
+
+class PasswordChangeSerializer(serializers.Serializer):
+    current_password = serializers.CharField(max_length=128, trim_whitespace=False)
+    password = serializers.CharField(max_length=128, trim_whitespace=False)

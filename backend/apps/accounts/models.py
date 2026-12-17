@@ -13,6 +13,10 @@ class User(AbstractUser):
         default=False,
         help_text="Administrateur SaaS de la plateforme (pas gérant de ferme).",
     )
+    must_change_password = models.BooleanField(
+        default=False,
+        help_text="Mot de passe provisoire : à remplacer à la prochaine connexion.",
+    )
 
     class Meta:
         ordering = ["username"]

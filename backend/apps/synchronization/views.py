@@ -3,6 +3,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.batches.models import AnimalBatch
+from apps.batches.views import BATCH_READ_PERMISSIONS
 from apps.common.api import get_request_farm
 from apps.eggs.services import eggs_per_tray_for_farm
 from apps.farms.serializers import FarmSettingsSerializer
@@ -10,6 +11,7 @@ from apps.farms.regional import get_farm_settings
 from apps.facilities.models import Building
 from apps.inventory.models import InventoryItem
 from apps.livestock.models import Animal
+from apps.permissions.services import get_user_permission_codes, user_has_permission
 from apps.purchasing.models import PurchaseRequest
 from apps.tasks.models import Task
 
@@ -65,13 +67,32 @@ class SyncPushView(APIView):
         return Response({"results": results}, status=status.HTTP_200_OK)
 
 
+# Section du pull → permissions de lecture (une suffit). Section vide sinon.
+PULL_SECTION_PERMISSIONS = {
+    "animals": ("animals.view",),
+    "tasks": ("tasks.view", "tasks.manage", "tasks.self", "team.manage"),
+    "batches": BATCH_READ_PERMISSIONS,
+    "inventory_items": ("inventory.view",),
+    # Aliments seuls : nécessaires pour saisir une consommation.
+    "feed_items": ("inventory.view", "inventory.issue", "eggs.record", "batches.manage"),
+    "purchase_requests": ("purchases.view", "purchases.request", "purchases.approve"),
+}
+
+
 class SyncPullView(APIView):
     """Pull essential field data for offline cache."""
 
     def get(self, request):
         farm = get_request_farm(request)
+        codes = get_user_permission_codes(user=request.user, farm=farm)
+
+        def visible(section, queryset):
+            if codes.intersection(PULL_SECTION_PERMISSIONS[section]):
+                return queryset
+            return queryset.none()
+
         animals = list(
-            Animal.objects.filter(farm=farm, is_archived=False)
+            visible("animals", Animal.objects.filter(farm=farm, is_archived=False))
             .order_by("-updated_at")[:500]
             .values(
                 "id",
@@ -85,7 +106,7 @@ class SyncPullView(APIView):
             )
         )
         tasks = list(
-            Task.objects.filter(farm=farm)
+            visible("tasks", Task.objects.filter(farm=farm))
             .exclude(status=Task.Status.CANCELLED)
             .order_by("-updated_at")[:300]
             .values(
@@ -99,7 +120,12 @@ class SyncPullView(APIView):
             )
         )
         batches = list(
-            AnimalBatch.objects.filter(farm=farm, status=AnimalBatch.Status.ACTIVE)
+            visible(
+                "batches",
+                AnimalBatch.objects.filter(
+                    farm=farm, status=AnimalBatch.Status.ACTIVE
+                ),
+            )
             .select_related("species")
             .order_by("-updated_at")[:300]
             .values(
@@ -112,8 +138,9 @@ class SyncPullView(APIView):
                 "updated_at",
             )
         )
+        active_items = InventoryItem.objects.filter(farm=farm, is_active=True)
         inventory_items = list(
-            InventoryItem.objects.filter(farm=farm, is_active=True)
+            visible("inventory_items", active_items)
             .order_by("code")[:400]
             .values(
                 "id",
@@ -126,17 +153,14 @@ class SyncPullView(APIView):
                 "location",
             )
         )
-        feed_items = [
-            {
-                "id": row["id"],
-                "code": row["code"],
-                "name": row["name"],
-                "unit": row["unit"],
-                "quantity_on_hand": row["quantity_on_hand"],
-            }
-            for row in inventory_items
-            if row["category"] == InventoryItem.Category.FEED
-        ][:200]
+        feed_items = list(
+            visible(
+                "feed_items",
+                active_items.filter(category=InventoryItem.Category.FEED),
+            )
+            .order_by("code")[:200]
+            .values("id", "code", "name", "unit", "quantity_on_hand")
+        )
         buildings = list(
             Building.objects.filter(
                 farm=farm,
@@ -147,12 +171,15 @@ class SyncPullView(APIView):
             .values("id", "code", "name", "building_type")
         )
         purchase_requests = list(
-            PurchaseRequest.objects.filter(
-                farm=farm,
-                status__in=[
-                    PurchaseRequest.Status.DRAFT,
-                    PurchaseRequest.Status.PENDING_APPROVAL,
-                ],
+            visible(
+                "purchase_requests",
+                PurchaseRequest.objects.filter(
+                    farm=farm,
+                    status__in=[
+                        PurchaseRequest.Status.DRAFT,
+                        PurchaseRequest.Status.PENDING_APPROVAL,
+                    ],
+                ),
             )
             .select_related("requested_by")
             .prefetch_related("items")
@@ -225,7 +252,12 @@ class SyncPullView(APIView):
 
 
 class SyncOperationsListView(APIView):
+    """Ses propres opérations ; toutes celles de la ferme avec audit.view."""
+
     def get(self, request):
         farm = get_request_farm(request)
-        qs = SyncOperation.objects.filter(farm=farm).order_by("-created_at")[:100]
+        qs = SyncOperation.objects.filter(farm=farm)
+        if not user_has_permission(user=request.user, farm=farm, code="audit.view"):
+            qs = qs.filter(user=request.user)
+        qs = qs.order_by("-created_at")[:100]
         return Response(SyncOperationSerializer(qs, many=True).data)

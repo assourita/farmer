@@ -6,22 +6,33 @@ from django.utils.dateparse import parse_datetime
 
 from apps.audit.services import log_action
 from apps.livestock.models import Animal
+from apps.permissions.services import user_has_any_permission
 from apps.tasks.models import Task, TaskStatusHistory
+from apps.tasks.services import can_update_task
 
 from .models import SyncOperation
 
-ALLOWED_OFFLINE_TYPES = {
-    "CREATE_TASK",
-    "UPDATE_TASK_STATUS",
-    "CREATE_ANIMAL_OBSERVATION",
-    "CREATE_PURCHASE_REQUEST_DRAFT",
-    "CREATE_HEALTH_RECORD",
-    "CREATE_EGG_COLLECTION",
-    "CREATE_FEED_CONSUMPTION",
-    "CREATE_BATCH_EVENT",
-    "CREATE_WEIGHT_RECORD",
-    "CREATE_STOCK_MOVEMENT",
+# Type d'opération hors ligne → permissions (une suffit). Doit rester aligné
+# sur les permissions des vues en ligne équivalentes.
+OFFLINE_OPERATION_PERMISSIONS = {
+    "CREATE_TASK": ("tasks.manage", "team.manage", "tasks.self"),
+    "UPDATE_TASK_STATUS": ("tasks.manage", "team.manage", "tasks.self"),
+    "CREATE_ANIMAL_OBSERVATION": ("health.report", "health.manage", "animals.update"),
+    "CREATE_PURCHASE_REQUEST_DRAFT": ("purchases.request",),
+    "CREATE_HEALTH_RECORD": ("health.manage", "health.report"),
+    # batches.manage : le responsable d'élevage et le gérant saisissent la ponte
+    # depuis le mobile sans avoir eggs.record.
+    "CREATE_EGG_COLLECTION": ("eggs.record", "batches.manage"),
+    "CREATE_FEED_CONSUMPTION": ("eggs.record", "inventory.issue", "batches.manage"),
+    "CREATE_BATCH_EVENT": ("batches.manage",),
+    "CREATE_WEIGHT_RECORD": ("animals.update",),
+    "CREATE_STOCK_MOVEMENT": (
+        "inventory.receive",
+        "inventory.issue",
+        "inventory.manage",
+    ),
 }
+ALLOWED_OFFLINE_TYPES = set(OFFLINE_OPERATION_PERMISSIONS)
 
 
 class SyncRejected(Exception):
@@ -62,6 +73,11 @@ def apply_sync_operation(
             "Validation financière définitive interdite hors ligne.",
             SyncOperation.Status.FAILED,
         )
+
+    if not user_has_any_permission(
+        user=user, farm=farm, codes=OFFLINE_OPERATION_PERMISSIONS[operation_type]
+    ):
+        raise SyncRejected("Permission insuffisante pour cette action.")
 
     op = SyncOperation.objects.create(
         farm=farm,
@@ -126,6 +142,8 @@ def _dispatch(*, farm, user, operation_type: str, payload: dict) -> dict:
         task = Task.objects.filter(farm=farm, id=task_id).first()
         if task is None:
             raise SyncRejected("Tâche introuvable.", SyncOperation.Status.CONFLICT)
+        if not can_update_task(user=user, farm=farm, task=task):
+            raise SyncRejected("Cette tâche ne vous est pas assignée.")
         old = task.status
         if new_status not in Task.Status.values:
             raise SyncRejected("Statut de tâche invalide.")

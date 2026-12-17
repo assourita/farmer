@@ -103,6 +103,11 @@ class AnimalArchiveView(APIView):
 
 
 class WeightRecordListCreateView(FarmQuerysetMixin, generics.ListCreateAPIView):
+    permission_classes = [IsAuthenticated, HasFarmPermission]
+    permission_map = {
+        "GET": ("animals.view",),
+        "POST": ("animals.update",),
+    }
     serializer_class = WeightRecordSerializer
     queryset = WeightRecord.objects.select_related("animal")
     filterset_fields = ("animal",)

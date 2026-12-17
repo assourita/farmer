@@ -4,6 +4,8 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.accounts.passwords import temporary_password
+from apps.accounts.security import SignupThrottle
 from apps.accounts.serializers import UserSerializer
 from apps.audit.services import log_action
 from apps.common.api import get_request_farm
@@ -138,6 +140,7 @@ class FarmOnboardView(APIView):
 
     permission_classes = [AllowAny]
     authentication_classes = []
+    throttle_classes = [SignupThrottle]
 
     def post(self, request):
         serializer = FarmOnboardSerializer(data=request.data)
@@ -416,6 +419,56 @@ class FarmMemberDetailView(APIView):
         )
         membership = _membership_qs(farm).get(pk=membership.pk)
         return Response(FarmMembershipSerializer(membership).data)
+
+
+class FarmMemberPasswordView(APIView):
+    """Donne un mot de passe provisoire à un collaborateur (affiché une fois)."""
+
+    permission_classes = [IsAuthenticated, HasFarmPermission]
+    required_permissions = ("users.manage",)
+
+    def post(self, request, id):
+        farm = get_request_farm(request)
+        membership = _membership_qs(farm).filter(id=id).first()
+        if membership is None:
+            return Response(status=status.HTTP_404_NOT_FOUND)
+        target = membership.user
+        error = self._refusal(request.user, farm, membership)
+        if error:
+            return Response({"detail": error}, status=status.HTTP_403_FORBIDDEN)
+        password = temporary_password()
+        target.set_password(password)
+        target.must_change_password = True
+        target.save(update_fields=["password", "must_change_password"])
+        log_action(
+            user=request.user,
+            farm=farm,
+            action="UPDATE",
+            entity_type="FarmMembership",
+            entity_id=str(membership.id),
+            new_value={"username": target.username, "password_reset": True},
+        )
+        return Response({"username": target.username, "temporary_password": password})
+
+    @staticmethod
+    def _refusal(actor, farm, membership) -> str | None:
+        target = membership.user
+        if target.pk == actor.pk:
+            return "Changez votre propre mot de passe depuis votre profil."
+        if target.is_platform_admin or target.is_staff or target.is_superuser:
+            return "Ce compte est géré par la plateforme."
+        # Un mot de passe ouvre toutes les fermes du compte, pas seulement celle-ci.
+        if FarmMembership.objects.filter(user=target).exclude(farm=farm).exists():
+            return (
+                "Ce compte appartient aussi à une autre ferme : "
+                "la personne doit utiliser « Mot de passe oublié »."
+            )
+        # Se connecter à la place du gérant donnerait le droit d'approuver les
+        # dépenses : même règle que pour le nommer.
+        gated = _membership_codes(membership) & _OWNER_GATED_ROLES
+        if gated and not _is_owner(_actor_role_codes(user=actor, farm=farm)):
+            return "Seul le propriétaire peut réinitialiser ce compte."
+        return None
 
 
 class FarmSettingsView(APIView):

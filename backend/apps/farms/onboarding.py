@@ -7,6 +7,8 @@ from datetime import date
 from decimal import Decimal, InvalidOperation
 
 from django.contrib.auth import get_user_model
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils.text import slugify
 from rest_framework_simplejwt.tokens import RefreshToken
@@ -94,7 +96,7 @@ def _get_or_create_user(payload: dict, *, label: str) -> User:
 
     existing = User.objects.filter(username=username).first()
     if existing:
-        if not existing.check_password(password):
+        if not existing.is_active or not existing.check_password(password):
             raise ValueError(
                 f"L’identifiant « {username} » existe déjà avec un autre mot de passe."
             )
@@ -121,6 +123,10 @@ def _get_or_create_user(payload: dict, *, label: str) -> User:
         last_name=(payload.get("last_name") or "").strip(),
         phone=(payload.get("phone") or "").strip(),
     )
+    try:
+        validate_password(password, user)
+    except ValidationError as exc:
+        raise ValueError(f"Mot de passe « {label} » : {' '.join(exc.messages)}") from exc
     user.set_password(password)
     user.save()
     return user

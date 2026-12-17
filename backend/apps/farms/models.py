@@ -107,6 +107,13 @@ class Farm(UUIDModel, TimeStampedModel):
     def __str__(self) -> str:
         return self.name
 
+    def save(self, *args, **kwargs):
+        if not self.code:
+            self.ensure_unique_code()
+            if kwargs.get("update_fields") is not None:
+                kwargs["update_fields"] = {*kwargs["update_fields"], "code"}
+        super().save(*args, **kwargs)
+
     def ensure_unique_code(self) -> None:
         if self.code:
             return

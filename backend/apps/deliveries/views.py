@@ -1,8 +1,10 @@
 from rest_framework import generics, status
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.common.api import FarmQuerysetMixin, get_request_farm
+from apps.permissions.rbac import HasFarmPermission
 
 from .models import DeliveryNote
 from .serializers import DeliveryNoteSerializer
@@ -10,6 +12,11 @@ from .services import confirm_delivery
 
 
 class DeliveryListCreateView(FarmQuerysetMixin, generics.ListCreateAPIView):
+    permission_classes = [IsAuthenticated, HasFarmPermission]
+    permission_map = {
+        "GET": ("sales.view", "sales.manage"),
+        "POST": ("sales.manage",),
+    }
     serializer_class = DeliveryNoteSerializer
     queryset = DeliveryNote.objects.prefetch_related("items")
     filterset_fields = ("status", "sales_order")
@@ -21,6 +28,9 @@ class DeliveryListCreateView(FarmQuerysetMixin, generics.ListCreateAPIView):
 
 
 class ConfirmDeliveryView(APIView):
+    permission_classes = [IsAuthenticated, HasFarmPermission]
+    required_any_permissions = ("sales.manage",)
+
     def post(self, request, id):
         farm = get_request_farm(request)
         try:

@@ -1,17 +1,36 @@
 from rest_framework import generics, status
 from rest_framework.exceptions import ValidationError
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.audit.services import log_action
 from apps.common.api import FarmQuerysetMixin, get_request_farm
+from apps.permissions.rbac import HasFarmPermission
 
 from .models import AnimalBatch, BatchEvent
 from .serializers import AnimalBatchSerializer, BatchEventSerializer
 from .services import apply_batch_event, close_batch
 
 
+# Lecture des lots : aussi nécessaire pour la ponte, la vente, l'aliment et la santé.
+BATCH_READ_PERMISSIONS = (
+    "batches.view",
+    "batches.manage",
+    "eggs.view",
+    "eggs.record",
+    "sales.manage",
+    "inventory.issue",
+    "health.manage",
+)
+
+
 class BatchListCreateView(FarmQuerysetMixin, generics.ListCreateAPIView):
+    permission_classes = [IsAuthenticated, HasFarmPermission]
+    permission_map = {
+        "GET": BATCH_READ_PERMISSIONS,
+        "POST": ("batches.manage",),
+    }
     serializer_class = AnimalBatchSerializer
     queryset = AnimalBatch.objects.select_related("species", "breed")
     filterset_fields = ("species", "status")
@@ -37,6 +56,12 @@ class BatchListCreateView(FarmQuerysetMixin, generics.ListCreateAPIView):
 
 
 class BatchDetailView(FarmQuerysetMixin, generics.RetrieveUpdateAPIView):
+    permission_classes = [IsAuthenticated, HasFarmPermission]
+    permission_map = {
+        "GET": BATCH_READ_PERMISSIONS,
+        "PUT": ("batches.manage",),
+        "PATCH": ("batches.manage",),
+    }
     serializer_class = AnimalBatchSerializer
     queryset = AnimalBatch.objects.select_related("species", "breed")
     lookup_field = "id"
@@ -48,6 +73,9 @@ class BatchDetailView(FarmQuerysetMixin, generics.RetrieveUpdateAPIView):
 
 
 class BatchCloseView(APIView):
+    permission_classes = [IsAuthenticated, HasFarmPermission]
+    required_any_permissions = ("batches.manage",)
+
     def post(self, request, id):
         farm = get_request_farm(request)
         try:
@@ -72,6 +100,9 @@ class BatchCloseView(APIView):
 
 
 class BatchEventCreateView(APIView):
+    permission_classes = [IsAuthenticated, HasFarmPermission]
+    required_any_permissions = ("batches.manage",)
+
     def post(self, request):
         farm = get_request_farm(request)
         serializer = BatchEventSerializer(data=request.data)
@@ -106,6 +137,8 @@ class BatchEventCreateView(APIView):
 
 
 class BatchEventListView(FarmQuerysetMixin, generics.ListAPIView):
+    permission_classes = [IsAuthenticated, HasFarmPermission]
+    required_any_permissions = ("batches.view", "batches.manage")
     serializer_class = BatchEventSerializer
     queryset = BatchEvent.objects.select_related("batch")
     filterset_fields = ("batch", "event_type")

@@ -36,6 +36,7 @@ User = get_user_model()
 
 DEMO_PASSWORD = "Ferme2026!"
 DEMO_FARM_SLUG = "ferme-demo"
+DEMO_PLATFORM_ADMIN = "platform.admin"
 
 DEMO_USERS = (
     ("prop.ferme", "Aïssata", "Diallo", Role.SystemCode.OWNER),
@@ -82,7 +83,9 @@ def _user(username, first, last, *, platform_admin=False):
 
 
 @transaction.atomic
-def seed_demo_platform(*, reset: bool = False) -> dict:
+def seed_demo_platform(
+    *, reset: bool = False, with_platform_admin: bool = True
+) -> dict:
     """Crée / enrichit la ferme démo + comptes par rôle. Idempotent."""
     ensure_default_species_and_breeds()
     poultry = Species.objects.get(code=Species.Code.POULTRY)
@@ -156,7 +159,12 @@ def seed_demo_platform(*, reset: bool = False) -> dict:
     if hasattr(extra, "roles"):
         extra.roles.set([roles[Role.SystemCode.EMPLOYEE]])
 
-    platform = _user("platform.admin", "Plateforme", "Admin", platform_admin=True)
+    # Jamais en production : ce compte administre toutes les fermes.
+    platform = None
+    if with_platform_admin:
+        platform = _user(
+            DEMO_PLATFORM_ADMIN, "Plateforme", "Admin", platform_admin=True
+        )
 
     batch, _ = AnimalBatch.objects.update_or_create(
         farm=farm,

@@ -33,6 +33,8 @@ class SalesQuoteListCreateView(FarmQuerysetMixin, generics.ListCreateAPIView):
 
 
 class SalesQuoteDetailView(FarmQuerysetMixin, generics.RetrieveAPIView):
+    permission_classes = [IsAuthenticated, HasFarmPermission]
+    required_any_permissions = ("sales.view", "sales.manage")
     serializer_class = SalesQuoteSerializer
     queryset = SalesQuote.objects.prefetch_related("items")
     lookup_field = "id"
@@ -60,6 +62,8 @@ class SalesOrderListCreateView(FarmQuerysetMixin, generics.ListCreateAPIView):
 
 
 class SalesOrderDetailView(FarmQuerysetMixin, generics.RetrieveAPIView):
+    permission_classes = [IsAuthenticated, HasFarmPermission]
+    required_any_permissions = ("sales.view", "sales.manage")
     serializer_class = SalesOrderSerializer
     queryset = SalesOrder.objects.prefetch_related("items")
     lookup_field = "id"
@@ -72,6 +76,9 @@ class SalesOrderDetailView(FarmQuerysetMixin, generics.RetrieveAPIView):
 
 class DeliverSalesOrderView(APIView):
     """Create (+ confirm) a delivery for remaining quantities on a sales order."""
+
+    permission_classes = [IsAuthenticated, HasFarmPermission]
+    required_any_permissions = ("sales.manage",)
 
     def post(self, request, id):
         farm = get_request_farm(request)
@@ -94,6 +101,9 @@ class DeliverSalesOrderView(APIView):
 
 class CreateInvoiceFromSalesOrderView(APIView):
     """Create a distinct customer invoice linked to the sales order."""
+
+    permission_classes = [IsAuthenticated, HasFarmPermission]
+    required_any_permissions = ("sales.manage", "invoices.manage")
 
     def post(self, request, id):
         farm = get_request_farm(request)

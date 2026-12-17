@@ -1,24 +1,42 @@
 from rest_framework import generics
+from rest_framework.permissions import IsAuthenticated
 
 from apps.common.api import FarmQuerysetMixin
+from apps.permissions.rbac import HasFarmPermission
 
 from .models import Building, Enclosure, FacilityZone
 from .serializers import BuildingSerializer, EnclosureSerializer, FacilityZoneSerializer
 
 
 class ZoneListCreateView(FarmQuerysetMixin, generics.ListCreateAPIView):
+    # Lecture : tout membre de la ferme (référentiel partagé).
+    permission_classes = [IsAuthenticated, HasFarmPermission]
+    permission_map = {
+        "POST": ("farm.settings",),
+    }
     serializer_class = FacilityZoneSerializer
     queryset = FacilityZone.objects.all()
     search_fields = ("code", "name")
 
 
 class ZoneDetailView(FarmQuerysetMixin, generics.RetrieveUpdateAPIView):
+    # Lecture : tout membre de la ferme (référentiel partagé).
+    permission_classes = [IsAuthenticated, HasFarmPermission]
+    permission_map = {
+        "PUT": ("farm.settings",),
+        "PATCH": ("farm.settings",),
+    }
     serializer_class = FacilityZoneSerializer
     queryset = FacilityZone.objects.all()
     lookup_field = "id"
 
 
 class BuildingListCreateView(FarmQuerysetMixin, generics.ListCreateAPIView):
+    # Lecture : tout membre de la ferme (référentiel partagé).
+    permission_classes = [IsAuthenticated, HasFarmPermission]
+    permission_map = {
+        "POST": ("farm.settings",),
+    }
     serializer_class = BuildingSerializer
     queryset = Building.objects.select_related("zone")
     filterset_fields = ("zone", "building_type", "is_active")
@@ -31,6 +49,12 @@ class BuildingListCreateView(FarmQuerysetMixin, generics.ListCreateAPIView):
 
 
 class BuildingDetailView(FarmQuerysetMixin, generics.RetrieveUpdateAPIView):
+    # Lecture : tout membre de la ferme (référentiel partagé).
+    permission_classes = [IsAuthenticated, HasFarmPermission]
+    permission_map = {
+        "PUT": ("farm.settings",),
+        "PATCH": ("farm.settings",),
+    }
     serializer_class = BuildingSerializer
     queryset = Building.objects.select_related("zone")
     lookup_field = "id"
@@ -42,6 +66,11 @@ class BuildingDetailView(FarmQuerysetMixin, generics.RetrieveUpdateAPIView):
 
 
 class EnclosureListCreateView(FarmQuerysetMixin, generics.ListCreateAPIView):
+    # Lecture : tout membre de la ferme (référentiel partagé).
+    permission_classes = [IsAuthenticated, HasFarmPermission]
+    permission_map = {
+        "POST": ("farm.settings",),
+    }
     serializer_class = EnclosureSerializer
     queryset = Enclosure.objects.select_related("building").prefetch_related(
         "allowed_species"
@@ -56,6 +85,12 @@ class EnclosureListCreateView(FarmQuerysetMixin, generics.ListCreateAPIView):
 
 
 class EnclosureDetailView(FarmQuerysetMixin, generics.RetrieveUpdateAPIView):
+    # Lecture : tout membre de la ferme (référentiel partagé).
+    permission_classes = [IsAuthenticated, HasFarmPermission]
+    permission_map = {
+        "PUT": ("farm.settings",),
+        "PATCH": ("farm.settings",),
+    }
     serializer_class = EnclosureSerializer
     queryset = Enclosure.objects.select_related("building").prefetch_related(
         "allowed_species"

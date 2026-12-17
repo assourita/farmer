@@ -45,14 +45,14 @@ def test_purchase_approval_only_manager_and_not_self(commercial_ctx):
     emp = commercial_ctx["employee_client"]
     mgr = commercial_ctx["manager_client"]
 
-    supplier = emp.post(
+    supplier = mgr.post(
         "/api/partners/",
         {"name": "Fournisseur Maïs", "partner_type": "SUPPLIER"},
         format="json",
     )
     assert supplier.status_code == status.HTTP_201_CREATED
 
-    product = emp.post(
+    product = mgr.post(
         "/api/catalog/products/",
         {
             "code": "ALIM-MAIS",
@@ -129,7 +129,7 @@ def test_purchase_approval_only_manager_and_not_self(commercial_ctx):
 def test_reject_blocks_order_creation(commercial_ctx):
     emp = commercial_ctx["employee_client"]
     mgr = commercial_ctx["manager_client"]
-    supplier = emp.post(
+    supplier = mgr.post(
         "/api/partners/",
         {"name": "Fournisseur X", "partner_type": "SUPPLIER"},
         format="json",
@@ -151,7 +151,9 @@ def test_reject_blocks_order_creation(commercial_ctx):
     )
     assert rejected.status_code == status.HTTP_200_OK
     assert rejected.data["status"] == "REJECTED"
-    order = emp.post(f"/api/purchasing/requests/{pr['id']}/create-order/")
+    denied = emp.post(f"/api/purchasing/requests/{pr['id']}/create-order/")
+    assert denied.status_code == status.HTTP_403_FORBIDDEN
+    order = mgr.post(f"/api/purchasing/requests/{pr['id']}/create-order/")
     assert order.status_code == status.HTTP_400_BAD_REQUEST
 
 
@@ -433,7 +435,7 @@ def test_purchase_l2_receive_and_supplier_invoice(commercial_ctx):
     emp = commercial_ctx["employee_client"]
     mgr = commercial_ctx["manager_client"]
 
-    supplier = emp.post(
+    supplier = mgr.post(
         "/api/partners/",
         {"name": "Fournisseur L2", "partner_type": "SUPPLIER"},
         format="json",
@@ -465,18 +467,18 @@ def test_purchase_l2_receive_and_supplier_invoice(commercial_ctx):
     order_id = order.data["id"]
     assert order.data["items"][0]["quantity_received"] == "0.000"
 
-    filtered = emp.get(
+    filtered = mgr.get(
         "/api/purchasing/orders/",
         {"purchase_request": pr.data["id"]},
     )
     assert filtered.status_code == status.HTTP_200_OK
     assert filtered.data["count"] == 1
 
-    receipt = emp.post(f"/api/purchasing/orders/{order_id}/receive/", {}, format="json")
+    receipt = mgr.post(f"/api/purchasing/orders/{order_id}/receive/", {}, format="json")
     assert receipt.status_code == status.HTTP_201_CREATED
     assert receipt.data["status"] == "VALIDATED"
 
-    refreshed = emp.get(f"/api/purchasing/orders/{order_id}/")
+    refreshed = mgr.get(f"/api/purchasing/orders/{order_id}/")
     assert refreshed.data["status"] == "RECEIVED"
     assert refreshed.data["items"][0]["quantity_received"] == "50.000"
 
@@ -504,7 +506,7 @@ def test_supplier_invoice_payment_manager_only(commercial_ctx):
     emp = commercial_ctx["employee_client"]
     mgr = commercial_ctx["manager_client"]
 
-    supplier = emp.post(
+    supplier = mgr.post(
         "/api/partners/",
         {"name": "Fournisseur Pay", "partner_type": "SUPPLIER"},
         format="json",

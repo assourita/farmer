@@ -20,7 +20,7 @@ Décisions retenues (cahier des charges + permissions Django).
 |-----------|-----|
 | Autoriser un engagement / facture fournisseur | **Gérant** |
 | Enregistrer un paiement sur facture déjà autorisée (ou achat approuvé) | **Comptable** (`payments.record`) |
-| Avance / remboursement / décaissement hors facture | **Gérant** |
+| Avance / remboursement / décaissement hors facture (y compris sortie manuelle de trésorerie) | **Gérant** |
 | Encaissement client | Comptable / commercial selon permissions |
 
 API : `POST /api/payments/invoices/:id/authorize/` puis `…/pay/`.

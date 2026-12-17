@@ -1,5 +1,8 @@
 # Comptes de démo par rôle
 
+> **Développement local uniquement.** Ce mot de passe est public. En ligne, l'API
+> désactive au démarrage tout compte démo qui l'utilise encore.
+
 Ferme : **Ferme Familiale Assourita**  
 Mot de passe commun : **`Ferme2026!`**
 

@@ -1,3 +1,5 @@
+import logging
+
 from django.contrib import admin
 from django.http import JsonResponse
 from django.urls import include, path
@@ -20,33 +22,19 @@ def healthz(_request):
 def readyz(_request):
     import os
 
-    from django.conf import settings
     from django.db import connection
 
-    host = settings.DATABASES.get("default", {}).get("HOST", "")
     commit = (os.getenv("RENDER_GIT_COMMIT") or "")[:7]
     try:
         connection.ensure_connection()
         with connection.cursor() as cursor:
             cursor.execute("SELECT 1")
-        from django.contrib.auth import get_user_model
-
-        users = get_user_model().objects.count()
-        demo = get_user_model().objects.filter(username="prop.ferme").exists()
+        return JsonResponse({"ok": True, "db": "ok", "commit": commit})
+    except Exception:  # noqa: BLE001
+        # Le détail va dans les journaux : cette page est publique.
+        logging.getLogger("django.request").exception("Base de données injoignable")
         return JsonResponse(
-            {
-                "ok": True,
-                "db": "ok",
-                "host": host,
-                "commit": commit,
-                "users": users,
-                "demo": demo,
-            }
-        )
-    except Exception as exc:  # noqa: BLE001
-        return JsonResponse(
-            {"ok": False, "db": str(exc)[:240], "host": host, "commit": commit},
-            status=503,
+            {"ok": False, "db": "unavailable", "commit": commit}, status=503
         )
 
 

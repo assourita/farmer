@@ -1,4 +1,5 @@
 from rest_framework import generics, status
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -13,7 +14,9 @@ from .serializers import (
     TaskStatusHistorySerializer,
     TaskStatusUpdateSerializer,
 )
-from .services import change_task_status, mark_overdue_tasks
+from .services import can_update_task, change_task_status, mark_overdue_tasks
+
+TASK_FORBIDDEN = "Cette tâche ne vous est pas assignée."
 
 
 class TaskListCreateView(FarmQuerysetMixin, generics.ListCreateAPIView):
@@ -62,6 +65,12 @@ class TaskListCreateView(FarmQuerysetMixin, generics.ListCreateAPIView):
 
 
 class TaskDetailView(FarmQuerysetMixin, generics.RetrieveUpdateAPIView):
+    permission_classes = [IsAuthenticated, HasFarmPermission]
+    permission_map = {
+        "GET": ("tasks.view", "tasks.manage", "tasks.self", "team.manage"),
+        "PUT": ("tasks.manage", "team.manage"),
+        "PATCH": ("tasks.manage", "team.manage"),
+    }
     serializer_class = TaskSerializer
     queryset = Task.objects.select_related(
         "assigned_employee", "animal", "batch", "enclosure", "building"
@@ -73,14 +82,26 @@ class TaskDetailView(FarmQuerysetMixin, generics.RetrieveUpdateAPIView):
         ctx["farm"] = self.get_farm()
         return ctx
 
+    def perform_update(self, serializer):
+        if not can_update_task(
+            user=self.request.user, farm=self.get_farm(), task=serializer.instance
+        ):
+            raise PermissionDenied(TASK_FORBIDDEN)
+        serializer.save()
+
 
 class TaskStatusUpdateView(APIView):
+    permission_classes = [IsAuthenticated, HasFarmPermission]
+    required_any_permissions = ("tasks.manage", "team.manage", "tasks.self")
+
     def post(self, request, id):
         farm = get_request_farm(request)
         try:
             task = Task.objects.get(id=id, farm=farm)
         except Task.DoesNotExist:
             return Response(status=status.HTTP_404_NOT_FOUND)
+        if not can_update_task(user=request.user, farm=farm, task=task):
+            raise PermissionDenied(TASK_FORBIDDEN)
         serializer = TaskStatusUpdateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         task = change_task_status(
@@ -101,6 +122,8 @@ class TaskStatusUpdateView(APIView):
 
 
 class TaskHistoryListView(FarmQuerysetMixin, generics.ListAPIView):
+    permission_classes = [IsAuthenticated, HasFarmPermission]
+    required_any_permissions = ("tasks.view", "tasks.manage", "tasks.self", "team.manage")
     serializer_class = TaskStatusHistorySerializer
     queryset = TaskStatusHistory.objects.select_related("task", "changed_by")
     filterset_fields = ("task",)
