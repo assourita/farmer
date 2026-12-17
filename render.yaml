@@ -2,6 +2,9 @@
 # Déployer via : https://dashboard.render.com/blueprint/new
 # Repo : https://github.com/assourita/farmer
 
+# Offre gratuite : essais seulement. La base expire 30 jours après sa création et
+# l'API s'endort après 15 minutes. Voir docs/deploy-render.md avant la production.
+
 databases:
   - name: farmer-db
     plan: free
@@ -41,8 +44,30 @@ services:
         value: "https://farmer-web.onrender.com"
       - key: DJANGO_CSRF_TRUSTED_ORIGINS
         value: "https://farmer-web.onrender.com"
+      - key: FRONTEND_URL
+        value: "https://farmer-web.onrender.com"
+      # "1" recharge la ferme démo à chaque démarrage : jamais en production.
       - key: SEED_DEMO
-        value: "1"
+        value: "0"
+      # À saisir dans le tableau de bord Render, jamais ici.
+      - key: PLATFORM_ADMIN_USERNAME
+        sync: false
+      - key: PLATFORM_ADMIN_EMAIL
+        sync: false
+      - key: PLATFORM_ADMIN_PASSWORD
+        sync: false
+      - key: EMAIL_HOST
+        sync: false
+      - key: EMAIL_PORT
+        sync: false
+      - key: EMAIL_HOST_USER
+        sync: false
+      - key: EMAIL_HOST_PASSWORD
+        sync: false
+      - key: DEFAULT_FROM_EMAIL
+        sync: false
+      - key: SENTRY_DSN
+        sync: false
 
   - type: web
     name: farmer-web
@@ -54,6 +79,16 @@ services:
       - type: rewrite
         source: /*
         destination: /index.html
+    headers:
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
     envVars:
       - key: NODE_VERSION
         value: "20.18.0"
