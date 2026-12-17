@@ -31,6 +31,7 @@ import {
   PageHeaderComponent,
   StatCardComponent,
 } from '../../../shared';
+import { LabelPipe } from '../../../shared/label.pipe';
 
 Chart.register(ArcElement, Tooltip, Legend, DoughnutController);
 
@@ -68,6 +69,7 @@ type ReportBundle = {
   selector: 'app-manager-space',
   standalone: true,
   imports: [
+    LabelPipe,
     NgIf,
     NgFor,
     RouterLink,

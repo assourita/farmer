@@ -1,19 +1,63 @@
-import { HttpInterceptorFn } from '@angular/common/http';
+import { HttpInterceptorFn, HttpRequest } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { AuthService } from './auth.service';
+import { throwError } from 'rxjs';
+import { catchError, switchMap } from 'rxjs/operators';
+import { AuthService, isServerUnavailable } from './auth.service';
+
+/** Points d'entrée publics : un ancien jeton les ferait refuser. */
+const PUBLIC_PATHS = [
+  '/auth/login/',
+  '/auth/refresh/',
+  '/auth/register/',
+  '/auth/password/forgot/',
+  '/auth/password/reset/',
+  '/farms/onboard/',
+];
 
 export const apiInterceptor: HttpInterceptorFn = (req, next) => {
+  if (PUBLIC_PATHS.some((path) => req.url.endsWith(path))) {
+    return next(req);
+  }
   const auth = inject(AuthService);
-  const token = auth.getAccessToken();
   const farmId = auth.activeFarmId();
-  const headers: Record<string, string> = {};
 
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
-  }
-  if (farmId && !req.url.includes('/auth/') && !req.url.includes('/farms/mine')) {
-    headers['X-Farm-Id'] = farmId;
-  }
+  const authorized = (token: string | null): HttpRequest<unknown> => {
+    const headers: Record<string, string> = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    if (
+      farmId &&
+      !req.url.includes('/auth/') &&
+      !req.url.includes('/farms/mine')
+    ) {
+      headers['X-Farm-Id'] = farmId;
+    }
+    return req.clone({ setHeaders: headers });
+  };
 
-  return next(req.clone({ setHeaders: headers }));
+  const expire = (err: unknown) => {
+    auth.expireSession();
+    return throwError(() => err);
+  };
+
+  return next(authorized(auth.getAccessToken())).pipe(
+    catchError((err) => {
+      if (err?.status !== 401) return throwError(() => err);
+      return auth.refreshAccess().pipe(
+        catchError((refreshErr) =>
+          isServerUnavailable(refreshErr)
+            ? throwError(() => refreshErr)
+            : expire(refreshErr)
+        ),
+        switchMap((token) =>
+          next(authorized(token)).pipe(
+            catchError((retryErr) =>
+              retryErr?.status === 401
+                ? expire(retryErr)
+                : throwError(() => retryErr)
+            )
+          )
+        )
+      );
+    })
+  );
 };

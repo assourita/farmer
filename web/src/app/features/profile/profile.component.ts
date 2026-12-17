@@ -2,6 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { NgIf } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { apiErrorMessage } from '../../core/api-errors';
 import { AuthService } from '../../core/auth.service';
 
 @Component({
@@ -26,6 +27,40 @@ export class ProfileComponent implements OnInit {
     last_name: [''],
     phone: [''],
   });
+
+  readonly passwordForm = this.fb.nonNullable.group({
+    current: ['', Validators.required],
+    password: ['', [Validators.required, Validators.minLength(8)]],
+    confirm: ['', Validators.required],
+  });
+  readonly passwordError = signal('');
+  readonly passwordMessage = signal('');
+  readonly passwordLoading = signal(false);
+
+  changePassword(): void {
+    if (this.passwordForm.invalid || this.passwordLoading()) return;
+    const { current, password, confirm } = this.passwordForm.getRawValue();
+    this.passwordMessage.set('');
+    if (password !== confirm) {
+      this.passwordError.set('Les deux mots de passe sont différents.');
+      return;
+    }
+    this.passwordLoading.set(true);
+    this.passwordError.set('');
+    this.auth.changePassword(current, password).subscribe({
+      next: () => {
+        this.passwordLoading.set(false);
+        this.passwordForm.reset();
+        this.passwordMessage.set(
+          'Mot de passe modifié. Les autres appareils sont déconnectés.'
+        );
+      },
+      error: (err) => {
+        this.passwordLoading.set(false);
+        this.passwordError.set(apiErrorMessage(err, 'Modification impossible.'));
+      },
+    });
+  }
 
   ngOnInit(): void {
     const fill = () => {

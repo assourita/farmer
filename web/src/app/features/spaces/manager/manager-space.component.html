@@ -160,7 +160,7 @@
             <strong>{{ req.number }}</strong>
             <small>
               {{ req.total_estimated_xof | number: '1.0-0' }} FCFA
-              <span *ngIf="req.category"> · {{ req.category }}</span>
+              <span *ngIf="req.category"> · {{ req.category | label }}</span>
             </small>
           </div>
           <div class="approve-actions">
@@ -352,7 +352,7 @@
           <li *ngFor="let o of pendingReceipts()">
             <div>
               <strong>{{ o.number }}</strong>
-              <small>{{ o.status }}</small>
+              <small>{{ o.status | label: 'f' }}</small>
             </div>
             <span>{{ o.total_xof | number: '1.0-0' }} FCFA</span>
           </li>

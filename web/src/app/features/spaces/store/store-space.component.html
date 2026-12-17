@@ -77,7 +77,7 @@
           <li *ngFor="let o of orders()">
             <div>
               <strong>{{ o.number }}</strong>
-              <small>{{ o.status }}</small>
+              <small>{{ o.status | label: 'f' }}</small>
             </div>
             <button type="button" [disabled]="busy() === o.id" (click)="receive(o)">
               Réceptionner
@@ -95,7 +95,7 @@
           <li *ngFor="let t of tasks()">
             <div>
               <strong>{{ t.title }}</strong>
-              <small>{{ t.priority }}</small>
+              <small>{{ t.priority | label }}</small>
             </div>
             <button
               type="button"
@@ -139,7 +139,7 @@
         <ul class="item-list" *ngIf="movements().length; else emptyM">
           <li *ngFor="let m of movements()">
             <div>
-              <strong>{{ m.item_code }} · {{ m.movement_type }}</strong>
+              <strong>{{ m.item_code }} · {{ m.movement_type | label }}</strong>
               <small>{{ m.quantity }} · {{ m.reason || m.reference || '—' }}</small>
             </div>
             <span>{{ m.quantity_after }}</span>

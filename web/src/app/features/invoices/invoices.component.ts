@@ -4,11 +4,12 @@ import { DecimalPipe, NgFor, NgIf } from '@angular/common';
 import { AuthService } from '../../core/auth.service';
 import { FarmApiService } from '../../core/farm-api.service';
 import { CashAccount, Invoice } from '../../core/models';
+import { LabelPipe, TonePipe } from '../../shared/label.pipe';
 
 @Component({
   selector: 'app-invoices',
   standalone: true,
-  imports: [NgFor, NgIf, DecimalPipe, ReactiveFormsModule],
+  imports: [LabelPipe, TonePipe, NgFor, NgIf, DecimalPipe, ReactiveFormsModule],
   templateUrl: './invoices.component.html',
   styleUrl: './invoices.component.scss',
 })

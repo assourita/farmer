@@ -69,7 +69,7 @@
           <p class="muted">
             {{ t.created_at | date: 'dd/MM/yyyy HH:mm' }}
             · {{ t.created_by_label || '—' }}
-            · {{ t.category }}
+            · {{ t.category | label }}
           </p>
           <p>{{ t.body }}</p>
           <p *ngIf="t.reply" class="reply">

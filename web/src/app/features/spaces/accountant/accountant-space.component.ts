@@ -20,11 +20,13 @@ import {
   PageHeaderComponent,
   StatCardComponent,
 } from '../../../shared';
+import { LabelPipe } from '../../../shared/label.pipe';
 
 @Component({
   selector: 'app-accountant-space',
   standalone: true,
   imports: [
+    LabelPipe,
     NgIf,
     NgFor,
     DecimalPipe,

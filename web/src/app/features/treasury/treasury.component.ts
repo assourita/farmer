@@ -4,11 +4,12 @@ import { DecimalPipe, NgFor, NgIf, SlicePipe } from '@angular/common';
 import { AuthService } from '../../core/auth.service';
 import { FarmApiService } from '../../core/farm-api.service';
 import { CashAccount, TreasuryTransaction } from '../../core/models';
+import { LabelPipe, TonePipe } from '../../shared/label.pipe';
 
 @Component({
   selector: 'app-treasury',
   standalone: true,
-  imports: [NgFor, NgIf, ReactiveFormsModule, DecimalPipe, SlicePipe],
+  imports: [LabelPipe, TonePipe, NgFor, NgIf, ReactiveFormsModule, DecimalPipe, SlicePipe],
   templateUrl: './treasury.component.html',
   styleUrl: './treasury.component.scss',
 })
@@ -20,6 +21,8 @@ export class TreasuryComponent implements OnInit {
   readonly canManage = computed(() =>
     this.auth.hasPermission('treasury.manage')
   );
+  /** Sortie hors facture : gérant uniquement. */
+  readonly canPayOut = computed(() => this.auth.canApproveFinancial());
 
   readonly accounts = signal<CashAccount[]>([]);
   readonly transactions = signal<TreasuryTransaction[]>([]);

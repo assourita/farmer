@@ -21,6 +21,7 @@ import {
   roleCodesFromMembership,
 } from '../core/role-space';
 import { IconComponent, SearchInputComponent } from '../shared';
+import { LabelPipe } from '../shared/label.pipe';
 
 type SearchHit = {
   kind: 'animal' | 'partner' | 'stock';
@@ -34,6 +35,7 @@ type SearchHit = {
   selector: 'app-shell',
   standalone: true,
   imports: [
+    LabelPipe,
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
@@ -119,16 +121,8 @@ export class ShellComponent implements OnInit {
   );
 
   ngOnInit(): void {
-    if (!this.auth.isAuthenticated()) {
-      return;
-    }
-    this.auth
-      .loadSession()
-      .pipe(switchMap(() => this.auth.loadFarms()))
-      .subscribe({
-        next: () => this.refreshChrome(),
-        error: () => this.auth.logout(),
-      });
+    // Session et droits déjà chargés par authGuard.
+    this.refreshChrome();
   }
 
   refreshChrome(): void {

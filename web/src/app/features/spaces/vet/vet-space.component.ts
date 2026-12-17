@@ -18,11 +18,13 @@ import {
   PageHeaderComponent,
   StatCardComponent,
 } from '../../../shared';
+import { LabelPipe } from '../../../shared/label.pipe';
 
 @Component({
   selector: 'app-vet-space',
   standalone: true,
   imports: [
+    LabelPipe,
     NgIf,
     NgFor,
     DatePipe,

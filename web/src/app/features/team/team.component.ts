@@ -4,6 +4,7 @@ import { NgFor, NgIf } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
+import { apiErrorMessage } from '../../core/api-errors';
 import { AuthService } from '../../core/auth.service';
 import { FarmApiService } from '../../core/farm-api.service';
 import { Employee, FarmMembership, FarmRole } from '../../core/models';
@@ -160,13 +161,48 @@ export class TeamComponent implements OnInit {
     });
   }
 
+  /** Mot de passe provisoire, affiché une seule fois. */
+  readonly temporaryPassword = signal('');
+  readonly resetAsked = signal(false);
+
+  canResetPassword(m: FarmMembership): boolean {
+    if (m.user_id === this.auth.user()?.id) return false;
+    const codes = m.role_codes || [m.role_code];
+    return this.isOwner() || !codes.some((c) => OWNER_GATED_ROLES.has(c));
+  }
+
+  resetPassword(m: FarmMembership): void {
+    if (this.saving()) return;
+    this.saving.set(true);
+    this.error.set('');
+    this.api.resetMemberPassword(m.id).subscribe({
+      next: (res) => {
+        this.saving.set(false);
+        this.resetAsked.set(false);
+        this.temporaryPassword.set(res.temporary_password);
+      },
+      error: (err) => {
+        this.saving.set(false);
+        this.resetAsked.set(false);
+        this.error.set(apiErrorMessage(err, 'Réinitialisation impossible.'));
+      },
+    });
+  }
+
+  private clearReset(): void {
+    this.temporaryPassword.set('');
+    this.resetAsked.set(false);
+  }
+
   openMember(m: FarmMembership): void {
+    this.clearReset();
     this.selectedId.set(m.id);
     this.draftRoles.set([...(m.role_codes || [m.role_code])]);
     this.draftActive.set(m.is_active);
   }
 
   closeDetail(): void {
+    this.clearReset();
     this.selectedId.set(null);
     this.draftRoles.set([]);
     this.draftActive.set(true);
@@ -204,7 +240,7 @@ export class TeamComponent implements OnInit {
 
   roleNames(member: FarmMembership): string[] {
     const codes = member.role_codes || [member.role_code];
-    const byCode = new Map(this.roles().map((r) => [r.code, r.name]));
+    const byCode = new Map(this.allRoles().map((r) => [r.code, r.name]));
     return codes.map((c) => byCode.get(c) || c);
   }
 

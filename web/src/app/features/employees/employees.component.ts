@@ -22,6 +22,7 @@ import {
   PageHeaderComponent,
   StatCardComponent,
 } from '../../shared';
+import { LabelPipe } from '../../shared/label.pipe';
 
 type TabId = 'fiches' | 'presences' | 'paie';
 
@@ -29,6 +30,7 @@ type TabId = 'fiches' | 'presences' | 'paie';
   selector: 'app-employees',
   standalone: true,
   imports: [
+    LabelPipe,
     NgFor,
     NgIf,
     DatePipe,

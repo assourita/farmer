@@ -11,11 +11,12 @@ import {
   HealthRecord,
   WeightRecord,
 } from '../../core/models';
+import { LabelPipe, TonePipe } from '../../shared/label.pipe';
 
 @Component({
   selector: 'app-animal-detail',
   standalone: true,
-  imports: [NgIf, NgFor, RouterLink, ReactiveFormsModule, SlicePipe],
+  imports: [LabelPipe, TonePipe, NgIf, NgFor, RouterLink, ReactiveFormsModule, SlicePipe],
   templateUrl: './animal-detail.component.html',
   styleUrl: './animal-detail.component.scss',
 })

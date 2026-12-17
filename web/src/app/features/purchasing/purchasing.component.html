@@ -75,7 +75,7 @@
             <td>{{ r.number }}</td>
             <td><span class="pill">{{ statusLabel(r.status) }}</span></td>
             <td *ngIf="!needOnly()">{{ supplierName(r.supplier) }}</td>
-            <td>{{ r.category }}</td>
+            <td>{{ r.category | label }}</td>
             <td *ngIf="!needOnly()">
               {{ r.total_estimated_xof | number: '1.0-0' }} FCFA
             </td>
@@ -143,7 +143,7 @@
           <ng-container *ngFor="let o of orders()">
             <tr>
               <td>{{ o.number }}</td>
-              <td><span class="pill">{{ o.status }}</span></td>
+              <td><span class="pill" [class]="o.status | tone">{{ o.status | label: 'f' }}</span></td>
               <td>{{ supplierName(o.supplier) }}</td>
               <td>{{ o.total_xof | number: '1.0-0' }} FCFA</td>
               <td>

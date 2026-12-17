@@ -5,11 +5,12 @@ import { AuthService } from '../../core/auth.service';
 import { FarmApiService } from '../../core/farm-api.service';
 import { AnimalBatch, BatchEvent } from '../../core/models';
 import { speciesOptionLabel } from '../../core/species-glossary';
+import { LabelPipe, TonePipe } from '../../shared/label.pipe';
 
 @Component({
   selector: 'app-batches',
   standalone: true,
-  imports: [NgFor, NgIf, ReactiveFormsModule],
+  imports: [LabelPipe, TonePipe, NgFor, NgIf, ReactiveFormsModule],
   templateUrl: './batches.component.html',
   styleUrl: './batches.component.scss',
 })

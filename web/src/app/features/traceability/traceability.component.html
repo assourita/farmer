@@ -30,7 +30,7 @@
           <li *ngFor="let a of L.animals">
             <button type="button" class="hit" (click)="openAnimal(a.id)">
               <strong>{{ a.label }}</strong>
-              <small>{{ a.species }} · {{ a.origin || 'origine —' }} · {{ a.status }}</small>
+              <small>{{ a.species }} · {{ a.origin || 'origine —' }} · {{ a.status | label }}</small>
             </button>
           </li>
         </ul>
@@ -44,7 +44,7 @@
           <li *ngFor="let b of L.batches">
             <button type="button" class="hit" (click)="openBatch(b.id)">
               <strong>{{ b.label }}</strong>
-              <small>{{ b.species }} · {{ b.origin || 'origine —' }} · {{ b.status }}</small>
+              <small>{{ b.species }} · {{ b.origin || 'origine —' }} · {{ b.status | label }}</small>
             </button>
           </li>
         </ul>

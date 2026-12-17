@@ -40,7 +40,14 @@
         />
       </label>
 
-      <p class="error" *ngIf="error()">{{ error() }}</p>
+      <p class="forgot">
+        <a routerLink="/forgot-password" class="link">Mot de passe oublié ?</a>
+      </p>
+
+      <p class="error" role="alert" *ngIf="error()">{{ error() }}</p>
+      <p class="hint" *ngIf="slow()">
+        Le serveur se réveille, cela peut prendre une à deux minutes.
+      </p>
 
       <button type="submit" [disabled]="loading() || form.invalid">
         {{ loading() ? 'Connexion…' : 'Se connecter' }}
@@ -51,7 +58,7 @@
         <a routerLink="/register" class="link">Créer une ferme</a>
       </p>
 
-      <details class="demo-accounts">
+      <details class="demo-accounts" *ngIf="showDemo">
         <summary>Comptes démo par rôle</summary>
         <p>Mot de passe : <code>Ferme2026!</code></p>
         <ul>

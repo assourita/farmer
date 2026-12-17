@@ -6,11 +6,12 @@ import { AuthService } from '../../core/auth.service';
 import { FarmApiService } from '../../core/farm-api.service';
 import { Animal } from '../../core/models';
 import { speciesOptionLabel } from '../../core/species-glossary';
+import { LabelPipe, TonePipe } from '../../shared/label.pipe';
 
 @Component({
   selector: 'app-animals',
   standalone: true,
-  imports: [NgFor, NgIf, ReactiveFormsModule, RouterLink],
+  imports: [LabelPipe, TonePipe, NgFor, NgIf, ReactiveFormsModule, RouterLink],
   templateUrl: './animals.component.html',
   styleUrl: './animals.component.scss',
 })

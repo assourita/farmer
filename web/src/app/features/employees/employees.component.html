@@ -268,7 +268,7 @@
             <ul class="task-list" *ngIf="detailTasks().length; else noTasks">
               <li *ngFor="let t of detailTasks()">
                 <strong>{{ t.title }}</strong>
-                <small>{{ t.status }} · {{ t.priority || '—' }}</small>
+                <small>{{ t.status | label: 'f' }} · {{ t.priority | label }}</small>
               </li>
             </ul>
             <ng-template #noTasks>

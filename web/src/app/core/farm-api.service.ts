@@ -610,6 +610,13 @@ export class FarmApiService {
     );
   }
 
+  resetMemberPassword(id: string) {
+    return this.http.post<{ username: string; temporary_password: string }>(
+      `${this.api}/farms/members/${id}/reset-password/`,
+      {}
+    );
+  }
+
   listHealthReminders() {
     return this.http.get<Paginated<HealthReminder>>(
       `${this.api}/health/reminders/`

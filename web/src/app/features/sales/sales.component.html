@@ -87,7 +87,7 @@
           <tr *ngFor="let q of quotes()">
             <td>{{ q.number }}</td>
             <td>{{ customerName(q.customer) }}</td>
-            <td><span class="pill">{{ q.status }}</span></td>
+            <td><span class="pill" [class]="q.status | tone">{{ q.status | label }}</span></td>
             <td>{{ q.total_xof | number: '1.0-0' }} FCFA</td>
             <td>
               <button type="button" *ngIf="canConvert(q)" (click)="convert(q)">
@@ -125,7 +125,7 @@
                   · créance {{ receivableOf(o.customer) }}
                 </small>
               </td>
-              <td><span class="pill">{{ o.status }}</span></td>
+              <td><span class="pill" [class]="o.status | tone">{{ o.status | label: 'f' }}</span></td>
               <td>{{ o.total_xof | number: '1.0-0' }} FCFA</td>
               <td>
                 <span *ngFor="let i of o.items; let last = last">
@@ -164,7 +164,7 @@
           <tr *ngFor="let d of deliveries()">
             <td>{{ d.number }}</td>
             <td>{{ orderNumber(d.sales_order) }}</td>
-            <td><span class="pill">{{ d.status }}</span></td>
+            <td><span class="pill" [class]="d.status | tone">{{ d.status | label }}</span></td>
             <td>{{ d.delivered_at }}</td>
           </tr>
         </tbody>

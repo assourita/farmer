@@ -62,8 +62,8 @@
           <td>{{ a.tag_number || '—' }}</td>
           <td>{{ a.name || '—' }}</td>
           <td>{{ a.species_name }}</td>
-          <td>{{ a.sex }}</td>
-          <td><span class="pill">{{ a.status }}</span></td>
+          <td>{{ a.sex | label }}</td>
+          <td><span class="pill" [class]="a.status | tone">{{ a.status | label }}</span></td>
           <td>
             <a class="link" [routerLink]="['/app/animals', a.id]">Fiche</a>
           </td>

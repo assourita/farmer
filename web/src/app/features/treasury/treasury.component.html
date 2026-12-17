@@ -43,7 +43,7 @@
         Type
         <select formControlName="tx_type">
           <option value="IN">Entrée</option>
-          <option value="OUT">Sortie</option>
+          <option value="OUT" *ngIf="canPayOut()">Sortie</option>
         </select>
       </label>
       <label>Montant (FCFA) <input formControlName="amount_xof" /></label>
@@ -100,7 +100,7 @@
           <tr *ngFor="let a of accounts()">
             <td>{{ a.code }}</td>
             <td>{{ a.name }}</td>
-            <td>{{ a.account_type }}</td>
+            <td>{{ a.account_type | label }}</td>
             <td>{{ a.balance_xof | number: '1.0-0' }}</td>
             <td>
               <button type="button" class="ghost" (click)="filterAccount(a.id)">
@@ -136,7 +136,7 @@
           <tr *ngFor="let t of transactions()">
             <td>{{ t.occurred_at | slice: 0:16 }}</td>
             <td>{{ accountLabel(t.account) }}</td>
-            <td><span class="pill">{{ t.tx_type }}</span></td>
+            <td><span class="pill" [class]="t.tx_type | tone">{{ t.tx_type | label }}</span></td>
             <td>{{ t.amount_xof | number: '1.0-0' }}</td>
             <td>{{ t.balance_after_xof | number: '1.0-0' }}</td>
             <td>{{ t.category || '—' }}</td>

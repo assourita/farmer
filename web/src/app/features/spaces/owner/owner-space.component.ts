@@ -23,6 +23,7 @@ import {
   PageHeaderComponent,
   StatCardComponent,
 } from '../../../shared';
+import { LabelPipe } from '../../../shared/label.pipe';
 
 Chart.register(ArcElement, Tooltip, Legend, DoughnutController);
 
@@ -68,6 +69,7 @@ type PeriodPreset = '7d' | 'month' | 'prev_month';
   selector: 'app-owner-space',
   standalone: true,
   imports: [
+    LabelPipe,
     NgIf,
     NgFor,
     RouterLink,

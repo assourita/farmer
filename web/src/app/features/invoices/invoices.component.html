@@ -28,7 +28,7 @@
           <tr>
             <td>{{ i.number }}</td>
             <td>{{ typeLabel(i.invoice_type) }}</td>
-            <td><span class="pill">{{ i.status }}</span></td>
+            <td><span class="pill" [class]="i.status | tone">{{ i.status | label: 'f' }}</span></td>
             <td>{{ i.total_xof | number: '1.0-0' }}</td>
             <td>{{ i.amount_paid_xof | number: '1.0-0' }}</td>
             <td>{{ i.balance_due_xof | number: '1.0-0' }}</td>

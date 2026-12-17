@@ -73,9 +73,9 @@
         <tbody>
           <tr *ngFor="let l of licenses()">
             <td>{{ l.farm?.name || '—' }}</td>
-            <td>{{ l.license_type }}</td>
+            <td>{{ l.license_type | label }}</td>
             <td>
-              <span class="plat-status" [class]="l.status">{{ l.status }}</span>
+              <span class="plat-status" [class]="l.status">{{ l.status | label: 'f' }}</span>
             </td>
             <td>{{ l.starts_at || '—' }}</td>
             <td>{{ l.ends_at || '—' }}</td>
@@ -103,7 +103,7 @@
             <td>{{ s.farm_name }}</td>
             <td>{{ s.plan?.name || '—' }}</td>
             <td>
-              <span class="plat-status" [class]="s.status">{{ s.status }}</span>
+              <span class="plat-status" [class]="s.status">{{ s.status | label }}</span>
             </td>
             <td>{{ s.ends_at || '—' }}</td>
           </tr>

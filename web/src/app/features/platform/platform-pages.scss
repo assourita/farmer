@@ -7,6 +7,7 @@
 
 .plat-head {
   h1 {
+    color: #f1f5f9;
     margin: 0 0 0.25rem;
     font-size: 1.55rem;
     font-weight: 750;
@@ -50,7 +51,12 @@
   background: color-mix(in srgb, #1e293b 92%, transparent);
   border: 1px solid color-mix(in srgb, white 8%, transparent);
 
+  a {
+    color: #7dd3fc;
+  }
+
   h2 {
+    color: #f1f5f9;
     margin: 0 0 0.85rem;
     font-size: 1.05rem;
   }

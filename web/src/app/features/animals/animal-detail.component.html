@@ -4,8 +4,8 @@
       <p class="back"><a routerLink="/app/animals">← Animaux</a></p>
       <h1 *ngIf="animal() as a">{{ a.internal_id }} — {{ a.name || a.species_name }}</h1>
       <p *ngIf="animal() as a">
-        {{ a.species_name }} · {{ a.sex }} ·
-        <span class="pill">{{ a.status }}</span>
+        {{ a.species_name }} · {{ a.sex | label }} ·
+        <span class="pill" [class]="a.status | tone">{{ a.status | label }}</span>
         <span *ngIf="a.is_archived"> · archivé</span>
       </p>
     </div>
@@ -62,7 +62,7 @@
         <h2>Identité</h2>
         <p class="meta">
           {{ a.name || '—' }} · {{ a.tag_number || 'sans boucle' }} ·
-          {{ a.status }} · {{ a.enclosure_label || '—' }}
+          {{ a.status | label }} · {{ a.enclosure_label || '—' }}
         </p>
       </section>
     </ng-template>
@@ -113,7 +113,7 @@
         </form>
         <ul>
           <li *ngFor="let h of health()">
-            {{ h.recorded_at | slice: 0:10 }} · {{ h.record_type }}
+            {{ h.recorded_at | slice: 0:10 }} · {{ h.record_type | label }}
             — {{ h.diagnosis || h.medication || h.observations || '—' }}
           </li>
         </ul>
@@ -147,7 +147,7 @@
       </form>
       <ul>
         <li *ngFor="let m of movements()">
-          {{ m.moved_at | slice: 0:10 }} · {{ m.movement_type }}
+          {{ m.moved_at | slice: 0:10 }} · {{ m.movement_type | label }}
           — {{ m.destination || m.origin || m.reason || '—' }}
         </li>
       </ul>

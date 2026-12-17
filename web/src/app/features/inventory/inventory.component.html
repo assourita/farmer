@@ -179,7 +179,7 @@
           <tr *ngFor="let i of items()" [class.warn]="i.is_low_stock">
             <td>{{ i.code }}</td>
             <td>{{ i.name }}</td>
-            <td>{{ i.category }}</td>
+            <td>{{ i.category | label }}</td>
             <td>{{ i.quantity_on_hand }} {{ i.unit }}</td>
             <td>
               {{

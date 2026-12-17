@@ -4,6 +4,7 @@ import { DecimalPipe, NgFor, NgIf, SlicePipe } from '@angular/common';
 import { AuthService } from '../../core/auth.service';
 import { FarmApiService } from '../../core/farm-api.service';
 import { InventoryItem, StockMovement } from '../../core/models';
+import { LabelPipe } from '../../shared/label.pipe';
 
 const REASON_PRESETS = [
   'Réception fournisseur',
@@ -18,7 +19,7 @@ const REASON_PRESETS = [
 @Component({
   selector: 'app-inventory',
   standalone: true,
-  imports: [NgFor, NgIf, ReactiveFormsModule, SlicePipe, DecimalPipe],
+  imports: [LabelPipe, NgFor, NgIf, ReactiveFormsModule, SlicePipe, DecimalPipe],
   templateUrl: './inventory.component.html',
   styleUrl: './inventory.component.scss',
 })

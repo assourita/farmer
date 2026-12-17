@@ -13,6 +13,7 @@ import {
   LoadingStateComponent,
   PageHeaderComponent,
 } from '../../shared';
+import { LabelPipe } from '../../shared/label.pipe';
 
 type TabId = 'backups' | 'tickets' | 'notifications';
 
@@ -20,6 +21,7 @@ type TabId = 'backups' | 'tickets' | 'notifications';
   selector: 'app-support',
   standalone: true,
   imports: [
+    LabelPipe,
     NgFor,
     NgIf,
     DatePipe,

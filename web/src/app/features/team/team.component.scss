@@ -271,3 +271,10 @@
     grid-template-columns: 1fr;
   }
 }
+
+.temp-code {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 1.1rem;
+  letter-spacing: 0.05em;
+  user-select: all;
+}

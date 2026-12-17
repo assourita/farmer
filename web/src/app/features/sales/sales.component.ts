@@ -15,11 +15,12 @@ import {
   SalesOrder,
   SalesQuote,
 } from '../../core/models';
+import { LabelPipe, TonePipe } from '../../shared/label.pipe';
 
 @Component({
   selector: 'app-sales',
   standalone: true,
-  imports: [NgFor, NgIf, ReactiveFormsModule, DecimalPipe, RouterLink],
+  imports: [LabelPipe, TonePipe, NgFor, NgIf, ReactiveFormsModule, DecimalPipe, RouterLink],
   templateUrl: './sales.component.html',
   styleUrl: './sales.component.scss',
 })

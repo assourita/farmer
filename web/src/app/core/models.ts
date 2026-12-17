@@ -6,6 +6,7 @@ export interface User {
   last_name: string;
   phone: string;
   is_platform_admin: boolean;
+  must_change_password?: boolean;
 }
 
 export interface TokenResponse {

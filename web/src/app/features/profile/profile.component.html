@@ -20,6 +20,51 @@
   <p class="error" *ngIf="error()">{{ error() }}</p>
   <p class="ok" *ngIf="message()">{{ message() }}</p>
 
+  <p class="notice" *ngIf="auth.user()?.must_change_password">
+    Votre mot de passe est provisoire. Choisissez le vôtre pour continuer.
+  </p>
+
+  <form
+    class="panel profile-form"
+    [formGroup]="passwordForm"
+    (ngSubmit)="changePassword()"
+  >
+    <h2>Mot de passe</h2>
+    <div class="grid">
+      <label>
+        Mot de passe actuel
+        <input
+          type="password"
+          formControlName="current"
+          autocomplete="current-password"
+        />
+      </label>
+      <label>
+        Nouveau mot de passe
+        <input
+          type="password"
+          formControlName="password"
+          autocomplete="new-password"
+        />
+      </label>
+      <label>
+        Confirmer
+        <input
+          type="password"
+          formControlName="confirm"
+          autocomplete="new-password"
+        />
+      </label>
+    </div>
+    <p class="error" role="alert" *ngIf="passwordError()">{{ passwordError() }}</p>
+    <p class="ok" role="status" *ngIf="passwordMessage()">{{ passwordMessage() }}</p>
+    <div class="actions">
+      <button type="submit" [disabled]="passwordLoading() || passwordForm.invalid">
+        {{ passwordLoading() ? 'Enregistrement…' : 'Changer le mot de passe' }}
+      </button>
+    </div>
+  </form>
+
   <form class="panel profile-form" [formGroup]="form" (ngSubmit)="save()">
     <div class="grid">
       <label>

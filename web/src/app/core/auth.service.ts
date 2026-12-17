@@ -1,7 +1,16 @@
 import { Injectable, signal, computed } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Router } from '@angular/router';
-import { tap } from 'rxjs/operators';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Router, UrlTree } from '@angular/router';
+import { Observable, of, throwError, timer } from 'rxjs';
+import {
+  catchError,
+  finalize,
+  map,
+  retry,
+  shareReplay,
+  switchMap,
+  tap,
+} from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 import {
   Farm,
@@ -15,6 +24,18 @@ import {
 const ACCESS_KEY = 'fm_access';
 const REFRESH_KEY = 'fm_refresh';
 const FARM_KEY = 'fm_farm_id';
+
+/** Serveur éteint ou en cours de réveil (et non une session refusée). */
+export function isServerUnavailable(err: unknown): boolean {
+  return (
+    err instanceof HttpErrorResponse && [0, 502, 503, 504].includes(err.status)
+  );
+}
+
+/** Page interne demandée avant la connexion ; toute autre adresse est ignorée. */
+export function safeNextUrl(next: string | null): string | null {
+  return next && /^\/(app|platform)(\/|\?|$)/.test(next) ? next : null;
+}
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -39,7 +60,16 @@ export class AuthService {
   readonly permissions = computed(
     () => new Set(this.activeMembership()?.permissions ?? [])
   );
-  readonly isAuthenticated = computed(() => !!this.getAccessToken());
+  private readonly accessToken = signal<string | null>(
+    localStorage.getItem(ACCESS_KEY)
+  );
+  private readonly farmsLoaded = signal(false);
+  readonly isAuthenticated = computed(() => !!this.accessToken());
+  readonly sessionReady = computed(() => !!this.user() && this.farmsLoaded());
+  /** Session en cours de restauration après un rechargement de page. */
+  readonly restoring = signal(false);
+  readonly serverUnreachable = signal(false);
+  private refreshing$: Observable<string> | null = null;
 
   hasPermission(code: string): boolean {
     if (!code) return true;
@@ -60,7 +90,75 @@ export class AuthService {
   ) {}
 
   getAccessToken(): string | null {
-    return localStorage.getItem(ACCESS_KEY);
+    return this.accessToken();
+  }
+
+  private storeTokens(access: string, refresh?: string): void {
+    localStorage.setItem(ACCESS_KEY, access);
+    if (refresh) localStorage.setItem(REFRESH_KEY, refresh);
+    this.accessToken.set(access);
+  }
+
+  /** Prolonge la session ; un seul appel même si plusieurs requêtes expirent. */
+  refreshAccess(): Observable<string> {
+    const refresh = localStorage.getItem(REFRESH_KEY);
+    if (!refresh) return throwError(() => new HttpErrorResponse({ status: 401 }));
+    this.refreshing$ ??= this.http
+      .post<{ access: string; refresh?: string }>(`${this.api}/auth/refresh/`, {
+        refresh,
+      })
+      .pipe(
+        tap((t) => this.storeTokens(t.access, t.refresh)),
+        map((t) => t.access),
+        finalize(() => (this.refreshing$ = null)),
+        shareReplay(1)
+      );
+    return this.refreshing$;
+  }
+
+  /**
+   * Charge utilisateur, fermes et droits avant d'ouvrir une page. Les contrôles
+   * d'accès des pages s'appuient dessus : ils ne doivent pas s'exécuter avant.
+   */
+  ensureSession(url: string): Observable<boolean | UrlTree> {
+    if (this.sessionReady()) return of(true);
+    this.restoring.set(true);
+    this.serverUnreachable.set(false);
+    return this.loadSession().pipe(
+      switchMap(() => this.loadFarms()),
+      retry({
+        count: 24,
+        delay: (err) =>
+          isServerUnavailable(err) ? timer(5000) : throwError(() => err),
+      }),
+      map(() => true as boolean | UrlTree),
+      tap(() => this.restoring.set(false)),
+      catchError((err) => {
+        if (isServerUnavailable(err)) {
+          // On garde la session : l'écran propose de réessayer.
+          this.serverUnreachable.set(true);
+          return of(false);
+        }
+        this.clearSession();
+        this.restoring.set(false);
+        return of(this.loginUrl(url));
+      })
+    );
+  }
+
+  loginUrl(next: string): UrlTree {
+    const safe = safeNextUrl(next);
+    return this.router.createUrlTree(['/login'], {
+      queryParams: safe && safe !== '/app' ? { next: safe } : {},
+    });
+  }
+
+  /** Session définitivement expirée pendant l'utilisation. */
+  expireSession(): void {
+    this.clearSession();
+    if (!this.restoring()) {
+      void this.router.navigateByUrl(this.loginUrl(this.router.url));
+    }
   }
 
   login(username: string, password: string) {
@@ -68,8 +166,7 @@ export class AuthService {
       .post<TokenResponse>(`${this.api}/auth/login/`, { username, password })
       .pipe(
         tap((tokens) => {
-          localStorage.setItem(ACCESS_KEY, tokens.access);
-          localStorage.setItem(REFRESH_KEY, tokens.refresh);
+          this.storeTokens(tokens.access, tokens.refresh);
         })
       );
   }
@@ -78,14 +175,48 @@ export class AuthService {
     return this.http.post(`${this.api}/auth/register/`, payload);
   }
 
+  forgotPassword(identifier: string) {
+    return this.http.post<{ email_enabled: boolean }>(
+      `${this.api}/auth/password/forgot/`,
+      { identifier }
+    );
+  }
+
+  resetPassword(payload: { uid: string; token: string; password: string }) {
+    return this.http.post<{ username: string }>(
+      `${this.api}/auth/password/reset/`,
+      payload
+    );
+  }
+
+  changePassword(current_password: string, password: string) {
+    return this.http
+      .post<TokenResponse>(`${this.api}/auth/password/change/`, {
+        current_password,
+        password,
+      })
+      .pipe(
+        tap((tokens) => {
+          this.storeTokens(tokens.access, tokens.refresh);
+          this.user.update((u) => u && { ...u, must_change_password: false });
+        })
+      );
+  }
+
   logout(): void {
+    this.clearSession();
+    void this.router.navigate(['/login']);
+  }
+
+  private clearSession(): void {
     localStorage.removeItem(ACCESS_KEY);
     localStorage.removeItem(REFRESH_KEY);
     localStorage.removeItem(FARM_KEY);
+    this.accessToken.set(null);
     this.user.set(null);
     this.memberships.set([]);
+    this.farmsLoaded.set(false);
     this.activeFarmId.set(null);
-    void this.router.navigate(['/login']);
   }
 
   loadSession() {
@@ -107,6 +238,7 @@ export class AuthService {
       tap((response) => {
         const list = Array.isArray(response) ? response : response.results ?? [];
         this.memberships.set(list);
+        this.farmsLoaded.set(true);
         const current = this.activeFarmId();
         const stillValid = list.some((m) => m.farm.id === current);
         if (!stillValid && list.length) {
@@ -148,8 +280,7 @@ export class AuthService {
       .post<FarmOnboardResponse>(`${this.api}/farms/onboard/`, payload)
       .pipe(
         tap((res) => {
-          localStorage.setItem(ACCESS_KEY, res.access);
-          localStorage.setItem(REFRESH_KEY, res.refresh);
+          this.storeTokens(res.access, res.refresh);
           this.user.set(res.user);
           this.setActiveFarm(res.farm.id);
           if (res.membership) {

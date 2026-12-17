@@ -10,11 +10,12 @@ import {
   PlatformPlan,
   PlatformSubscription,
 } from '../../core/platform-api.service';
+import { LabelPipe } from '../../shared/label.pipe';
 
 @Component({
   selector: 'app-platform-licenses',
   standalone: true,
-  imports: [NgIf, NgFor, ReactiveFormsModule],
+  imports: [LabelPipe, NgIf, NgFor, ReactiveFormsModule],
   templateUrl: './platform-licenses.component.html',
   styleUrls: ['./platform-pages.scss'],
 })

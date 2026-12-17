@@ -28,9 +28,9 @@
           </td>
           <td>{{ f.city || '—' }}</td>
           <td>
-            <span class="plat-status" [class]="f.status">{{ f.status }}</span>
+            <span class="plat-status" [class]="f.status">{{ f.status | label: 'f' }}</span>
           </td>
-          <td>{{ f.license_type || '—' }} / {{ f.license_status || '—' }}</td>
+          <td>{{ f.license_type | label }} / {{ f.license_status | label: 'f' }}</td>
           <td>{{ f.has_saas_access ? 'Oui' : 'Non' }}</td>
           <td>
             <div class="actions">

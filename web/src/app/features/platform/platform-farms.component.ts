@@ -1,11 +1,12 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { NgFor, NgIf } from '@angular/common';
 import { PlatformApiService, PlatformFarm } from '../../core/platform-api.service';
+import { LabelPipe } from '../../shared/label.pipe';
 
 @Component({
   selector: 'app-platform-farms',
   standalone: true,
-  imports: [NgIf, NgFor],
+  imports: [LabelPipe, NgIf, NgFor],
   templateUrl: './platform-farms.component.html',
   styleUrls: ['./platform-pages.scss'],
 })

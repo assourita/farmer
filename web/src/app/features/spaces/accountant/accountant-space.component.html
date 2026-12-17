@@ -52,7 +52,7 @@
         <li *ngFor="let a of accounts()">
           <div>
             <strong>{{ a.code }} · {{ a.name }}</strong>
-            <small>{{ a.account_type }}</small>
+            <small>{{ a.account_type | label }}</small>
           </div>
           <span>{{ a.balance_xof | number: '1.0-0' }} FCFA</span>
         </li>
@@ -141,7 +141,7 @@
           <li *ngFor="let p of payments()">
             <div>
               <strong>{{ p.reference }}</strong>
-              <small>{{ p.direction }} · {{ p.method }}</small>
+              <small>{{ p.direction | label }} · {{ p.method | label }}</small>
             </div>
             <span>{{ p.amount_xof | number: '1.0-0' }} FCFA</span>
           </li>
@@ -170,7 +170,7 @@
         <ul class="item-list" *ngIf="treasuryTx().length; else emptyTx">
           <li *ngFor="let t of treasuryTx()">
             <div>
-              <strong>{{ t.tx_type }}</strong>
+              <strong>{{ t.tx_type | label }}</strong>
               <small>{{ t.category || t.reference || '—' }}</small>
             </div>
             <span>{{ t.amount_xof | number: '1.0-0' }} FCFA</span>

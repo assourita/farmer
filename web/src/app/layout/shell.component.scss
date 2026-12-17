@@ -69,6 +69,8 @@ nav {
   flex-direction: column;
   gap: 1rem;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(232, 245, 238, 0.25) transparent;
   flex: 1;
   padding-right: 0.15rem;
 }
@@ -522,7 +524,12 @@ nav a {
 
 @media (max-width: 900px) {
   .shell {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .topbar {
+    gap: 0.5rem;
+    padding: 0 0.75rem;
   }
 
   .mobile-only {
@@ -555,8 +562,23 @@ nav a {
     display: none;
   }
 
-  .farm-switch select {
-    min-width: 120px;
+  .farm-switch {
+    flex: 1 1 auto;
+    min-width: 0;
+
+    select {
+      flex: 1 1 auto;
+      min-width: 0;
+      text-overflow: ellipsis;
+    }
+
+    .farm-count {
+      display: none;
+    }
+  }
+
+  .dropdown {
+    max-width: calc(100vw - 1.5rem);
   }
 
   .search-wrap {

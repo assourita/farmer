@@ -4,11 +4,12 @@ import { DecimalPipe, NgFor, NgIf } from '@angular/common';
 import { AuthService } from '../../core/auth.service';
 import { FarmApiService } from '../../core/farm-api.service';
 import { Partner, PurchaseOrder, PurchaseRequest } from '../../core/models';
+import { LabelPipe, TonePipe } from '../../shared/label.pipe';
 
 @Component({
   selector: 'app-purchasing',
   standalone: true,
-  imports: [NgFor, NgIf, ReactiveFormsModule, DecimalPipe],
+  imports: [LabelPipe, TonePipe, NgFor, NgIf, ReactiveFormsModule, DecimalPipe],
   templateUrl: './purchasing.component.html',
   styleUrl: './purchasing.component.scss',
 })

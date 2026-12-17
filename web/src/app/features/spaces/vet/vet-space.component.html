@@ -58,7 +58,7 @@
         <ul class="item-list" *ngIf="pending().length; else emptyP">
           <li *ngFor="let h of pending()">
             <div>
-              <strong>{{ h.record_type }}</strong>
+              <strong>{{ h.record_type | label }}</strong>
               <small>
                 {{ h.animal_label || '—' }} · {{ h.recorded_at | date: 'dd/MM/yyyy' }}
                 <span *ngIf="h.observations"> · {{ h.observations }}</span>
@@ -89,7 +89,7 @@
         <ul class="item-list" *ngIf="reminders().length; else emptyR">
           <li *ngFor="let r of reminders()">
             <div>
-              <strong>{{ r.animal_label || r.record_type || 'Rappel' }}</strong>
+              <strong>{{ r.animal_label || (r.record_type ? (r.record_type | label) : 'Rappel') }}</strong>
               <small>
                 {{ r.next_action_at | date: 'dd/MM/yyyy' }}
                 <span *ngIf="r.diagnosis"> · {{ r.diagnosis }}</span>
@@ -113,7 +113,7 @@
           <li *ngFor="let a of atRisk()">
             <div>
               <strong>{{ a.internal_id }}{{ a.name ? ' · ' + a.name : '' }}</strong>
-              <small>{{ a.status }} · {{ a.species_name || '—' }}</small>
+              <small>{{ a.status | label }} · {{ a.species_name || '—' }}</small>
             </div>
             <div class="row-actions">
               <button type="button" class="ghost" (click)="prefillFromAnimal(a)">
@@ -134,7 +134,7 @@
           <li *ngFor="let t of tasks()">
             <div>
               <strong>{{ t.title }}</strong>
-              <small>{{ t.description || t.priority }}</small>
+              <small>{{ t.description || (t.priority | label) }}</small>
             </div>
             <button
               type="button"
@@ -157,12 +157,12 @@
         <ul class="item-list" *ngIf="recent().length; else emptyRecent">
           <li *ngFor="let h of recent()">
             <div>
-              <strong>{{ h.record_type }}</strong>
+              <strong>{{ h.record_type | label }}</strong>
               <small>
                 {{ h.animal_label || '—' }} · {{ h.recorded_at | date: 'dd/MM/yyyy' }}
               </small>
             </div>
-            <span class="pill">{{ h.validation_status || '—' }}</span>
+            <span class="pill">{{ h.validation_status | label }}</span>
           </li>
         </ul>
         <ng-template #emptyRecent>

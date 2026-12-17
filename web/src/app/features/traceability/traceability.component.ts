@@ -14,11 +14,13 @@ import {
   LoadingStateComponent,
   PageHeaderComponent,
 } from '../../shared';
+import { LabelPipe } from '../../shared/label.pipe';
 
 @Component({
   selector: 'app-traceability',
   standalone: true,
   imports: [
+    LabelPipe,
     NgFor,
     NgIf,
     DatePipe,

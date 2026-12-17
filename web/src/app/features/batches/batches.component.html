@@ -92,7 +92,7 @@
             <td>{{ b.species_name }}</td>
             <td>{{ b.current_count }}</td>
             <td>{{ b.initial_count }}</td>
-            <td><span class="pill">{{ b.status }}</span></td>
+            <td><span class="pill" [class]="b.status | tone">{{ b.status | label }}</span></td>
             <td class="actions">
               <button type="button" class="ghost" (click)="selectBatch(b)">Événements</button>
               <button

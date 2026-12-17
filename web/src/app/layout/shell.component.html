@@ -97,7 +97,7 @@
             *ngFor="let hit of searchHits()"
             (click)="goHit(hit)"
           >
-            <span class="hit-kind">{{ hit.kind }}</span>
+            <span class="hit-kind">{{ hit.kind | label }}</span>
             <strong>{{ hit.title }}</strong>
             <small>{{ hit.subtitle }}</small>
           </button>

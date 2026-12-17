@@ -97,7 +97,7 @@
             <div>
               <strong>{{ q.number }}</strong>
               <small>
-                {{ partnerName(q.customer) }} · {{ q.status }} ·
+                {{ partnerName(q.customer) }} · {{ q.status | label }} ·
                 {{ q.total_xof | number: '1.0-0' }} FCFA
               </small>
             </div>
@@ -116,7 +116,7 @@
             <div>
               <strong>{{ o.number }}</strong>
               <small>
-                {{ partnerName(o.customer) }} · {{ o.status }} ·
+                {{ partnerName(o.customer) }} · {{ o.status | label: 'f' }} ·
                 {{ o.total_xof | number: '1.0-0' }} FCFA
               </small>
             </div>
@@ -146,7 +146,7 @@
           <li *ngFor="let p of partners()">
             <div>
               <strong>{{ p.name }}</strong>
-              <small>{{ p.partner_type }}</small>
+              <small>{{ p.partner_type | label }}</small>
             </div>
           </li>
         </ul>
@@ -232,7 +232,7 @@
           <li *ngFor="let t of tasks()">
             <div>
               <strong>{{ t.title }}</strong>
-              <small>{{ t.priority }}</small>
+              <small>{{ t.priority | label }}</small>
             </div>
             <button
               type="button"

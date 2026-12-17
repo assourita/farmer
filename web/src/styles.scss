@@ -1,7 +1,9 @@
+@import "@fontsource-variable/manrope";
+
 :root {
   /* Typography */
-  --font-display: "Manrope", "Segoe UI", sans-serif;
-  --font-body: "Manrope", "Segoe UI", sans-serif;
+  --font-display: "Manrope Variable", "Segoe UI", sans-serif;
+  --font-body: "Manrope Variable", "Segoe UI", sans-serif;
 
   /* Brand / semantic (mockup) */
   --green-deep: #14532d;
@@ -79,6 +81,7 @@ a.link,
 }
 
 label {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
@@ -99,6 +102,8 @@ select,
 textarea {
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
+  min-width: 0;
+  max-width: 100%;
   padding: 0.65rem 0.75rem;
   background: #fff;
   color: var(--ink);
@@ -213,7 +218,7 @@ button {
 
 .split-forms {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
 }
 
@@ -360,7 +365,7 @@ table {
 
 @media (max-width: 900px) {
   .split-forms {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .kpi-grid {

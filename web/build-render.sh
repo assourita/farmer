@@ -8,7 +8,7 @@ if [ -z "$API_HOST" ] && [ -n "${API_SERVICE_HOST:-}" ]; then
   API_HOST="$API_SERVICE_HOST"
 fi
 # fromService property=host → hostname sans schéma
-API_HOST="${API_HOST:-farmer-api.onrender.com}"
+API_HOST="${API_HOST:-farmer-api-556r.onrender.com}"
 API_HOST="${API_HOST#https://}"
 API_HOST="${API_HOST#http://}"
 API_HOST="${API_HOST%%/*}"

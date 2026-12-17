@@ -190,6 +190,40 @@
           </label>
         </section>
 
+        <section class="detail-block" *ngIf="canResetPassword(m)">
+          <h3>Mot de passe</h3>
+          <ng-container *ngIf="temporaryPassword() as code; else resetAction">
+            <p>
+              Mot de passe provisoire : <strong class="temp-code">{{ code }}</strong>
+            </p>
+            <p class="muted">
+              Transmettez-le à {{ m.user_label || m.username }}. Il ne sera plus
+              affiché et devra être changé à la prochaine connexion.
+            </p>
+          </ng-container>
+          <ng-template #resetAction>
+            <button
+              type="button"
+              class="ghost"
+              *ngIf="!resetAsked()"
+              (click)="resetAsked.set(true)"
+            >
+              Donner un mot de passe provisoire
+            </button>
+            <div *ngIf="resetAsked()">
+              <p>L’ancien mot de passe ne fonctionnera plus. Continuer ?</p>
+              <div class="actions">
+                <button type="button" [disabled]="saving()" (click)="resetPassword(m)">
+                  Confirmer
+                </button>
+                <button type="button" class="ghost" (click)="resetAsked.set(false)">
+                  Annuler
+                </button>
+              </div>
+            </div>
+          </ng-template>
+        </section>
+
         <section class="detail-block">
           <h3>Rôles</h3>
           <div class="role-pick">
