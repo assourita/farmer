@@ -188,3 +188,17 @@ class HealthNotifyLog(UUIDModel, TimeStampedModel):
 
     def __str__(self) -> str:
         return f"{self.channel} {self.target_phone} @ {self.created_at}"
+
+
+class HealthPhoto(UUIDModel, TimeStampedModel):
+    """Photo jointe à un acte sanitaire (plaie, symptôme, étiquette du produit)."""
+
+    farm = models.ForeignKey("farms.Farm", on_delete=models.CASCADE, related_name="health_photos")
+    record = models.ForeignKey(HealthRecord, on_delete=models.CASCADE, related_name="photos")
+    image = models.ImageField(upload_to="health/photos/%Y/%m/")
+    uploaded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+
+    class Meta:
+        ordering = ["created_at"]

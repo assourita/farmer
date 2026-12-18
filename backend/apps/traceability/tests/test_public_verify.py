@@ -54,3 +54,14 @@ def test_farm_member_gets_the_qr_link(demo):
     assert "/verifier/" in res.json()["url"]
     qr = c.get(f"/api/traceability/animals/{animal.id}/verify-qr.svg")
     assert qr.status_code == 200 and qr["Content-Type"] == "image/svg+xml"
+
+
+def test_scan_resolves_link_token_or_tag(demo):
+    animal = Animal.objects.filter(farm=demo["farm"]).exclude(tag_number="").first()
+    c = APIClient()
+    c.force_authenticate(user=demo["users"][Role.SystemCode.EMPLOYEE])
+    c.credentials(HTTP_X_FARM_ID=str(demo["farm"].id))
+    url = f"https://app.example/verifier/{make_token(animal)}"
+    assert c.get("/api/traceability/resolve/", {"code": url}).json()["animal_id"] == str(animal.id)
+    assert c.get("/api/traceability/resolve/", {"code": animal.tag_number}).json()["animal_id"] == str(animal.id)
+    assert c.get("/api/traceability/resolve/", {"code": "inconnu"}).status_code == 404

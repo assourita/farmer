@@ -42,6 +42,7 @@ import { FeedScreen } from './src/screens/FeedScreen';
 import { BatchDetailScreen, BatchesScreen } from './src/screens/BatchesScreen';
 import { WeightScreen } from './src/screens/WeightScreen';
 import { VoiceScreen } from './src/screens/VoiceScreen';
+import { ScanScreen } from './src/screens/ScanScreen';
 import { loadTextScale } from './src/textScale';
 import { NotificationsScreen } from './src/screens/NotificationsScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
@@ -434,6 +435,11 @@ export default function App() {
               name="Weight"
               component={WeightScreen}
               options={stackHeaderOptions('Pesée')}
+            />
+            <Stack.Screen
+              name="Scan"
+              component={ScanScreen}
+              options={stackHeaderOptions('Scanner un QR')}
             />
             <Stack.Screen
               name="Voice"

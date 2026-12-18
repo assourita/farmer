@@ -8,7 +8,7 @@ import { ChipRow, FormPage, SelectField, TextBox } from '../form';
 import { SPECIES } from '../labels';
 import { useShell } from '../shell/ShellContext';
 import { getCachedAnimals, getCachedBatches, pullAndCache } from '../sync';
-import { PrimaryButton } from '../ui';
+import { GhostButton, PrimaryButton } from '../ui';
 
 export const ANIMAL_STATUS: Record<string, { label: string; tone: Tone }> = {
   ACTIVE: { label: 'Actif', tone: 'ok' },
@@ -87,6 +87,7 @@ export function AnimalsScreen({ navigation }: any) {
         ) : null
       }
     >
+      <GhostButton label="Scanner le QR d’un animal" onPress={() => navigation.navigate('Scan')} />
       <TextBox
         placeholder="Rechercher (boucle, nom, lot)…"
         value={query}

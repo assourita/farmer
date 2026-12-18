@@ -261,3 +261,45 @@ class HealthNotifyPrepareView(APIView):
         return Response(
             HealthNotifyLogSerializer(log).data, status=status.HTTP_201_CREATED
         )
+
+
+class HealthPhotoView(APIView):
+    """Photos d'un acte : liste (GET) et ajout (POST multipart « image » ou JSON « photo_base64 »)."""
+
+    permission_classes = [IsAuthenticated, HasFarmPermission]
+    permission_map = {
+        "GET": ("health.view", "health.manage", "health.report"),
+        "POST": ("health.manage", "health.report"),
+    }
+
+    def _record(self, request, id):
+        return HealthRecord.objects.filter(farm=get_request_farm(request), id=id).first()
+
+    def get(self, request, id):
+        record = self._record(request, id)
+        if record is None:
+            return Response({"detail": "Acte introuvable."}, status=status.HTTP_404_NOT_FOUND)
+        return Response(
+            [{"id": str(p.id), "url": request.build_absolute_uri(p.image.url)} for p in record.photos.all()]
+        )
+
+    def post(self, request, id):
+        from .photos import PhotoError, save_base64_photo, save_photo
+
+        record = self._record(request, id)
+        if record is None:
+            return Response({"detail": "Acte introuvable."}, status=status.HTTP_404_NOT_FOUND)
+        try:
+            upload = request.FILES.get("image")
+            if upload is not None:
+                photo = save_photo(record=record, data=upload.read(), user=request.user)
+            elif request.data.get("photo_base64"):
+                photo = save_base64_photo(record=record, encoded=request.data["photo_base64"], user=request.user)
+            else:
+                return Response({"detail": "Joignez une photo."}, status=status.HTTP_400_BAD_REQUEST)
+        except PhotoError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(
+            {"id": str(photo.id), "url": request.build_absolute_uri(photo.image.url)},
+            status=status.HTTP_201_CREATED,
+        )

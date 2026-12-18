@@ -4,6 +4,7 @@ import NetInfo from '@react-native-community/netinfo';
 import { useFocusEffect } from '@react-navigation/native';
 import {
   createHealthRecordOnline,
+  uploadHealthPhotos,
   createVaccinationProtocol,
   decideHealthRecord,
   fetchHealthCalendar,
@@ -36,6 +37,7 @@ import {
   TextBox,
 } from '../form';
 import { useShell } from '../shell/ShellContext';
+import { PhotoPicker, PickedPhoto } from '../components/PhotoPicker';
 import { enqueueOperation, getCachedAnimals, getCachedBatches } from '../sync';
 import { GhostButton, PrimaryButton } from '../ui';
 
@@ -482,6 +484,7 @@ export function HealthFormScreen({ navigation }: any) {
   const [cost, setCost] = useState('');
   const [next, setNext] = useState('');
   const [notes, setNotes] = useState('');
+  const [photos, setPhotos] = useState<PickedPhoto[]>([]);
   const [online, setOnline] = useState(true);
   const [busy, setBusy] = useState(false);
 
@@ -514,18 +517,21 @@ export function HealthFormScreen({ navigation }: any) {
         next_action_at: next || null,
       };
       if (online) {
-        await createHealthRecordOnline({
+        const created = await createHealthRecordOnline({
           ...record,
           [target]: id,
           dosage: dosage.trim(),
           cost_xof: cost || null,
           protocol: type === 'VACCINATION' && protocolId ? protocolId : null,
         });
+        const failed = await uploadHealthPhotos(created.id, photos.map((p) => p.base64));
+        if (failed) Alert.alert('Photos', `${failed} photo(s) n’ont pas pu être envoyées. L’acte est bien enregistré.`);
       } else {
         await enqueueOperation('CREATE_HEALTH_RECORD', {
           ...record,
           symptoms: '',
           animal_id: id,
+          photos_base64: photos.map((p) => p.base64),
         });
         await confirmQueued('Acte enregistré');
       }
@@ -602,6 +608,7 @@ export function HealthFormScreen({ navigation }: any) {
         days={[7, 14, 21, 30, 90]}
       />
       <TextBox label="Remarque" value={notes} onChangeText={setNotes} multiline />
+      <PhotoPicker photos={photos} onChange={setPhotos} />
       {CLINICAL.has(roleCode) && (
         <Banner icon="check" text="Cet acte est validé directement." />
       )}

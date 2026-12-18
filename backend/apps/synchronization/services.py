@@ -255,8 +255,18 @@ def _dispatch(*, farm, user, operation_type: str, payload: dict) -> dict:
                 "next_action_at": next_action_at,
             },
         )
+        photos_saved = 0
+        for encoded in (payload.get("photos_base64") or [])[:4]:
+            from apps.health.photos import PhotoError, save_base64_photo
+
+            try:
+                save_base64_photo(record=record, encoded=encoded, user=user)
+                photos_saved += 1
+            except PhotoError:
+                pass  # L'acte compte plus que la photo : on ne rejette pas la saisie.
         return {
             "health_record_id": str(record.id),
+            "photos": photos_saved,
             "record_type": record.record_type,
             "validation_status": record.validation_status,
             "animal_id": str(animal.id),
