@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "FARM MANAGER",
-    "slug": "mobile",
+    "slug": "farm-manager",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -17,7 +17,13 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.farmmanager.app",
+      "versionCode": 1,
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -44,8 +50,9 @@
     ],
     "extra": {
       "eas": {
-        "projectId": ""
+        "projectId": "0dbbde22-45cb-41e6-bfc5-a4b7e0c821af"
       }
-    }
+    },
+    "owner": "proassy"
   }
 }
