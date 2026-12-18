@@ -8,6 +8,9 @@
       </p>
     </div>
     <div class="acts" *ngIf="animal() as a">
+      <button type="button" class="btn-o" (click)="openQr()">
+        <app-icon name="tag" [size]="16"></app-icon> QR public
+      </button>
       <button type="button" class="btn-o" *ngIf="canUpdate() && !a.is_archived" (click)="archive()">Archiver</button>
       <button type="button" class="btn-o" *ngIf="canUpdate()" (click)="open('edit')">Modifier</button>
       <button type="button" class="btn-o" *ngIf="canUpdate()" (click)="open('weight')">
@@ -173,5 +176,16 @@
       <label>Motif <input formControlName="reason" /></label>
       <button type="submit" class="btn-p">Enregistrer le mouvement</button>
     </form>
+  </app-drawer>
+
+  <app-drawer title="QR code de vérification" subtitle="À imprimer ou coller près de la boucle" [open]="panel() === 'qr'" (closed)="panel.set('')">
+    <div class="qr-box">
+      <img *ngIf="qrSrc() as src" [src]="src" alt="QR code de la fiche publique" width="220" height="220" />
+      <p class="muted">Un acheteur qui scanne ce code voit la fiche de l’animal et ses vaccins validés. Les prix, les coûts et les noms du personnel ne sont jamais affichés.</p>
+      <div class="qr-acts" *ngIf="qrUrl() as url">
+        <a class="btn-o" [href]="url" target="_blank" rel="noopener">Voir la page publique</a>
+        <a class="btn-o" *ngIf="qrSrc() as src" [href]="src" [download]="(animal()?.internal_id || 'animal') + '-qr.svg'">Télécharger</a>
+      </div>
+    </div>
   </app-drawer>
 </section>

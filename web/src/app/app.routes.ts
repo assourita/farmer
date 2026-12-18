@@ -30,6 +30,10 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'verifier/:token',
+    loadComponent: () => import('./features/verify/verify.component').then((m) => m.VerifyComponent),
+  },
+  {
     path: 'marche',
     loadComponent: () =>
       import('./features/public-market/public-market.component').then((m) => m.PublicMarketComponent),

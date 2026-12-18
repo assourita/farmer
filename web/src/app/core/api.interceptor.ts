@@ -16,8 +16,15 @@ const PUBLIC_PATHS = [
   '/farms/onboard/',
 ];
 
+/** Pages publiques (marché, vérification QR) : jamais de jeton ni d'en-tête de ferme. */
+function isPublicRequest(url: string): boolean {
+  if (PUBLIC_PATHS.some((path) => url.endsWith(path))) return true;
+  if (url.includes('/traceability/verify/')) return true;
+  return /\/market\/(\?|$|listings\/)/.test(url);
+}
+
 export const apiInterceptor: HttpInterceptorFn = (req, next) => {
-  if (PUBLIC_PATHS.some((path) => req.url.endsWith(path))) {
+  if (isPublicRequest(req.url)) {
     return next(req);
   }
   const auth = inject(AuthService);
