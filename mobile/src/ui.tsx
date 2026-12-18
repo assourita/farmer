@@ -11,6 +11,7 @@ import {
   TextInputProps,
 } from 'react-native';
 import { KeyboardSafe } from './keyboard';
+import { fs, useLargeText } from './textScale';
 import { colors, radius, shadow, spacing, typography } from './theme';
 
 export function Screen({
@@ -55,16 +56,17 @@ export function PrimaryButton({
   disabled?: boolean;
   busy?: boolean;
 }) {
+  const big = useLargeText();
   return (
     <Pressable
-      style={[styles.btn, (disabled || busy) && styles.btnDisabled]}
+      style={[styles.btn, (disabled || busy) && styles.btnDisabled, big && { minHeight: 60 }]}
       onPress={onPress}
       disabled={disabled || busy}
     >
       {busy ? (
         <ActivityIndicator color="#fff" />
       ) : (
-        <Text style={styles.btnText}>{label}</Text>
+        <Text style={[styles.btnText, { fontSize: fs(16, big) }]}>{label}</Text>
       )}
     </Pressable>
   );

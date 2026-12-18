@@ -77,3 +77,24 @@
     background: #d97706;
   }
 }
+
+.qr-box {
+  display: grid;
+  justify-items: center;
+  gap: 0.8rem;
+  text-align: center;
+
+  img {
+    background: #fff;
+    padding: 0.6rem;
+    border-radius: 0.8rem;
+    border: 1px solid var(--line, #e5e7eb);
+  }
+}
+
+.qr-acts {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}

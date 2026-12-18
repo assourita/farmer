@@ -180,6 +180,41 @@ def seed_demo_platform(
             "responsible": users[Role.SystemCode.LIVESTOCK_MANAGER],
         },
     )
+    # Plan de la ferme (carte) : une zone volailles, une zone ruminants.
+    from apps.facilities.models import Building, Enclosure, FacilityZone
+
+    zone_v, _ = FacilityZone.objects.update_or_create(
+        farm=farm, code="Z-VOL", defaults={"name": "Zone volailles"}
+    )
+    zone_r, _ = FacilityZone.objects.update_or_create(
+        farm=farm, code="Z-RUM", defaults={"name": "Zone ruminants"}
+    )
+    Building.objects.update_or_create(
+        farm=farm, code="BAT-A",
+        defaults={"name": "Bâtiment A", "zone": zone_v, "capacity": 600,
+                  "building_type": Building.BuildingType.POULTRY_HOUSE},
+    )
+    Building.objects.update_or_create(
+        farm=farm, code="BAT-B",
+        defaults={"name": "Bâtiment B", "zone": zone_v, "capacity": 600,
+                  "building_type": Building.BuildingType.POULTRY_HOUSE,
+                  "condition": Building.Condition.UNDER_REPAIR},
+    )
+    bergerie, _ = Building.objects.update_or_create(
+        farm=farm, code="BERG",
+        defaults={"name": "Bergerie", "zone": zone_r, "capacity": 40,
+                  "building_type": Building.BuildingType.BARN},
+    )
+    Enclosure.objects.update_or_create(
+        farm=farm, code="ENC-1",
+        defaults={"name": "Enclos bovins", "building": bergerie, "capacity": 10, "current_occupancy": 1},
+    )
+    Building.objects.update_or_create(
+        farm=farm, code="QUAR",
+        defaults={"name": "Quarantaine", "zone": zone_r, "capacity": 5,
+                  "building_type": Building.BuildingType.QUARANTINE},
+    )
+
     animal_ok, _ = Animal.objects.update_or_create(
         farm=farm,
         internal_id="VOL-001",

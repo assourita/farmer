@@ -42,6 +42,7 @@ import { FeedScreen } from './src/screens/FeedScreen';
 import { BatchDetailScreen, BatchesScreen } from './src/screens/BatchesScreen';
 import { WeightScreen } from './src/screens/WeightScreen';
 import { VoiceScreen } from './src/screens/VoiceScreen';
+import { loadTextScale } from './src/textScale';
 import { NotificationsScreen } from './src/screens/NotificationsScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
 import {
@@ -304,6 +305,7 @@ export default function App() {
   useEffect(() => {
     (async () => {
       await getDb();
+      await loadTextScale();
       const token = await getMeta('access_token');
       const seen = await getMeta('welcome_seen');
       setAuthed(!!token);

@@ -1,0 +1,55 @@
+<main class="vf">
+  <header class="vf-head">
+    <a routerLink="/" class="brand"><span class="mark">FM</span> FARM MANAGER</a>
+  </header>
+
+  <section class="vf-card" *ngIf="loading()"><p class="muted">Vérification en cours…</p></section>
+
+  <section class="vf-card bad" *ngIf="error()">
+    <div class="seal bad">✕</div>
+    <h1>Non vérifié</h1>
+    <p>{{ error() }}</p>
+  </section>
+
+  <ng-container *ngIf="data() as d">
+    <section class="vf-card">
+      <div class="seal">✓</div>
+      <h1>Animal vérifié</h1>
+      <p class="muted">Fiche tenue par <strong>{{ d.farm.name }}</strong>{{ d.farm.region ? ' · ' + d.farm.region : '' }}</p>
+
+      <div class="who">
+        <img *ngIf="d.animal.photo" [src]="d.animal.photo" alt="Photo de l’animal" />
+        <dl>
+          <div><dt>Identifiant</dt><dd>{{ d.animal.internal_id }}{{ d.animal.name ? ' « ' + d.animal.name + ' »' : '' }}</dd></div>
+          <div *ngIf="d.animal.tag_number"><dt>Boucle</dt><dd>{{ d.animal.tag_number }}</dd></div>
+          <div><dt>Espèce</dt><dd>{{ d.animal.species }}{{ d.animal.breed ? ' · ' + d.animal.breed : '' }}</dd></div>
+          <div><dt>Sexe</dt><dd>{{ d.animal.sex }}</dd></div>
+          <div *ngIf="age(d.animal.age_months)"><dt>Âge</dt><dd>{{ age(d.animal.age_months) }}</dd></div>
+          <div *ngIf="d.animal.weight_kg"><dt>Dernier poids</dt><dd>{{ d.animal.weight_kg }} kg</dd></div>
+          <div><dt>Statut</dt><dd>{{ d.animal.status }}</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="vf-card">
+      <h2>Certificat sanitaire</h2>
+      <p class="vacc" [class.none]="!d.last_vaccination">
+        {{ d.last_vaccination ? 'Dernière vaccination validée le ' + (d.last_vaccination | date: 'd MMMM y') : 'Aucune vaccination validée enregistrée.' }}
+      </p>
+      <ul class="acts" *ngIf="d.health.length">
+        <li *ngFor="let h of d.health">
+          <span class="date">{{ h.date | date: 'dd/MM/yy' }}</span>
+          <span><strong>{{ h.type }}</strong>{{ h.product ? ' — ' + h.product : '' }}</span>
+          <span class="next" *ngIf="h.next_date">rappel {{ h.next_date | date: 'dd/MM/yy' }}</span>
+        </li>
+      </ul>
+      <p class="muted small">Seuls les actes validés par le responsable sanitaire de la ferme sont affichés.</p>
+      <div *ngIf="d.certificates.length" class="certs">
+        <h3>Certificats de traçabilité</h3>
+        <p *ngFor="let c of d.certificates">N° {{ c.number }} · émis le {{ c.issued_at | date: 'd MMM y' }}</p>
+      </div>
+    </section>
+  </ng-container>
+
+  <p class="foot muted">Page de vérification en lecture seule. Aucun prix ni donnée personnelle n’y figure.</p>
+</main>

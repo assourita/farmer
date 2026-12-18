@@ -30,6 +30,8 @@ const ROUTE_PERMS: Record<string, string[]> = {
   payroll: ['employees.manage', 'finance.view', 'payments.view'],
   reports: ['reports.view'],
   performance: ['reports.view', 'animals.view', 'dashboard.view'],
+  farmMap: ['dashboard.view', 'batches.view', 'animals.view'],
+  compare: ['dashboard.view', 'reports.view'],
   plan: ['batches.view', 'batches.manage', 'health.view', 'health.manage'],
   costs: ['finance.view', 'reports.view'],
   tabaski: ['animals.view', 'sales.view'],

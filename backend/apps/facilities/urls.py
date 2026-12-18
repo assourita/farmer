@@ -1,5 +1,6 @@
 from django.urls import path
 
+from .map import FarmMapView
 from .views import (
     BuildingDetailView,
     BuildingListCreateView,
@@ -10,6 +11,7 @@ from .views import (
 )
 
 urlpatterns = [
+    path("map/", FarmMapView.as_view(), name="farm-map"),
     path("zones/", ZoneListCreateView.as_view(), name="zones-list"),
     path("zones/<uuid:id>/", ZoneDetailView.as_view(), name="zones-detail"),
     path("buildings/", BuildingListCreateView.as_view(), name="buildings-list"),

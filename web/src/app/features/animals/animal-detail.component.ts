@@ -1,6 +1,8 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { HttpClient } from '@angular/common/http';
+import { environment } from '../../../environments/environment';
 import { DatePipe, DecimalPipe, NgFor, NgIf } from '@angular/common';
 import { forkJoin } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
@@ -41,7 +43,10 @@ export class AnimalDetailComponent implements OnInit {
   readonly error = signal('');
   readonly message = signal('');
   /** Panneau de saisie ouvert. */
-  readonly panel = signal<'' | 'edit' | 'health' | 'weight' | 'movement'>('');
+  readonly panel = signal<'' | 'edit' | 'health' | 'weight' | 'movement' | 'qr'>('');
+  readonly qrSrc = signal<string | null>(null);
+  readonly qrUrl = signal<string | null>(null);
+  private readonly http = inject(HttpClient);
 
   private readonly todayIso = new Date().toLocaleDateString('sv');
 
@@ -150,6 +155,25 @@ export class AnimalDetailComponent implements OnInit {
   });
 
   private animalId = '';
+
+  /** QR code de la fiche publique (jeton signé côté serveur). */
+  openQr(): void {
+    const a = this.animal();
+    if (!a) return;
+    this.panel.set('qr');
+    const base = `${environment.apiUrl}/traceability/animals/${a.id}`;
+    this.http.get<{ url: string }>(`${base}/verify-link/`).subscribe({
+      next: (r) => this.qrUrl.set(r.url.startsWith('http') ? r.url : `${location.origin}${r.url}`),
+    });
+    this.http.get(`${base}/verify-qr.svg`, { responseType: 'blob' }).subscribe({
+      next: (blob) => {
+        const old = this.qrSrc();
+        if (old) URL.revokeObjectURL(old);
+        this.qrSrc.set(URL.createObjectURL(blob));
+      },
+      error: () => this.error.set('QR code indisponible.'),
+    });
+  }
 
   ngOnInit(): void {
     this.animalId = this.route.snapshot.paramMap.get('id') || '';

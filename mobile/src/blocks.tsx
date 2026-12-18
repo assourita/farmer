@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, IconName } from './components/Icon';
 import { colors } from './theme';
+import { fs, useLargeText } from './textScale';
 
 /** Blocs communs des maquettes : bandeaux, chiffres clés, listes, filtres. */
 
@@ -106,6 +107,7 @@ export type Kpi = {
 };
 
 export function KpiGrid({ items }: { items: Kpi[] }) {
+  const big = useLargeText();
   return (
     <View style={styles.grid}>
       {items.map((k) => (
@@ -116,8 +118,8 @@ export function KpiGrid({ items }: { items: Kpi[] }) {
           disabled={!k.onPress}
           accessibilityLabel={`${k.label} : ${k.value}${k.hint ? `, ${k.hint}` : ''}`}
         >
-          <Text style={styles.kpiLabel}>{k.label}</Text>
-          <Text style={styles.kpiValue} numberOfLines={1} adjustsFontSizeToFit>
+          <Text style={[styles.kpiLabel, { fontSize: fs(12, big) }]}>{k.label}</Text>
+          <Text style={[styles.kpiValue, { fontSize: fs(20, big) }]} numberOfLines={1} adjustsFontSizeToFit>
             {k.value}
           </Text>
           {!!k.hint && (
@@ -146,6 +148,7 @@ export type QuickAction = {
 
 /** Quatre raccourcis : le premier en vert, le second en ocre, les autres en blanc. */
 export function ActionGrid({ actions }: { actions: QuickAction[] }) {
+  const big = useLargeText();
   return (
     <View style={styles.grid}>
       {actions.map((a, i) => {
@@ -162,9 +165,9 @@ export function ActionGrid({ actions }: { actions: QuickAction[] }) {
             onPress={a.onPress}
             accessibilityRole="button"
           >
-            <Icon name={a.icon} size={20} color={fg} />
+            <Icon name={a.icon} size={big ? 30 : 20} color={fg} />
             <View style={styles.flex}>
-              <Text style={[styles.actionText, { color: fg }]}>{a.label}</Text>
+              <Text style={[styles.actionText, { color: fg, fontSize: fs(14, big) }]}>{a.label}</Text>
               {!!a.hint && (
                 <Text style={[styles.actionHint, { color: fg }]}>{a.hint}</Text>
               )}
@@ -243,6 +246,7 @@ export function ListRow({
   onPress?: () => void;
 }) {
   const t = TONES[tone];
+  const big = useLargeText();
   return (
     <Pressable
       style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}
@@ -250,15 +254,15 @@ export function ListRow({
       disabled={!onPress}
       accessibilityRole={onPress ? 'button' : undefined}
     >
-      <View style={[styles.rowIcon, { backgroundColor: t.bg }]}>
-        <Icon name={icon} size={20} color={t.icon} />
+      <View style={[styles.rowIcon, { backgroundColor: t.bg }, big && { width: 52, height: 52 }]}>
+        <Icon name={icon} size={big ? 28 : 20} color={t.icon} />
       </View>
       <View style={styles.flex}>
-        <Text style={styles.rowTitle} numberOfLines={2}>
+        <Text style={[styles.rowTitle, { fontSize: fs(14, big) }]} numberOfLines={big ? 3 : 2}>
           {title}
         </Text>
         {!!subtitle && (
-          <Text style={styles.rowSub} numberOfLines={2}>
+          <Text style={[styles.rowSub, { fontSize: fs(12, big) }]} numberOfLines={2}>
             {subtitle}
           </Text>
         )}

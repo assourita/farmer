@@ -30,6 +30,10 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'verifier/:token',
+    loadComponent: () => import('./features/verify/verify.component').then((m) => m.VerifyComponent),
+  },
+  {
     path: 'marche',
     loadComponent: () =>
       import('./features/public-market/public-market.component').then((m) => m.PublicMarketComponent),
@@ -319,6 +323,23 @@ export const routes: Routes = [
         canActivate: [permissionGuard('tasks')],
         loadComponent: () =>
           import('./features/tasks/tasks.component').then((m) => m.TasksComponent),
+      },
+      {
+        path: 'farm-map',
+        canActivate: [permissionGuard('farmMap')],
+        loadComponent: () =>
+          import('./features/farm-map/farm-map.component').then((m) => m.FarmMapComponent),
+      },
+      {
+        path: 'compare',
+        canActivate: [permissionGuard('compare')],
+        loadComponent: () =>
+          import('./features/compare/compare.component').then((m) => m.CompareComponent),
+      },
+      {
+        path: 'help',
+        loadComponent: () =>
+          import('./features/help/help.component').then((m) => m.HelpComponent),
       },
       {
         path: 'plan',

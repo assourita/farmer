@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Switch } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { colors, radius, spacing, shadow, themeForRole } from '../theme';
 import {
@@ -10,8 +10,10 @@ import {
 import { FeatureTile } from '../viz';
 import { useShell } from '../shell/ShellContext';
 import { logoutSession } from '../authSession';
+import { setLargeText, useLargeText } from '../textScale';
 
 export function ProfileScreen({ navigation }: any) {
+  const large = useLargeText();
   const {
     farmName,
     roleLabel,
@@ -60,6 +62,22 @@ export function ProfileScreen({ navigation }: any) {
         <Text style={styles.cardSub}>{farmName}</Text>
       </Card>
 
+      <SectionLabel label="Affichage" />
+      <Card>
+        <View style={styles.switchRow}>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.cardTitle, large && { fontSize: 20 }]}>Grande écriture</Text>
+            <Text style={styles.cardSub}>Textes, boutons et pictogrammes plus grands.</Text>
+          </View>
+          <Switch
+            value={large}
+            onValueChange={(v) => void setLargeText(v)}
+            trackColor={{ true: colors.greenSecondary, false: colors.line }}
+            accessibilityLabel="Grande écriture"
+          />
+        </View>
+      </Card>
+
       <FeatureTile
         wide
         scene="pilotage"
@@ -89,6 +107,7 @@ export function ProfileScreen({ navigation }: any) {
 }
 
 const styles = StyleSheet.create({
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   container: { padding: spacing.xl, backgroundColor: colors.bg, flexGrow: 1 },
   identity: {
     alignItems: 'center',

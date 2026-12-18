@@ -1,5 +1,6 @@
 from django.urls import path
 
+from .public import PublicVerifyView, VerifyLinkView, VerifyQrView
 from .views import (
     TraceCertificateDetailView,
     TraceCertificateListCreateView,
@@ -9,6 +10,9 @@ from .views import (
 )
 
 urlpatterns = [
+    path("verify/<str:token>/", PublicVerifyView.as_view(), name="trace-public-verify"),
+    path("animals/<uuid:id>/verify-link/", VerifyLinkView.as_view(), name="trace-verify-link"),
+    path("animals/<uuid:id>/verify-qr.svg", VerifyQrView.as_view(), name="trace-verify-qr"),
     path("lookup/", TraceLookupView.as_view(), name="trace-lookup"),
     path("dossier/", TraceDossierView.as_view(), name="trace-dossier"),
     path(

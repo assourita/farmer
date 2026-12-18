@@ -82,6 +82,146 @@
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 16px rgba(0, 0, 0, 0.2);
 }
 
+/* « Plein soleil » : fort contraste pour l'écran en extérieur. */
+[data-theme='sun'] {
+  color-scheme: light;
+  --green-deep: #003d1a;
+  --green-primary: #005a24;
+  --green-secondary: #00752f;
+  --green-soft: #c8f5d6;
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #ffffff;
+  --surface-3: #e6e6e6;
+  --ink: #000000;
+  --muted: #1f1f1f;
+  --line: #000000;
+  --line-strong: #000000;
+  --accent: #005a24;
+  --accent-hover: #003d1a;
+  --accent-soft: #c8f5d6;
+  --accent-line: #005a24;
+  --on-accent: #ffffff;
+  --sidebar-bg: #002912;
+  --warn: #b45309;
+  --warn-soft: #fff1c2;
+  --warn-line: #7c3a00;
+  --warn-ink: #5c2a00;
+  --danger: #b00000;
+  --danger-soft: #ffe0e0;
+  --danger-line: #b00000;
+  --info: #0033a0;
+  --info-soft: #e0e8ff;
+  --shadow: none;
+}
+
+[data-theme='sun'] body {
+  font-weight: 600;
+}
+
+[data-theme='sun'] .card,
+[data-theme='sun'] .kpi,
+[data-theme='sun'] input,
+[data-theme='sun'] select,
+[data-theme='sun'] textarea {
+  border: 2px solid #000 !important;
+}
+
+[data-theme='sun'] button:not(.ghost):not(.btn-o) {
+  font-weight: 800;
+}
+
+[data-theme='sun'] :focus-visible {
+  outline: 3px solid #ff9f00 !important;
+  outline-offset: 2px;
+}
+
+/* Grande écriture : tout grossit (rem), les zones de clic aussi. */
+[data-text='large'] {
+  font-size: 118.75%;
+}
+
+[data-text='large'] button,
+[data-text='large'] .btn-link,
+[data-text='large'] input,
+[data-text='large'] select {
+  min-height: 2.9rem;
+}
+
+/* Mode sombre : teintes douces des pastilles et encarts colorés. */
+[data-theme='dark'] .pill.ok,
+[data-theme='dark'] .chip:not(.amber):not(.red),
+[data-theme='dark'] td.best,
+[data-theme='dark'] .vacc,
+[data-theme='dark'] .prices .min {
+  background: #14372a !important;
+  color: #a7f3c5 !important;
+}
+
+[data-theme='dark'] .badge,
+[data-theme='dark'] .chip.amber,
+[data-theme='dark'] .lg.amber {
+  background: #36290f !important;
+  color: #fcd34d !important;
+}
+
+[data-theme='dark'] .chip.red,
+[data-theme='dark'] .lg.red {
+  background: #3a1a1b !important;
+  color: #fca5a5 !important;
+}
+
+[data-theme='dark'] img[alt^='QR'] {
+  background: #fff;
+}
+
+/* Cartes cliquables : légère élévation au survol. */
+a.card,
+a.kpi,
+button.kpi,
+.kpi[role='button'],
+.card.clickable {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+a.card:hover,
+a.kpi:hover,
+button.kpi:hover,
+.kpi[role='button']:hover,
+.card.clickable:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(23, 37, 28, 0.1);
+}
+
+/* Barres et jauges : elles « poussent » à l'affichage. */
+@keyframes fm-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes fm-grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+.meter > span,
+.stack-bar .seg,
+.fill > i {
+  transform-origin: left;
+  animation: fm-grow-x 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 *,
 *::before,
 *::after {
@@ -852,6 +992,22 @@ a.with-icon {
   font-size: 0.88rem;
   padding: 0.6rem 0;
   margin: 0;
+}
+
+/* Écran vide dans une carte : petite illustration de la ferme au-dessus du texte. */
+.card > .empty-line:only-child,
+.card > .empty-line:last-child:first-of-type {
+  text-align: center;
+  padding: 1.2rem 0.5rem 0.6rem;
+
+  &::before {
+    content: '';
+    display: block;
+    width: 132px;
+    height: 84px;
+    margin: 0 auto 0.6rem;
+    background: url('/illustrations/empty-farm.svg') center / contain no-repeat;
+  }
 }
 
 .badge {

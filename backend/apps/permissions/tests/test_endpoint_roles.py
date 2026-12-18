@@ -408,6 +408,8 @@ def test_sync_operations_list_is_private_without_audit_right(ctx):
 
 # Vues volontairement sans permission de rôle (contrôle propre ou hors ferme).
 VIEWS_WITHOUT_ROLE_CHECK = {
+    # Page publique de vérification par QR (jeton signé, lecture seule).
+    "apps.traceability.public.PublicVerifyView",
     "apps.farms.views.MyFarmsView",
     "apps.farms.views.FarmOnboardView",
     "apps.farms.views.FarmCreateView",
