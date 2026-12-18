@@ -137,10 +137,11 @@ def test_accounting_export_csv(report_ctx):
         notes="Sortie manuelle",
         occurred_at=now,
     )
-    today = date.today().isoformat()
+    # Juste après minuit, la date du PC et celle de la ferme (Bamako) diffèrent.
+    days = sorted({date.today(), timezone.localdate()})
     res = report_ctx["client"].get(
         "/api/reports/accounting-export/",
-        {"from": today, "to": today},
+        {"from": days[0].isoformat(), "to": days[-1].isoformat()},
     )
     assert res.status_code == status.HTTP_200_OK
     assert "text/csv" in res["Content-Type"]
