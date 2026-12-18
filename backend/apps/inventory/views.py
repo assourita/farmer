@@ -58,6 +58,8 @@ class LowStockListView(FarmQuerysetMixin, generics.ListAPIView):
     permission_classes = [IsAuthenticated, HasFarmPermission]
     required_permissions = ("inventory.view",)
     serializer_class = InventoryItemSerializer
+    filterset_fields = ("category",)
+    search_fields = ("code", "name", "location")
 
     def get_queryset(self):
         farm = self.get_farm()

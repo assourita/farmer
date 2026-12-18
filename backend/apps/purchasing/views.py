@@ -37,6 +37,13 @@ class PurchaseRequestListCreateView(FarmQuerysetMixin, generics.ListCreateAPIVie
         "supplier", "requested_by"
     )
     filterset_fields = ("status", "category", "supplier")
+    search_fields = ("number", "notes", "supplier__name", "items__description")
+
+    def get_queryset(self):
+        requests = super().get_queryset()
+        if self.request.query_params.get("mine") == "1":
+            requests = requests.filter(requested_by=self.request.user)
+        return requests
 
     def get_serializer_context(self):
         ctx = super().get_serializer_context()
@@ -135,6 +142,7 @@ class PurchaseOrderListView(FarmQuerysetMixin, generics.ListAPIView):
     serializer_class = PurchaseOrderSerializer
     queryset = PurchaseOrder.objects.prefetch_related("items").select_related("supplier")
     filterset_fields = ("status", "supplier", "purchase_request")
+    search_fields = ("number", "supplier__name")
 
 
 class PurchaseOrderDetailView(FarmQuerysetMixin, generics.RetrieveAPIView):

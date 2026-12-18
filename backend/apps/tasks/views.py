@@ -1,3 +1,4 @@
+from django.db.models import Q
 from rest_framework import generics, status
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import IsAuthenticated
@@ -29,7 +30,14 @@ class TaskListCreateView(FarmQuerysetMixin, generics.ListCreateAPIView):
     queryset = Task.objects.select_related(
         "assigned_employee", "animal", "batch", "enclosure", "building"
     )
-    filterset_fields = ("status", "priority", "assigned_employee", "animal")
+    filterset_fields = {
+        "status": ["exact"],
+        "priority": ["exact"],
+        "assigned_employee": ["exact"],
+        "animal": ["exact"],
+        "due_at": ["gte", "lt"],
+        "completed_at": ["gte"],
+    }
     search_fields = ("title", "description")
     ordering_fields = ("due_at", "priority", "created_at")
 
@@ -42,7 +50,16 @@ class TaskListCreateView(FarmQuerysetMixin, generics.ListCreateAPIView):
     def get_queryset(self):
         farm = self.get_farm()
         mark_overdue_tasks(farm)
-        return super().get_queryset()
+        tasks = super().get_queryset()
+        if self.request.query_params.get("mine") == "1":
+            # Mes tâches et celles que personne n'a encore : comme can_update_task.
+            user = self.request.user
+            tasks = tasks.filter(
+                Q(assigned_user=user)
+                | Q(assigned_employee__user=user)
+                | Q(assigned_user=None, assigned_employee=None)
+            )
+        return tasks
 
     def perform_create(self, serializer):
         task = serializer.save(farm=self.get_farm(), created_by=self.request.user)

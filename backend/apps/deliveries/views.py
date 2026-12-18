@@ -18,8 +18,11 @@ class DeliveryListCreateView(FarmQuerysetMixin, generics.ListCreateAPIView):
         "POST": ("sales.manage",),
     }
     serializer_class = DeliveryNoteSerializer
-    queryset = DeliveryNote.objects.prefetch_related("items")
+    queryset = DeliveryNote.objects.select_related(
+        "sales_order__customer"
+    ).prefetch_related("items")
     filterset_fields = ("status", "sales_order")
+    search_fields = ("number", "sales_order__number", "sales_order__customer__name")
 
     def get_serializer_context(self):
         ctx = super().get_serializer_context()

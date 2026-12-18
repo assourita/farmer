@@ -1,5 +1,6 @@
 from decimal import Decimal, InvalidOperation
 
+from django.db.models import Exists, OuterRef
 from rest_framework import generics, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -8,6 +9,7 @@ from rest_framework.views import APIView
 from apps.common.api import FarmQuerysetMixin, get_request_farm
 from apps.deliveries.serializers import DeliveryNoteSerializer
 from apps.deliveries.services import deliver_remaining_from_order
+from apps.invoicing.models import Invoice
 from apps.invoicing.serializers import InvoiceSerializer
 from apps.permissions.rbac import HasFarmPermission
 
@@ -25,6 +27,7 @@ class SalesQuoteListCreateView(FarmQuerysetMixin, generics.ListCreateAPIView):
     serializer_class = SalesQuoteSerializer
     queryset = SalesQuote.objects.prefetch_related("items").select_related("customer")
     filterset_fields = ("status", "customer")
+    search_fields = ("number", "customer__name")
 
     def get_serializer_context(self):
         ctx = super().get_serializer_context()
@@ -52,8 +55,20 @@ class SalesOrderListCreateView(FarmQuerysetMixin, generics.ListCreateAPIView):
         "POST": ("sales.manage",),
     }
     serializer_class = SalesOrderSerializer
-    queryset = SalesOrder.objects.prefetch_related("items").select_related("customer")
+    queryset = (
+        SalesOrder.objects.prefetch_related("items")
+        .select_related("customer")
+        .annotate(
+            is_invoiced=Exists(
+                Invoice.objects.filter(
+                    sales_order=OuterRef("pk"),
+                    invoice_type=Invoice.InvoiceType.CUSTOMER,
+                ).exclude(status=Invoice.Status.CANCELLED)
+            )
+        )
+    )
     filterset_fields = ("status", "customer", "quote")
+    search_fields = ("number", "customer__name")
 
     def get_serializer_context(self):
         ctx = super().get_serializer_context()

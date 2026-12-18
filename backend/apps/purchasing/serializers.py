@@ -32,6 +32,10 @@ class PurchaseRequestItemSerializer(serializers.ModelSerializer):
 
 class PurchaseRequestSerializer(serializers.ModelSerializer):
     items = PurchaseRequestItemSerializer(many=True, required=False)
+    supplier_name = serializers.CharField(
+        source="supplier.name", read_only=True, default=None
+    )
+    requested_by_name = serializers.SerializerMethodField()
 
     class Meta:
         model = PurchaseRequest
@@ -41,7 +45,9 @@ class PurchaseRequestSerializer(serializers.ModelSerializer):
             "category",
             "status",
             "supplier",
+            "supplier_name",
             "requested_by",
+            "requested_by_name",
             "approved_by",
             "approved_at",
             "rejection_reason",
@@ -63,6 +69,10 @@ class PurchaseRequestSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         )
+
+    def get_requested_by_name(self, obj):
+        user = obj.requested_by
+        return (user.get_full_name() or user.username) if user else None
 
     def create(self, validated_data):
         items_data = validated_data.pop("items", [])
@@ -115,6 +125,7 @@ class PurchaseOrderItemSerializer(serializers.ModelSerializer):
 
 class PurchaseOrderSerializer(serializers.ModelSerializer):
     items = PurchaseOrderItemSerializer(many=True, read_only=True)
+    supplier_name = serializers.CharField(source="supplier.name", read_only=True)
 
     class Meta:
         model = PurchaseOrder
@@ -123,6 +134,7 @@ class PurchaseOrderSerializer(serializers.ModelSerializer):
             "number",
             "purchase_request",
             "supplier",
+            "supplier_name",
             "status",
             "ordered_at",
             "notes",

@@ -27,6 +27,7 @@ class SalesQuoteItemSerializer(serializers.ModelSerializer):
 
 class SalesQuoteSerializer(serializers.ModelSerializer):
     items = SalesQuoteItemSerializer(many=True)
+    customer_name = serializers.CharField(source="customer.name", read_only=True)
 
     class Meta:
         model = SalesQuote
@@ -34,6 +35,7 @@ class SalesQuoteSerializer(serializers.ModelSerializer):
             "id",
             "number",
             "customer",
+            "customer_name",
             "status",
             "quoted_at",
             "valid_until",
@@ -118,6 +120,8 @@ class SalesOrderItemSerializer(serializers.ModelSerializer):
 
 class SalesOrderSerializer(serializers.ModelSerializer):
     items = SalesOrderItemSerializer(many=True, required=False)
+    customer_name = serializers.CharField(source="customer.name", read_only=True)
+    is_invoiced = serializers.BooleanField(read_only=True, default=False)
 
     class Meta:
         model = SalesOrder
@@ -126,6 +130,8 @@ class SalesOrderSerializer(serializers.ModelSerializer):
             "number",
             "quote",
             "customer",
+            "customer_name",
+            "is_invoiced",
             "status",
             "ordered_at",
             "notes",

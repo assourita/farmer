@@ -1,7 +1,12 @@
+from decimal import Decimal
+
+from django.db.models import DecimalField, F, OuterRef, Subquery, Sum, Value
+from django.db.models.functions import Coalesce
 from rest_framework import generics
 from rest_framework.permissions import IsAuthenticated
 
 from apps.common.api import FarmQuerysetMixin, assert_same_farm
+from apps.invoicing.models import Invoice
 from apps.permissions.rbac import HasFarmPermission
 from apps.permissions.services import user_has_any_permission
 
@@ -32,6 +37,22 @@ class PartnerVisibilityMixin(FarmQuerysetMixin):
         )
 
 
+def _open_balance(invoice_type):
+    """Reste dû du partenaire, hors factures annulées (cf. partner_balance)."""
+    total = (
+        Invoice.objects.filter(partner=OuterRef("pk"), invoice_type=invoice_type)
+        .exclude(status=Invoice.Status.CANCELLED)
+        .order_by()
+        .values("partner")
+        .annotate(due=Sum(F("total_xof") - F("amount_paid_xof")))
+        .values("due")
+    )
+    money = DecimalField(max_digits=16, decimal_places=0)
+    return Coalesce(
+        Subquery(total, output_field=money), Value(Decimal("0")), output_field=money
+    )
+
+
 class PartnerListCreateView(PartnerVisibilityMixin, generics.ListCreateAPIView):
     permission_classes = [IsAuthenticated, HasFarmPermission]
     permission_map = {
@@ -42,6 +63,19 @@ class PartnerListCreateView(PartnerVisibilityMixin, generics.ListCreateAPIView):
     queryset = BusinessPartner.objects.all()
     filterset_fields = ("partner_type", "is_active")
     search_fields = ("name", "phone", "city")
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        if not user_has_any_permission(
+            user=self.request.user,
+            farm=self.get_farm(),
+            codes=("invoices.view", "payments.view", "finance.view"),
+        ):
+            return qs
+        return qs.annotate(
+            receivable_xof=_open_balance(Invoice.InvoiceType.CUSTOMER),
+            payable_xof=_open_balance(Invoice.InvoiceType.SUPPLIER),
+        )
 
 
 class PartnerDetailView(PartnerVisibilityMixin, generics.RetrieveUpdateAPIView):

@@ -8,6 +8,7 @@ from rest_framework.views import APIView
 from apps.common.api import get_request_farm
 from apps.invoicing.models import Invoice
 from apps.permissions.rbac import HasFarmPermission
+from apps.permissions.services import get_user_permission_codes
 from apps.reports.accounting_export import render_accounting_csv
 from apps.reports.pdf import build_invoice_pdf
 from apps.reports.consolidation import owner_consolidation
@@ -21,13 +22,31 @@ from apps.reports.services import (
 )
 
 
+def visible_commercial(data: dict, codes: set[str]) -> dict:
+    """Ventes et créances : sales.view. Achats et dettes : purchases.view."""
+    if "finance.view" in codes:
+        return data
+    hidden = ()
+    if "sales.view" not in codes:
+        hidden += ("sales_", "customer_")
+    if "purchases.view" not in codes:
+        hidden += ("purchase_", "supplier_")
+    return {k: v for k, v in data.items() if not k.startswith(hidden)}
+
+
 class ReportDashboardView(APIView):
     permission_classes = [IsAuthenticated, HasFarmPermission]
     required_any_permissions = ("dashboard.view", "reports.view")
 
     def get(self, request):
         farm = get_request_farm(request)
-        return Response(dashboard_bundle(farm=farm))
+        data = dashboard_bundle(farm=farm)
+        codes = get_user_permission_codes(user=request.user, farm=farm)
+        data["commercial"] = visible_commercial(data["commercial"], codes)
+        if "finance.view" not in codes:
+            # L'accueil de tous les rôles passe ici : pas de trésorerie sans le droit.
+            data["finance"] = {"overdue_tasks": data["finance"]["overdue_tasks"]}
+        return Response(data)
 
 
 class ReportLivestockView(APIView):
@@ -54,12 +73,13 @@ class ReportCommercialView(APIView):
 
     def get(self, request):
         farm = get_request_farm(request)
-        return Response(commercial_summary(farm=farm))
+        codes = get_user_permission_codes(user=request.user, farm=farm)
+        return Response(visible_commercial(commercial_summary(farm=farm), codes))
 
 
 class ReportFinanceView(APIView):
     permission_classes = [IsAuthenticated, HasFarmPermission]
-    required_any_permissions = ("reports.view", "finance.view")
+    required_any_permissions = ("finance.view",)
 
     def get(self, request):
         farm = get_request_farm(request)
@@ -70,7 +90,7 @@ class OwnerPeriodView(APIView):
     """Snapshot période pour le pilotage propriétaire (presets UI)."""
 
     permission_classes = [IsAuthenticated, HasFarmPermission]
-    required_any_permissions = ("dashboard.view", "reports.view")
+    required_any_permissions = ("finance.view",)
 
     def get(self, request):
         farm = get_request_farm(request)
@@ -134,7 +154,7 @@ class AccountingExportCsvView(APIView):
     """Export CSV (Excel FR) : paiements, mouvements trésorerie, factures période."""
 
     permission_classes = [IsAuthenticated, HasFarmPermission]
-    required_any_permissions = ("finance.view", "reports.view")
+    required_any_permissions = ("finance.view",)
 
     def get(self, request):
         farm = get_request_farm(request)

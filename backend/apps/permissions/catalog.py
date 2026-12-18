@@ -94,6 +94,7 @@ ROLE_PERMISSION_MAP = {
         "animals.update",
         "batches.view",
         "batches.manage",
+        "eggs.view",
         "health.view",
         "health.manage",
         "health.report",
@@ -137,6 +138,7 @@ ROLE_PERMISSION_MAP = {
         "animals.update",
         "batches.view",
         "batches.manage",
+        "eggs.view",
         "health.view",
         "health.report",
         "health.validate",
@@ -172,6 +174,7 @@ ROLE_PERMISSION_MAP = {
     ),
     Role.SystemCode.ACCOUNTANT: (
         "dashboard.view",
+        "employees.view",
         "partners.view",
         "purchases.view",
         "sales.view",

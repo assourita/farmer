@@ -17,7 +17,7 @@ from .serializers import AnimalSerializer, WeightRecordSerializer
 class AnimalListCreateView(FarmQuerysetMixin, generics.ListCreateAPIView):
     permission_classes = [IsAuthenticated, HasFarmPermission]
     permission_map = {
-        "GET": ("animals.view",),
+        "GET": ("animals.view", "sales.manage"),
         "POST": ("animals.create", "animals.update"),
     }
     serializer_class = AnimalSerializer

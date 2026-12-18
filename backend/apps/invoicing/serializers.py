@@ -28,6 +28,7 @@ class InvoiceSerializer(serializers.ModelSerializer):
     balance_due_xof = serializers.DecimalField(
         max_digits=14, decimal_places=0, read_only=True
     )
+    partner_name = serializers.CharField(source="partner.name", read_only=True)
 
     class Meta:
         model = Invoice
@@ -37,6 +38,7 @@ class InvoiceSerializer(serializers.ModelSerializer):
             "invoice_type",
             "status",
             "partner",
+            "partner_name",
             "purchase_order",
             "sales_order",
             "delivery_note",

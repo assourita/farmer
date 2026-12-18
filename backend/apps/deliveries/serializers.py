@@ -15,6 +15,10 @@ class DeliveryNoteItemSerializer(serializers.ModelSerializer):
 
 class DeliveryNoteSerializer(serializers.ModelSerializer):
     items = DeliveryNoteItemSerializer(many=True)
+    order_number = serializers.CharField(source="sales_order.number", read_only=True)
+    customer_name = serializers.CharField(
+        source="sales_order.customer.name", read_only=True
+    )
 
     class Meta:
         model = DeliveryNote
@@ -22,6 +26,8 @@ class DeliveryNoteSerializer(serializers.ModelSerializer):
             "id",
             "number",
             "sales_order",
+            "order_number",
+            "customer_name",
             "status",
             "delivered_at",
             "delivered_by",

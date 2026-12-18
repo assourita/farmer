@@ -17,6 +17,7 @@ class InvoiceListCreateView(FarmQuerysetMixin, generics.ListCreateAPIView):
     serializer_class = InvoiceSerializer
     queryset = Invoice.objects.prefetch_related("items").select_related("partner")
     filterset_fields = ("invoice_type", "status", "partner")
+    search_fields = ("number", "partner__name")
 
     def get_serializer_context(self):
         ctx = super().get_serializer_context()
