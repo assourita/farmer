@@ -1,28 +1,22 @@
 import React, { useCallback, useState } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  Pressable,
-  StyleSheet,
-  Alert,
-  FlatList,
-} from 'react-native';
+import { Alert } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
 import { useFocusEffect } from '@react-navigation/native';
-import { FormScroll } from '../keyboard';
 import { fetchPurchaseOrders, receivePurchaseOrder } from '../api';
+import {
+  Banner,
+  formatFcfa,
+  ListCard,
+  ListRow,
+  Segmented,
+} from '../blocks';
+import { confirmQueued, FormPage, SelectField, Stepper, TextBox } from '../form';
 import {
   CachedInventoryItem,
   enqueueOperation,
   getCachedInventoryItems,
 } from '../sync';
-import { colors, spacing, themeForRole } from '../theme';
-import {
-  Badge,
-  PrimaryButton,
-} from '../ui';
-import { useShell } from '../shell/ShellContext';
+import { PrimaryButton } from '../ui';
 
 type Mode = 'orders' | 'manual';
 
@@ -33,23 +27,19 @@ function remainingLines(order: any) {
 }
 
 export function StockReceiveScreen() {
-  const { roleCode } = useShell();
-  const theme = themeForRole(roleCode || 'STOREKEEPER');
   const [mode, setMode] = useState<Mode>('orders');
   const [items, setItems] = useState<CachedInventoryItem[]>([]);
   const [orders, setOrders] = useState<any[]>([]);
   const [online, setOnline] = useState(true);
+  const [error, setError] = useState('');
   const [itemId, setItemId] = useState('');
-  const [quantity, setQuantity] = useState('');
+  const [quantity, setQuantity] = useState('1');
   const [reference, setReference] = useState('');
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
 
   const refresh = useCallback(async () => {
-    const list = await getCachedInventoryItems();
-    setItems(list);
-    setItemId((prev) => prev || (list[0]?.id ?? ''));
-
+    setItems(await getCachedInventoryItems());
     const net = await NetInfo.fetch();
     setOnline(!!net.isConnected);
     if (!net.isConnected) {
@@ -63,29 +53,27 @@ export function StockReceiveScreen() {
           ['CONFIRMED', 'PARTIALLY_RECEIVED'].includes(o.status)
         )
       );
+      setError('');
     } catch (e: any) {
-      Alert.alert('Erreur', e?.message || 'Commandes indisponibles');
+      setError(e?.message || 'Commandes indisponibles');
     }
   }, []);
 
   useFocusEffect(
     useCallback(() => {
-      refresh();
+      void refresh();
     }, [refresh])
   );
 
   const receiveOrder = (order: any) => {
-    if (!online) {
-      Alert.alert('En ligne requis', 'Réception commande impossible hors ligne.');
-      return;
-    }
+    const lines = remainingLines(order);
     Alert.alert(
-      'Réceptionner',
-      `${order.number} — réceptionner le reste (${remainingLines(order)} ligne(s)) ?`,
+      'Tout réceptionner ?',
+      `${order.number} : ${lines} article${lines > 1 ? 's' : ''} restant${lines > 1 ? 's' : ''}. Le stock sera mis à jour.`,
       [
         { text: 'Annuler', style: 'cancel' },
         {
-          text: 'OK',
+          text: 'Réceptionner',
           onPress: async () => {
             setBusy(true);
             try {
@@ -94,11 +82,11 @@ export function StockReceiveScreen() {
               });
               await refresh();
               Alert.alert(
-                'Réception OK',
-                `${receipt.number || 'BR'} — stock mis à jour`
+                'Réception validée',
+                `${receipt.number || 'Bon de réception'} : stock mis à jour.`
               );
             } catch (e: any) {
-              Alert.alert('Erreur', e?.message || 'Réception échouée');
+              Alert.alert('Réception refusée', e?.message || 'Réessayez.');
             } finally {
               setBusy(false);
             }
@@ -109,13 +97,9 @@ export function StockReceiveScreen() {
   };
 
   const saveManual = async () => {
-    if (!itemId || !quantity.trim()) {
-      Alert.alert('Champs requis', 'Article et quantité sont obligatoires.');
-      return;
-    }
     const qty = Number(quantity.replace(',', '.'));
-    if (!qty || qty <= 0) {
-      Alert.alert('Quantité', 'Indiquez une quantité positive.');
+    if (!itemId || !qty || qty <= 0) {
+      Alert.alert('Champs manquants', 'L’article et la quantité sont obligatoires.');
       return;
     }
     setBusy(true);
@@ -128,215 +112,89 @@ export function StockReceiveScreen() {
         notes: notes.trim(),
         moved_at: new Date().toISOString(),
       });
-      Alert.alert('En file', 'Réception en attente de synchronisation.');
-      setQuantity('');
+      setQuantity('1');
       setReference('');
       setNotes('');
+      await confirmQueued('Réception enregistrée');
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <View style={styles.container}>
-
-<View style={styles.seg}>
-        <Pressable
-          style={[styles.segBtn, mode === 'orders' && styles.segOn]}
-          onPress={() => setMode('orders')}
-        >
-          <Text style={[styles.segText, mode === 'orders' && styles.segTextOn]}>
-            Commandes
-          </Text>
-        </Pressable>
-        <Pressable
-          style={[styles.segBtn, mode === 'manual' && styles.segOn]}
-          onPress={() => setMode('manual')}
-        >
-          <Text style={[styles.segText, mode === 'manual' && styles.segTextOn]}>
-            Hors ligne
-          </Text>
-        </Pressable>
-      </View>
-
-      {mode === 'orders' ? (
-        <FlatList
-          data={orders}
-          keyExtractor={(item) => item.id}
-          ListEmptyComponent={
-            <Text style={styles.empty}>
-              {online
-                ? 'Aucune commande à réceptionner (CONFIRMÉE / partielle).'
-                : 'Hors ligne — passez en mode manuel ou reconnectez-vous.'}
-            </Text>
-          }
-          renderItem={({ item }) => (
-            <Pressable
-              style={styles.card}
-              onPress={() => receiveOrder(item)}
-              disabled={busy}
-            >
-              <View style={styles.row}>
-                <Text style={styles.title}>{item.number}</Text>
-                <Badge
-                  label={item.status}
-                  tone={
-                    item.status === 'PARTIALLY_RECEIVED' ? 'warn' : 'ok'
-                  }
-                />
-              </View>
-              <Text style={styles.sub}>
-                {item.total_xof} FCFA · reste {remainingLines(item)} ligne(s)
-              </Text>
-              <Text style={styles.cta}>Toucher pour réceptionner →</Text>
-            </Pressable>
-          )}
-        />
-      ) : (
-        <FormScroll>
-          <View style={styles.panel}>
-            <Text style={styles.label}>Article *</Text>
-            {items.length === 0 ? (
-              <Text style={styles.empty}>
-                Aucun article en cache — synchronisez.
-              </Text>
-            ) : (
-              items.map((i) => (
-                <Pressable
-                  key={i.id}
-                  style={[styles.chip, itemId === i.id && styles.chipOn]}
-                  onPress={() => setItemId(i.id)}
-                >
-                  <Text style={styles.chipText}>
-                    {i.code} — {i.name} ({i.quantity_on_hand} {i.unit})
-                  </Text>
-                </Pressable>
-              ))
-            )}
-
-            <Text style={styles.label}>Quantité *</Text>
-            <TextInput
-              style={styles.input}
-              keyboardType="decimal-pad"
-              value={quantity}
-              onChangeText={setQuantity}
-              placeholder="ex. 50"
-              placeholderTextColor={colors.muted}
-            />
-
-            <Text style={styles.label}>Référence</Text>
-            <TextInput
-              style={styles.input}
-              value={reference}
-              onChangeText={setReference}
-              placeholder="N° BL / commande…"
-              placeholderTextColor={colors.muted}
-            />
-
-            <Text style={styles.label}>Notes</Text>
-            <TextInput
-              style={styles.input}
-              value={notes}
-              onChangeText={setNotes}
-              placeholderTextColor={colors.muted}
-            />
-          </View>
-
+    <FormPage
+      footer={
+        mode === 'manual' ? (
           <PrimaryButton
-            label="Enregistrer hors ligne"
+            label="Enregistrer la réception"
             onPress={saveManual}
             busy={busy}
             disabled={!items.length}
           />
-        </FormScroll>
+        ) : null
+      }
+    >
+      <Segmented
+        options={[
+          { key: 'orders', label: 'Commandes' },
+          { key: 'manual', label: 'Sans commande' },
+        ]}
+        value={mode}
+        onChange={setMode}
+      />
+      {mode === 'orders' ? (
+        <>
+          {!online && (
+            <Banner
+              icon="wifiOff"
+              tone="warn"
+              text="Les commandes demandent du réseau. Utilisez « Sans commande »."
+            />
+          )}
+          {!!error && <Banner icon="alert" tone="danger" text={error} />}
+          <ListCard empty="Aucune commande à réceptionner.">
+            {orders.map((o) => {
+              const partial = o.status === 'PARTIALLY_RECEIVED';
+              return (
+                <ListRow
+                  key={o.id}
+                  icon="truck"
+                  tone={partial ? 'warn' : 'info'}
+                  title={`${o.number}${o.supplier_name ? ` · ${o.supplier_name}` : ''}`}
+                  subtitle={`${remainingLines(o)} article(s) à recevoir · ${formatFcfa(o.total_xof)} FCFA`}
+                  pill={partial ? 'Partielle' : 'Attendue'}
+                  onPress={busy ? undefined : () => receiveOrder(o)}
+                />
+              );
+            })}
+          </ListCard>
+        </>
+      ) : (
+        <>
+          <SelectField
+            label="Article"
+            value={itemId}
+            onChange={setItemId}
+            options={items.map((i) => ({
+              key: i.id,
+              label: `${i.name} · ${Number(i.quantity_on_hand)} ${i.unit}`,
+              hint: i.code,
+            }))}
+          />
+          <Stepper
+            label="Quantité reçue"
+            value={quantity}
+            onChange={setQuantity}
+            unit={items.find((i) => i.id === itemId)?.unit}
+          />
+          <TextBox
+            label="Bon de livraison"
+            value={reference}
+            onChangeText={setReference}
+          />
+          <TextBox label="Remarque" value={notes} onChangeText={setNotes} />
+        </>
       )}
-    </View>
+    </FormPage>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.bg, padding: spacing.xl },
-  pageTitle: { fontSize: 22, fontWeight: '800', color: colors.ink },
-  pageSub: { color: colors.muted, marginBottom: 12, marginTop: 2 },
-  seg: {
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: 12,
-  },
-  segBtn: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: colors.lineSoft,
-    borderRadius: 14,
-    paddingVertical: 10,
-    alignItems: 'center',
-    backgroundColor: colors.surface,
-  },
-  segOn: {
-    borderColor: colors.greenPrimary,
-    backgroundColor: colors.greenSoft,
-  },
-  segText: { fontWeight: '700', color: colors.muted },
-  segTextOn: { color: colors.greenDeep },
-  empty: { textAlign: 'center', marginTop: 24, color: colors.muted },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: 18,
-    padding: 14,
-    marginBottom: 8,
-    borderWidth: 1,
-    borderColor: colors.lineSoft,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  title: { flex: 1, fontWeight: '700', color: colors.ink },
-  sub: { color: colors.muted, marginTop: 4 },
-  cta: {
-    color: colors.greenDeep,
-    fontWeight: '700',
-    marginTop: 8,
-    fontSize: 12,
-  },
-  panel: {
-    backgroundColor: colors.surface,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: colors.lineSoft,
-    padding: 14,
-    marginBottom: 14,
-  },
-  label: {
-    fontWeight: '700',
-    color: colors.ink,
-    marginTop: 10,
-    marginBottom: 6,
-    fontSize: 13,
-  },
-  chip: {
-    borderWidth: 1,
-    borderColor: colors.lineSoft,
-    backgroundColor: colors.greenMist,
-    borderRadius: 14,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    marginBottom: 6,
-  },
-  chipOn: {
-    borderColor: colors.greenPrimary,
-    backgroundColor: colors.greenSoft,
-  },
-  chipText: { color: colors.ink, fontWeight: '600' },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.lineSoft,
-    borderRadius: 14,
-    padding: 10,
-    backgroundColor: colors.greenMist,
-    marginBottom: 4,
-    color: colors.ink,
-  },
-});

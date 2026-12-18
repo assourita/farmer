@@ -1,86 +1,93 @@
-/** Design system terrain — vert sahel, surfaces douces, typo nette. */
+/** Couleurs et tailles des maquettes (docs/maquettes). */
 
 export const colors = {
-  greenDeep: '#0F3D2E',
-  greenPrimary: '#1B6B4A',
-  greenSecondary: '#2D9F6F',
-  greenSoft: '#E8F6EF',
-  greenMist: '#F0FAF5',
-  bg: '#F3F7F4',
-  bgWarm: '#EEF4F0',
+  greenDeep: '#0F3D22',
+  greenHeader: '#14532D',
+  greenPrimary: '#166534',
+  greenSecondary: '#15803D',
+  greenSoft: '#DCFCE7',
+  greenMist: '#F0FDF4',
+  bg: '#F4F6F4',
+  bgWarm: '#EEF1EE',
   surface: '#FFFFFF',
   surfaceElevated: '#FFFFFF',
-  ink: '#12241C',
-  inkSoft: '#2A3F35',
-  muted: '#6B7C73',
-  line: '#DCE6DF',
-  lineSoft: '#EAF0EC',
+  ink: '#17251C',
+  inkSoft: '#2A3A30',
+  muted: '#5F6B63',
+  line: '#E3E8E3',
+  inputLine: '#D9E0DA',
+  lineSoft: '#E3E8E3',
   warn: '#D97706',
-  warnSoft: '#FFF7ED',
+  /** Ocre des boutons : assez foncé pour un texte blanc lisible. */
+  ochreFill: '#B45309',
+  warnSoft: '#FEF3C7',
   danger: '#DC2626',
-  dangerSoft: '#FEF2F2',
-  info: '#0E7490',
-  infoSoft: '#ECFEFF',
-  overlay: 'rgba(15, 61, 46, 0.45)',
+  dangerSoft: '#FEE2E2',
+  info: '#2563EB',
+  infoSoft: '#DBEAFE',
+  overlay: 'rgba(8, 20, 12, 0.55)',
   white: '#FFFFFF',
+  onHeaderMuted: '#BFE3C9',
+  iconMuted: '#6B776F',
+  tabIdle: '#6B776F',
 };
 
-/** Accents par rôle — sidebar + hubs. */
+/** Libellés par rôle. Même vert pour tous : seul l’avatar change de couleur. */
 export const roleThemes: Record<
   string,
   { accent: string; soft: string; label: string; tagline: string }
 > = {
   FARM_MANAGER: {
-    accent: '#1B6B4A',
-    soft: '#E8F6EF',
+    accent: colors.greenPrimary,
+    soft: colors.greenSoft,
     label: 'Pilotage',
     tagline: 'Décider · approuver · diriger',
   },
   EMPLOYEE: {
-    accent: '#0F766E',
-    soft: '#ECFDF5',
+    accent: colors.greenPrimary,
+    soft: colors.greenSoft,
     label: 'Terrain',
     tagline: 'Exécuter · collecter · signaler',
   },
   LIVESTOCK_MANAGER: {
-    accent: '#B45309',
-    soft: '#FFF7ED',
+    accent: colors.greenPrimary,
+    soft: colors.greenSoft,
     label: 'Élevage',
     tagline: 'Lots · effectifs · performances',
   },
   VET: {
-    accent: '#BE123C',
-    soft: '#FFF1F2',
+    accent: colors.greenPrimary,
+    soft: colors.greenSoft,
     label: 'Sanitaire',
     tagline: 'Soigner · prévenir · rappeler',
   },
   STOREKEEPER: {
-    accent: '#1D4ED8',
-    soft: '#EFF6FF',
+    accent: colors.greenPrimary,
+    soft: colors.greenSoft,
     label: 'Magasin',
     tagline: 'Réception · sortie · seuils',
   },
   ACCOUNTANT: {
-    accent: '#6D28D9',
-    soft: '#F5F3FF',
+    accent: colors.greenPrimary,
+    soft: colors.greenSoft,
     label: 'Finance',
     tagline: 'Trésorerie · créances · paiements',
   },
   SALES: {
-    accent: '#C2410C',
-    soft: '#FFF7ED',
+    accent: colors.greenPrimary,
+    soft: colors.greenSoft,
     label: 'Commercial',
     tagline: 'Clients · ventes · factures',
   },
   OWNER: {
-    accent: '#0F3D2E',
-    soft: '#F0FAF5',
+    accent: colors.greenPrimary,
+    soft: colors.greenSoft,
     label: 'Propriétaire',
     tagline: 'Consolider · superviser · lire',
   },
   ADMIN: {
-    accent: '#334155',
-    soft: '#F1F5F9',
+    accent: colors.greenPrimary,
+    soft: colors.greenSoft,
     label: 'Administration',
     tagline: 'Comptes · rôles · réglages',
   },
@@ -88,6 +95,22 @@ export const roleThemes: Record<
 
 export function themeForRole(code?: string | null) {
   return roleThemes[code || ''] || roleThemes.EMPLOYEE;
+}
+
+const roleAvatars: Record<string, { bg: string; fg: string }> = {
+  OWNER: { bg: '#DDD6FE', fg: '#5B21B6' },
+  ADMIN: { bg: '#BAE6FD', fg: '#075985' },
+  FARM_MANAGER: { bg: '#FCD34D', fg: '#78350F' },
+  LIVESTOCK_MANAGER: { bg: '#FED7AA', fg: '#9A3412' },
+  VET: { bg: '#FECACA', fg: '#991B1B' },
+  STOREKEEPER: { bg: '#E2E8F0', fg: '#334155' },
+  ACCOUNTANT: { bg: '#BBF7D0', fg: '#166534' },
+  SALES: { bg: '#FBCFE8', fg: '#9D174D' },
+  EMPLOYEE: { bg: '#FCD34D', fg: '#78350F' },
+};
+
+export function avatarForRole(code?: string | null) {
+  return roleAvatars[code || ''] || roleAvatars.EMPLOYEE;
 }
 
 export const spacing = {
@@ -110,14 +133,14 @@ export const radius = {
 
 export const shadow = {
   card: {
-    shadowColor: '#0F3D2E',
+    shadowColor: '#0F3D22',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.06,
     shadowRadius: 16,
     elevation: 3,
   },
   soft: {
-    shadowColor: '#0F3D2E',
+    shadowColor: '#0F3D22',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.04,
     shadowRadius: 8,

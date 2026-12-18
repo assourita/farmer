@@ -23,7 +23,8 @@ import {
   fetchHealthRecords,
   updateAnimal,
 } from '../api';
-import { colors, spacing, themeForRole } from '../theme';
+import { Segmented } from '../blocks';
+import { colors, themeForRole } from '../theme';
 import {
   Badge,
   PrimaryButton,
@@ -124,7 +125,7 @@ export function AnimalDetailScreen() {
     const net = await NetInfo.fetch();
     setOnline(!!net.isConnected);
     if (!net.isConnected) {
-      setError('Fiche animal en ligne uniquement.');
+      setError('La fiche animal demande du réseau.');
       return;
     }
     setBusy(true);
@@ -181,7 +182,7 @@ export function AnimalDetailScreen() {
       setAnimal(updated);
       setMessage('Fiche mise à jour.');
     } catch (e: any) {
-      Alert.alert('Erreur', e?.message || 'Mise à jour refusée');
+      Alert.alert('Action refusée', e?.message || 'Mise à jour refusée');
     } finally {
       setBusy(false);
     }
@@ -206,7 +207,7 @@ export function AnimalDetailScreen() {
       setMessage('Poids enregistré.');
       await refresh();
     } catch (e: any) {
-      Alert.alert('Erreur', e?.message || 'Enregistrement poids impossible');
+      Alert.alert('Action refusée', e?.message || 'Enregistrement poids impossible');
     } finally {
       setBusy(false);
     }
@@ -230,7 +231,7 @@ export function AnimalDetailScreen() {
       setMessage('Acte sanitaire enregistré.');
       await refresh();
     } catch (e: any) {
-      Alert.alert('Erreur', e?.message || 'Enregistrement sanitaire impossible');
+      Alert.alert('Action refusée', e?.message || 'Enregistrement sanitaire impossible');
     } finally {
       setBusy(false);
     }
@@ -253,7 +254,7 @@ export function AnimalDetailScreen() {
       setMessage('Mouvement enregistré.');
       await refresh();
     } catch (e: any) {
-      Alert.alert('Erreur', e?.message || 'Mouvement refusé');
+      Alert.alert('Action refusée', e?.message || 'Mouvement refusé');
     } finally {
       setBusy(false);
     }
@@ -274,7 +275,7 @@ export function AnimalDetailScreen() {
             setMessage('Animal archivé.');
             setStatus(updated.status || status);
           } catch (e: any) {
-            Alert.alert('Erreur', e?.message || 'Archivage impossible');
+            Alert.alert('Action refusée', e?.message || 'Archivage impossible');
           } finally {
             setBusy(false);
           }
@@ -318,32 +319,16 @@ export function AnimalDetailScreen() {
           </View>
         )}
 
-<ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.tabs}
-        >
-          {(
-            [
-              { id: 'identite' as TabId, label: 'Identité' },
-              { id: 'poids' as TabId, label: 'Poids' },
-              { id: 'sante' as TabId, label: 'Sanitaire' },
-              { id: 'mouvements' as TabId, label: 'Mouvements' },
-            ] as const
-          ).map((t) => (
-            <Pressable
-              key={t.id}
-              style={[styles.chip, tab === t.id && styles.chipOn]}
-              onPress={() => setTab(t.id)}
-            >
-              <Text
-                style={[styles.chipText, tab === t.id && styles.chipTextOn]}
-              >
-                {t.label}
-              </Text>
-            </Pressable>
-          ))}
-        </ScrollView>
+<Segmented
+          options={[
+            { key: 'identite' as TabId, label: 'Fiche' },
+            { key: 'poids' as TabId, label: 'Poids' },
+            { key: 'sante' as TabId, label: 'Santé' },
+            { key: 'mouvements' as TabId, label: 'Mouvements' },
+          ]}
+          value={tab}
+          onChange={setTab}
+        />
 
         {tab === 'identite' && animal && (
           <View style={styles.panel}>
@@ -418,7 +403,7 @@ export function AnimalDetailScreen() {
                   busy={busy}
                 />
                 <Pressable onPress={doArchive}>
-                  <Text style={styles.danger}>Archiver</Text>
+                  <Text style={styles.danger}>Archiver l’animal</Text>
                 </Pressable>
               </>
             ) : (
@@ -569,7 +554,14 @@ export function AnimalDetailScreen() {
                     <Text style={styles.rowTitle}>
                       {(h.recorded_at || '').slice(0, 10)}
                     </Text>
-                    <Badge label={h.record_type || '—'} tone="ok" />
+                    <Badge
+                      label={
+                        HEALTH_TYPES.find((t) => t.value === h.record_type)?.label ||
+                        h.record_type ||
+                        '—'
+                      }
+                      tone="ok"
+                    />
                   </View>
                   <Text style={styles.rowSub}>
                     {h.diagnosis || h.medication || h.observations || '—'}
@@ -637,7 +629,9 @@ export function AnimalDetailScreen() {
               movements.map((m) => (
                 <View key={m.id} style={styles.rowCard}>
                   <Text style={styles.rowTitle}>
-                    {(m.moved_at || '').slice(0, 10)} · {m.movement_type}
+                    {(m.moved_at || '').slice(0, 10)} ·{' '}
+                    {MOVEMENT_TYPES.find((t) => t.value === m.movement_type)?.label ||
+                      m.movement_type}
                   </Text>
                   <Text style={styles.rowSub}>
                     {m.destination || m.origin || m.reason || '—'}
@@ -653,20 +647,20 @@ export function AnimalDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.bg, padding: spacing.xl },
+  container: { flex: 1, backgroundColor: colors.bg, padding: 14 },
   stats: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
-    marginBottom: 8,
+    marginBottom: 12,
   },
-  tabs: { marginBottom: 10, maxHeight: 44 },
   panel: {
     backgroundColor: colors.surface,
-    borderRadius: 18,
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: colors.lineSoft,
+    borderColor: colors.line,
     padding: 14,
+    marginTop: 12,
     marginBottom: 12,
   },
   panelTitle: {
@@ -682,14 +676,16 @@ const styles = StyleSheet.create({
     color: colors.ink,
   },
   input: {
-    borderWidth: 1,
-    borderColor: colors.lineSoft,
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    marginBottom: 4,
+    minHeight: 50,
+    borderWidth: 1.5,
+    borderColor: colors.inputLine,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    marginBottom: 8,
     color: colors.ink,
-    backgroundColor: colors.bg,
+    fontSize: 15,
+    backgroundColor: colors.surface,
   },
   multiline: { minHeight: 72, textAlignVertical: 'top' },
   meta: { color: colors.muted, marginTop: 10, marginBottom: 8, lineHeight: 20 },
@@ -706,13 +702,14 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   chip: {
+    minHeight: 40,
+    justifyContent: 'center',
     borderWidth: 1,
-    borderColor: colors.lineSoft,
-    borderRadius: 20,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    borderColor: colors.inputLine,
+    borderRadius: 999,
+    paddingHorizontal: 14,
     marginRight: 8,
-    backgroundColor: colors.bg,
+    backgroundColor: colors.surface,
   },
   chipOn: {
     borderColor: colors.greenPrimary,

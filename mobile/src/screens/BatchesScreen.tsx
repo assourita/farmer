@@ -1,188 +1,133 @@
 import React, { useCallback, useState } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  Pressable,
-  StyleSheet,
-  Alert,
-} from 'react-native';
+import { Alert } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
+import { KpiGrid, ListCard, ListRow, SectionHead } from '../blocks';
+import { ChipRow, confirmQueued, FormPage, isoDay, Stepper, TextBox } from '../form';
+import { SPECIES } from '../labels';
 import { enqueueOperation, getCachedBatches } from '../sync';
-import { FormScroll } from '../keyboard';
-import { colors, spacing, themeForRole } from '../theme';
 import { PrimaryButton } from '../ui';
-import { useShell } from '../shell/ShellContext';
+
+type Batch = Awaited<ReturnType<typeof getCachedBatches>>[number];
 
 const EVENT_TYPES = [
-  { value: 'DEATH', label: 'Décès' },
-  { value: 'ENTRY', label: 'Entrée' },
-  { value: 'EXIT', label: 'Sortie' },
-  { value: 'BIRTH', label: 'Naissance' },
-  { value: 'SALE', label: 'Vente' },
-  { value: 'ADJUSTMENT', label: 'Ajustement' },
+  { key: 'DEATH', label: 'Décès' },
+  { key: 'ENTRY', label: 'Entrée' },
+  { key: 'EXIT', label: 'Sortie' },
+  { key: 'BIRTH', label: 'Naissance' },
+  { key: 'SALE', label: 'Vente' },
+  { key: 'ADJUSTMENT', label: 'Ajustement' },
 ];
 
-export function BatchesScreen() {
-  const { roleCode } = useShell();
-  const theme = themeForRole(roleCode || 'LIVESTOCK_MANAGER');
-  const [batches, setBatches] = useState<any[]>([]);
-  const [batchId, setBatchId] = useState('');
+export function BatchesScreen({ navigation }: any) {
+  const [batches, setBatches] = useState<Batch[]>([]);
+  const [filter, setFilter] = useState('');
+
+  useFocusEffect(
+    useCallback(() => {
+      void getCachedBatches().then(setBatches);
+    }, [])
+  );
+
+  const species = [...new Set(batches.map((b) => b.species_code).filter(Boolean))];
+  const shown = batches.filter((b) => !filter || b.species_code === filter);
+
+  return (
+    <FormPage>
+      <KpiGrid
+        items={[
+          { label: 'Lots actifs', value: shown.length },
+          {
+            label: 'Têtes',
+            value: shown.reduce((s, b) => s + Number(b.current_count || 0), 0),
+          },
+        ]}
+      />
+      {species.length > 1 && (
+        <ChipRow
+          options={[
+            { key: '', label: 'Tous' },
+            ...species.map((c) => ({ key: c, label: SPECIES[c] || c })),
+          ]}
+          value={filter}
+          onChange={setFilter}
+        />
+      )}
+      <ListCard empty="Aucun lot. Synchronisez d’abord.">
+        {shown.map((b) => (
+          <ListRow
+            key={b.id}
+            icon={b.species_code === 'POULTRY' ? 'egg' : 'leaf'}
+            title={`${b.code} · ${b.name}`}
+            subtitle={SPECIES[b.species_code] || b.species_code}
+            value={`${b.current_count}`}
+            onPress={() => navigation.navigate('BatchDetail', { batch: b })}
+          />
+        ))}
+      </ListCard>
+    </FormPage>
+  );
+}
+
+/** Effectif d'un lot et saisie d'un événement, même sans réseau. */
+export function BatchDetailScreen({ navigation, route }: any) {
+  const batch: Batch = route.params.batch;
   const [eventType, setEventType] = useState('DEATH');
   const [quantity, setQuantity] = useState('1');
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
 
-  useFocusEffect(
-    useCallback(() => {
-      (async () => {
-        const b = await getCachedBatches();
-        setBatches(b);
-        setBatchId((prev) => prev || (b[0]?.id ?? ''));
-      })();
-    }, [])
-  );
-
-  const selected = batches.find((b) => b.id === batchId);
-
   const save = async () => {
-    if (!batchId) {
-      Alert.alert('Lot requis', 'Choisissez un lot.');
-      return;
-    }
-    const qty = Number(quantity);
-    if (!qty || qty === 0) {
-      Alert.alert('Quantité', 'Indiquez une quantité non nulle.');
+    const qty = Math.round(Number(quantity.replace(',', '.')));
+    if (!qty) {
+      Alert.alert('Quantité', 'Indiquez une quantité positive.');
       return;
     }
     setBusy(true);
     try {
       await enqueueOperation('CREATE_BATCH_EVENT', {
-        batch: batchId,
+        batch: batch.id,
         event_type: eventType,
-        quantity: Math.abs(qty),
+        quantity: qty,
         reason: reason.trim(),
-        event_date: new Date().toISOString().slice(0, 10),
+        event_date: isoDay(),
       });
-      Alert.alert('En file', 'Événement de lot en attente de sync.');
-      setQuantity('1');
-      setReason('');
+      await confirmQueued('Événement enregistré');
+      navigation.goBack();
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <FormScroll contentContainerStyle={styles.container}>
-
-<View style={styles.panel}>
-        <Text style={styles.label}>Lot *</Text>
-        {batches.length === 0 ? (
-          <Text style={styles.empty}>Aucun lot en cache — synchronisez.</Text>
-        ) : (
-          batches.map((b) => (
-            <Pressable
-              key={b.id}
-              style={[styles.chip, batchId === b.id && styles.chipOn]}
-              onPress={() => setBatchId(b.id)}
-            >
-              <Text style={styles.chipText}>
-                {b.code} — {b.name} · {b.current_count} têtes
-              </Text>
-            </Pressable>
-          ))
-        )}
-        {selected && (
-          <Text style={styles.meta}>
-            Effectif actuel : {selected.current_count}
-          </Text>
-        )}
-
-        <Text style={styles.label}>Type d’événement</Text>
-        <View style={styles.row}>
-          {EVENT_TYPES.map((t) => (
-            <Pressable
-              key={t.value}
-              style={[styles.chip, eventType === t.value && styles.chipOn]}
-              onPress={() => setEventType(t.value)}
-            >
-              <Text style={styles.chipText}>{t.label}</Text>
-            </Pressable>
-          ))}
-        </View>
-
-        <Text style={styles.label}>Quantité *</Text>
-        <TextInput
-          style={styles.input}
-          keyboardType="number-pad"
-          value={quantity}
-          onChangeText={setQuantity}
-          placeholderTextColor={colors.muted}
-        />
-
-        <Text style={styles.label}>Motif</Text>
-        <TextInput
-          style={styles.input}
-          value={reason}
-          onChangeText={setReason}
-          placeholder="Ex. maladie, transfert…"
-          placeholderTextColor={colors.muted}
-        />
-      </View>
-
-      <PrimaryButton
-        label="Enregistrer hors ligne"
-        onPress={save}
-        busy={busy}
-        disabled={!batches.length}
+    <FormPage
+      footer={
+        <PrimaryButton label="Enregistrer l’événement" onPress={save} busy={busy} />
+      }
+    >
+      <KpiGrid
+        items={[
+          { label: batch.name, value: batch.code },
+          {
+            label: 'Effectif',
+            value: batch.current_count,
+            hint: SPECIES[batch.species_code] || 'têtes',
+          },
+        ]}
       />
-    </FormScroll>
+      <SectionHead title="Nouvel événement" />
+      <ChipRow options={EVENT_TYPES} value={eventType} onChange={setEventType} />
+      <Stepper
+        label="Nombre de têtes"
+        value={quantity}
+        onChange={setQuantity}
+        min={1}
+      />
+      <TextBox
+        label="Motif"
+        value={reason}
+        onChangeText={setReason}
+        placeholder="Ex. maladie, transfert…"
+      />
+    </FormPage>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { padding: spacing.xl, backgroundColor: colors.bg, flexGrow: 1 },
-  pageTitle: { fontSize: 22, fontWeight: '800', color: colors.ink },
-  pageSub: { color: colors.muted, marginBottom: 14, marginTop: 2 },
-  panel: {
-    backgroundColor: colors.surface,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: colors.lineSoft,
-    padding: 14,
-    marginBottom: 14,
-  },
-  label: {
-    fontWeight: '700',
-    color: colors.ink,
-    marginTop: 10,
-    marginBottom: 6,
-    fontSize: 13,
-  },
-  empty: { color: colors.muted, marginBottom: 8 },
-  meta: { color: colors.greenDeep, fontWeight: '600', marginBottom: 8 },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: {
-    borderWidth: 1,
-    borderColor: colors.lineSoft,
-    backgroundColor: colors.greenMist,
-    borderRadius: 14,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    marginBottom: 6,
-  },
-  chipOn: {
-    borderColor: colors.greenPrimary,
-    backgroundColor: colors.greenSoft,
-  },
-  chipText: { color: colors.ink, fontWeight: '600' },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.lineSoft,
-    borderRadius: 14,
-    padding: 10,
-    backgroundColor: colors.greenMist,
-    marginBottom: 4,
-    color: colors.ink,
-  },
-});

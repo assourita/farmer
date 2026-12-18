@@ -1,48 +1,45 @@
-import React, { useCallback, useMemo, useState } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  Pressable,
-  StyleSheet,
-  Alert,
-} from 'react-native';
+import React, { useCallback, useState } from 'react';
+import { Alert } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
+import {
+  ChipRow,
+  confirmQueued,
+  FormPage,
+  InfoCard,
+  isoDay,
+  Pair,
+  SelectField,
+  Stepper,
+  TextBox,
+} from '../form';
 import {
   enqueueOperation,
   getCachedBatches,
   getCachedBuildings,
   getEggsPerTray,
 } from '../sync';
-import { FormScroll } from '../keyboard';
-import { colors, radius, spacing, themeForRole } from '../theme';
-import {
-  Panel,
-  PrimaryButton,
-} from '../ui';
-import { useShell } from '../shell/ShellContext';
+import { GhostButton, PrimaryButton } from '../ui';
 
-const GRADES = ['S', 'M', 'L', 'XL', 'REJECT'] as const;
+const GRADES = [
+  { key: 'S', label: 'Petit' },
+  { key: 'M', label: 'Moyen' },
+  { key: 'L', label: 'Gros' },
+  { key: 'XL', label: 'Extra' },
+];
+const DETAIL_GRADES = [...GRADES, { key: 'REJECT', label: 'Déclassés' }];
+const NO_DETAIL: Record<string, string> = {};
 
 export function EggsScreen() {
-  const { roleCode } = useShell();
-  const theme = themeForRole(roleCode);
   const [batches, setBatches] = useState<any[]>([]);
   const [buildings, setBuildings] = useState<any[]>([]);
   const [eggsPerTray, setEggsPerTray] = useState(30);
   const [batchId, setBatchId] = useState('');
   const [buildingId, setBuildingId] = useState('');
-  const [trays, setTrays] = useState('');
+  const [trays, setTrays] = useState('0');
   const [broken, setBroken] = useState('0');
-  const [grade, setGrade] = useState<string>('M');
-  const [useAdvancedGrades, setUseAdvancedGrades] = useState(false);
-  const [grades, setGrades] = useState<Record<string, string>>({
-    S: '',
-    M: '',
-    L: '',
-    XL: '',
-    REJECT: '',
-  });
+  const [grade, setGrade] = useState('M');
+  const [detailed, setDetailed] = useState(false);
+  const [grades, setGrades] = useState(NO_DETAIL);
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -58,23 +55,24 @@ export function EggsScreen() {
     }, [])
   );
 
-  const traysN = Number(trays) || 0;
-  const brokenN = Number(broken) || 0;
+  const num = (v: string) => Number(v.replace(',', '.')) || 0;
+  const traysN = Math.round(num(trays));
+  const brokenN = Math.round(num(broken));
   const gross = traysN * eggsPerTray;
   const net = Math.max(0, gross - brokenN);
-
-  const estimateLabel = useMemo(() => {
-    if (!traysN) return '—';
-    return `${net} œufs nets (${gross} − ${brokenN} cassés)`;
-  }, [traysN, gross, brokenN, net]);
+  const heads = Number(batches.find((b) => b.id === batchId)?.current_count || 0);
+  const percent = (part: number, whole: number) =>
+    whole > 0
+      ? `${((part / whole) * 100).toFixed(1).replace('.', ',')} %`
+      : undefined;
 
   const save = async () => {
     if (!batchId) {
-      Alert.alert('Lot requis', 'Choisissez un lot pondeuses (sync d’abord).');
+      Alert.alert('Lot manquant', 'Choisissez un lot de pondeuses.');
       return;
     }
     if (traysN <= 0) {
-      Alert.alert('Plateaux', 'Indiquez le nombre de plateaux.');
+      Alert.alert('Plateaux', 'Indiquez le nombre de plateaux ramassés.');
       return;
     }
     setBusy(true);
@@ -86,207 +84,114 @@ export function EggsScreen() {
         trays_count: traysN,
         broken: brokenN,
         notes: notes.trim(),
-        collected_at: new Date().toISOString().slice(0, 10),
+        collected_at: isoDay(),
       };
-      if (useAdvancedGrades) {
+      if (detailed) {
         const g: Record<string, number> = {};
-        for (const key of GRADES) {
-          const n = Number(grades[key]) || 0;
+        for (const { key } of DETAIL_GRADES) {
+          const n = Math.round(num(grades[key] || ''));
           if (n > 0) g[key] = n;
         }
         if (Object.keys(g).length) payload.grades = g;
-      } else if (grade) {
+      } else {
         payload.grades = { [grade]: net };
       }
       await enqueueOperation('CREATE_EGG_COLLECTION', payload);
-      Alert.alert(
-        'En file',
-        `Collecte ~${net} œufs nets — synchronisée à la connexion.`
-      );
-      setTrays('');
+      setTrays('0');
       setBroken('0');
       setNotes('');
-      setGrades({ S: '', M: '', L: '', XL: '', REJECT: '' });
+      setGrades(NO_DETAIL);
+      await confirmQueued(`Collecte enregistrée : ${net} œufs`);
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <FormScroll contentContainerStyle={styles.container}>
-
-<Panel>
-        <Text style={styles.label}>Lot pondeuses *</Text>
-        {batches.length === 0 ? (
-          <Text style={styles.empty}>
-            Aucun lot volailles en cache — synchronisez.
-          </Text>
-        ) : (
-          batches.map((b) => (
-            <Pressable
-              key={b.id}
-              style={[styles.chip, batchId === b.id && styles.chipOn]}
-              onPress={() => setBatchId(b.id)}
-            >
-              <Text style={styles.chipText}>
-                {b.code} — {b.name} ({b.current_count})
-              </Text>
-            </Pressable>
-          ))
-        )}
-
-        <Text style={styles.label}>Poulailler</Text>
-        <Pressable
-          style={[styles.chip, !buildingId && styles.chipOn]}
-          onPress={() => setBuildingId('')}
-        >
-          <Text style={styles.chipText}>— aucun —</Text>
-        </Pressable>
-        {buildings.map((b) => (
-          <Pressable
-            key={b.id}
-            style={[styles.chip, buildingId === b.id && styles.chipOn]}
-            onPress={() => setBuildingId(b.id)}
-          >
-            <Text style={styles.chipText}>
-              {b.code} — {b.name}
-            </Text>
-          </Pressable>
-        ))}
-
-        <Text style={styles.label}>Plateaux *</Text>
-        <TextInput
-          style={styles.input}
-          keyboardType="number-pad"
-          value={trays}
-          onChangeText={setTrays}
-          placeholder="Ex. 8"
-          placeholderTextColor={colors.muted}
+    <FormPage
+      footer={
+        <PrimaryButton
+          label="Enregistrer la collecte"
+          onPress={save}
+          busy={busy}
+          disabled={!batches.length}
         />
-
-        <Text style={styles.label}>Œufs cassés</Text>
-        <TextInput
-          style={styles.input}
-          keyboardType="number-pad"
-          value={broken}
-          onChangeText={setBroken}
-          placeholder="0"
-          placeholderTextColor={colors.muted}
-        />
-
-        <Text style={styles.label}>Calibre (opt.)</Text>
-        <View style={styles.row}>
-          {(['S', 'M', 'L', 'XL'] as const).map((g) => (
-            <Pressable
-              key={g}
-              style={[styles.chip, !useAdvancedGrades && grade === g && styles.chipOn]}
-              onPress={() => {
-                setUseAdvancedGrades(false);
-                setGrade(g);
-              }}
-            >
-              <Text style={styles.chipText}>{g}</Text>
-            </Pressable>
-          ))}
-        </View>
-
-        <Text style={styles.estimate}>
-          Estimation nette :{' '}
-          <Text style={styles.estimateStrong}>{estimateLabel}</Text>
-        </Text>
-
-        <Pressable
-          style={styles.check}
-          onPress={() => setUseAdvancedGrades((v) => !v)}
-        >
-          <Text style={styles.chipText}>
-            {useAdvancedGrades ? '☑' : '☐'} Répartition détaillée par calibre
-          </Text>
-        </Pressable>
-        {useAdvancedGrades &&
-          GRADES.map((g) => (
-            <View key={g} style={styles.gradeRow}>
-              <Text style={styles.gradeLabel}>{g}</Text>
-              <TextInput
-                style={[styles.input, styles.gradeInput]}
-                keyboardType="number-pad"
-                value={grades[g]}
-                onChangeText={(t) =>
-                  setGrades((prev) => ({ ...prev, [g]: t }))
-                }
-              />
-            </View>
-          ))}
-
-        <Text style={styles.label}>Notes</Text>
-        <TextInput
-          style={styles.input}
-          value={notes}
-          onChangeText={setNotes}
-          placeholderTextColor={colors.muted}
-        />
-      </Panel>
-
-      <PrimaryButton
-        label="Enregistrer la collecte"
-        onPress={save}
-        busy={busy}
-        disabled={!batches.length}
+      }
+    >
+      <SelectField
+        label="Lot"
+        value={batchId}
+        onChange={setBatchId}
+        options={batches.map((b) => ({
+          key: b.id,
+          label: `${b.code} · ${b.name} (${b.current_count})`,
+        }))}
+        empty="Aucun lot de volailles. Synchronisez d’abord."
       />
-    </FormScroll>
+      {buildings.length > 0 && (
+        <SelectField
+          label="Poulailler"
+          value={buildingId}
+          onChange={setBuildingId}
+          clearLabel="Non précisé"
+          options={buildings.map((b) => ({
+            key: b.id,
+            label: `${b.code} · ${b.name}`,
+          }))}
+        />
+      )}
+      <Stepper
+        label="Œufs ramassés"
+        value={trays}
+        onChange={setTrays}
+        unit={`plateaux · ${gross} œufs`}
+      />
+      <Stepper
+        label="Œufs cassés"
+        value={broken}
+        onChange={setBroken}
+        unit="œufs"
+      />
+      {detailed ? (
+        <>
+          {[0, 2, 4].map((i) => (
+            <Pair key={i}>
+              {DETAIL_GRADES.slice(i, i + 2).map((g) => (
+                <TextBox
+                  key={g.key}
+                  label={g.label}
+                  keyboardType="number-pad"
+                  value={grades[g.key] || ''}
+                  onChangeText={(t) =>
+                    setGrades((prev) => ({ ...prev, [g.key]: t }))
+                  }
+                />
+              ))}
+            </Pair>
+          ))}
+        </>
+      ) : (
+        <ChipRow
+          label="Calibre principal"
+          options={GRADES}
+          value={grade}
+          onChange={setGrade}
+        />
+      )}
+      <GhostButton
+        label={detailed ? 'Un seul calibre' : 'Détailler par calibre'}
+        onPress={() => setDetailed((v) => !v)}
+      />
+      {traysN > 0 && (
+        <InfoCard
+          rows={[
+            ['Œufs bons', String(net)],
+            ['Taux de ponte', percent(gross, heads)],
+            ['Casse', percent(brokenN, gross)],
+          ]}
+        />
+      )}
+      <TextBox label="Remarque (facultatif)" value={notes} onChangeText={setNotes} />
+    </FormPage>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { padding: spacing.xl, backgroundColor: colors.bg, flexGrow: 1 },
-  label: {
-    fontWeight: '700',
-    color: colors.inkSoft,
-    marginTop: 10,
-    marginBottom: 6,
-    fontSize: 13,
-  },
-  empty: { color: colors.muted, marginBottom: 8 },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: {
-    borderWidth: 1,
-    borderColor: colors.lineSoft,
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    marginBottom: 6,
-  },
-  chipOn: {
-    borderColor: colors.greenPrimary,
-    backgroundColor: colors.greenSoft,
-  },
-  chipText: { color: colors.ink, fontWeight: '600' },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.lineSoft,
-    borderRadius: radius.md,
-    padding: 12,
-    backgroundColor: colors.greenMist,
-    marginBottom: 4,
-    color: colors.ink,
-  },
-  estimate: {
-    marginTop: 14,
-    color: colors.muted,
-    fontSize: 14,
-    backgroundColor: colors.greenMist,
-    borderRadius: radius.md,
-    padding: 12,
-  },
-  estimateStrong: { color: colors.greenDeep, fontWeight: '800' },
-  check: { marginVertical: 10 },
-  gradeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 4,
-  },
-  gradeLabel: { width: 56, fontWeight: '700', color: colors.ink },
-  gradeInput: { flex: 1 },
-});

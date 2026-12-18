@@ -1,18 +1,33 @@
 import React, { useCallback, useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  Pressable,
-  Alert,
-} from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
+import {
+  Banner,
+  blockStyles,
+  BottomBar,
+  ListCard,
+  ListRow,
+  Pill,
+  SectionHead,
+} from '../blocks';
+import { Icon, IconName } from '../components/Icon';
 import { getMeta, setMeta } from '../db';
-import { colors, radius, spacing, shadow, themeForRole } from '../theme';
-import { Badge } from '../ui';
+import { labelForRole } from '../nav/roleNav';
 import { useShell } from '../shell/ShellContext';
-import { labelForRole, ROLE_HINTS } from '../nav/roleNav';
+import { colors, themeForRole } from '../theme';
+import { PrimaryButton } from '../ui';
+
+const ROLE_ICONS: Record<string, IconName> = {
+  OWNER: 'chart',
+  ADMIN: 'users',
+  FARM_MANAGER: 'shield',
+  LIVESTOCK_MANAGER: 'leaf',
+  VET: 'heart',
+  STOREKEEPER: 'box',
+  ACCOUNTANT: 'wallet',
+  SALES: 'cart',
+  EMPLOYEE: 'egg',
+};
 
 function parseCodes(raw: string | null): string[] {
   if (!raw) return [];
@@ -22,7 +37,7 @@ function parseCodes(raw: string | null): string[] {
       return [...new Set(parsed.filter(Boolean).map(String))];
     }
   } catch {
-    /* ignore */
+    /* ancien format : codes séparés par des virgules */
   }
   return raw
     .split(',')
@@ -31,131 +46,107 @@ function parseCodes(raw: string | null): string[] {
 }
 
 export function RoleModeScreen({ navigation }: any) {
-  const { roleCode, refreshShell } = useShell();
-  const activeTheme = themeForRole(roleCode);
+  const { roleCode, farmName, refreshShell } = useShell();
   const [codes, setCodes] = useState<string[]>([]);
+  const [chosen, setChosen] = useState<string>(roleCode);
 
   useFocusEffect(
     useCallback(() => {
-      (async () => {
-        const raw = await getMeta('role_codes');
+      setChosen(roleCode);
+      void getMeta('role_codes').then((raw) => {
         const list = parseCodes(raw);
-        const active = (await getMeta('role_code')) || roleCode;
-        if (list.length) {
-          setCodes(list);
-        } else if (active) {
-          setCodes([active]);
-        } else {
-          setCodes(['EMPLOYEE']);
-        }
-      })();
+        setCodes(list.length ? list : [roleCode || 'EMPLOYEE']);
+      });
     }, [roleCode])
   );
 
-  const select = async (code: string) => {
-    if (code === roleCode) {
-      navigation.goBack();
-      return;
+  const confirm = async () => {
+    if (chosen !== roleCode) {
+      await setMeta('role_code', chosen);
+      await setMeta('role_label', labelForRole(chosen));
+      await refreshShell();
     }
-    await setMeta('role_code', code);
-    await setMeta('role_label', labelForRole(code));
-    await refreshShell();
-    Alert.alert('Mode actif', labelForRole(code), [
-      {
-        text: 'OK',
-        onPress: () => {
-          navigation.navigate('Main', { screen: 'Home' });
-        },
-      },
-    ]);
+    navigation.navigate('Main', { screen: 'Home' });
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    <View style={styles.root}>
+      <ScrollView contentContainerStyle={blockStyles.content}>
+        <SectionHead title="Ferme active" />
+        <ListCard>
+          <ListRow icon="home" title={farmName} pill="Active" />
+        </ListCard>
 
-<Text style={styles.sub}>
-        Si vous cumulez plusieurs rôles sur cette ferme, choisissez l’espace à
-        afficher.
-      </Text>
-
-      {codes.length <= 1 ? (
-        <View
-          style={[
-            styles.card,
-            {
-              borderColor: activeTheme.accent,
-              backgroundColor: activeTheme.soft,
-            },
-          ]}
-        >
-          <Text style={styles.cardTitle}>
-            {labelForRole(codes[0] || roleCode)}
-          </Text>
-          <Text style={styles.cardSub}>
-            Un seul rôle sur ce compte — pas de bascule nécessaire.
-          </Text>
-          <Badge label="Actif" tone="ok" />
-        </View>
-      ) : (
-        codes.map((code) => {
-          const active = code === roleCode;
-          const t = themeForRole(code);
-          return (
-            <Pressable
-              key={code}
-              style={[
-                styles.card,
-                active && {
-                  borderColor: t.accent,
-                  backgroundColor: t.soft,
-                },
-              ]}
-              onPress={() => select(code)}
-            >
-              <View style={styles.row}>
-                <View style={[styles.swatch, { backgroundColor: t.accent }]} />
-                <View style={styles.meta}>
-                  <Text style={styles.cardTitle}>{labelForRole(code)}</Text>
-                  <Text style={styles.cardSub}>
-                    {ROLE_HINTS[code] || code} · {t.tagline}
-                  </Text>
+        <SectionHead title="Entrer en tant que" />
+        <View style={styles.card}>
+          {codes.map((code, i) => {
+            const on = code === chosen;
+            return (
+              <Pressable
+                key={code}
+                style={[styles.row, i > 0 && styles.line, on && styles.rowOn]}
+                onPress={() => setChosen(code)}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: on }}
+              >
+                <View style={styles.icon}>
+                  <Icon
+                    name={ROLE_ICONS[code] || 'users'}
+                    color={colors.greenPrimary}
+                  />
                 </View>
-                <Badge
-                  label={active ? 'Actif' : 'Choisir'}
-                  tone={active ? 'ok' : 'off'}
-                />
-              </View>
-            </Pressable>
-          );
-        })
-      )}
-    </ScrollView>
+                <View style={styles.flex}>
+                  <Text style={styles.title}>{labelForRole(code)}</Text>
+                  <Text style={styles.sub}>{themeForRole(code).tagline}</Text>
+                </View>
+                {code === roleCode && <Pill label="Actuel" tone="ok" />}
+                {on && <Icon name="check" color={colors.greenPrimary} />}
+              </Pressable>
+            );
+          })}
+        </View>
+        {codes.length === 1 && (
+          <Banner icon="users" text="Votre compte a un seul rôle sur cette ferme." />
+        )}
+      </ScrollView>
+      <BottomBar>
+        <PrimaryButton
+          label={`Continuer comme ${labelForRole(chosen)}`}
+          onPress={confirm}
+        />
+      </BottomBar>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { padding: spacing.xl, backgroundColor: colors.bg, flexGrow: 1 },
-  sub: {
-    color: colors.muted,
-    marginBottom: 14,
-    lineHeight: 20,
-  },
+  root: { flex: 1, backgroundColor: colors.bg },
+  flex: { flex: 1, minWidth: 0 },
   card: {
     backgroundColor: colors.surface,
-    borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: colors.lineSoft,
-    padding: 14,
-    marginBottom: 10,
-    ...shadow.soft,
+    borderColor: colors.line,
+    borderRadius: 16,
+    overflow: 'hidden',
   },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  swatch: {
-    width: 12,
+  row: {
+    minHeight: 64,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+  },
+  rowOn: { backgroundColor: colors.greenMist },
+  line: { borderTopWidth: 1, borderTopColor: colors.line },
+  icon: {
+    width: 40,
     height: 40,
-    borderRadius: 6,
+    borderRadius: 12,
+    backgroundColor: colors.greenSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  meta: { flex: 1 },
-  cardTitle: { fontSize: 16, fontWeight: '700', color: colors.ink },
-  cardSub: { color: colors.muted, marginTop: 4, fontSize: 13, lineHeight: 18 },
+  title: { color: colors.ink, fontSize: 14, fontWeight: '700' },
+  sub: { color: colors.muted, fontSize: 12, marginTop: 2 },
 });

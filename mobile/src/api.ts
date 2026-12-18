@@ -287,10 +287,7 @@ export async function syncPull() {
 
 export async function fetchPurchaseRequests(status?: string) {
   const q = status ? `?status=${encodeURIComponent(status)}` : '';
-  const res = await apiFetch(`/purchasing/requests/${q}`);
-  if (!res.ok) throw new Error('Demandes d’achat indisponibles');
-  const data = await res.json();
-  return (Array.isArray(data) ? data : data.results ?? []) as any[];
+  return fetchList(`/purchasing/requests/${q}`, 'Demandes d’achat indisponibles');
 }
 
 export async function submitPurchaseRequest(id: string) {
@@ -385,13 +382,41 @@ function unwrapList(data: any): any[] {
   return Array.isArray(data) ? data : data.results ?? [];
 }
 
+/** Lit toutes les pages d'une liste (le serveur en renvoie 25 lignes à la fois). */
+async function fetchList(path: string, failure: string): Promise<any[]> {
+  const rows: any[] = [];
+  const glue = path.includes('?') ? '&' : '?';
+  for (let page = 1; page <= 10; page += 1) {
+    const res = await apiFetch(`${path}${glue}page_size=200&page=${page}`);
+    if (!res.ok) throw new Error(failure);
+    const data = await res.json();
+    rows.push(...unwrapList(data));
+    if (Array.isArray(data) || !data.next) break;
+  }
+  return rows;
+}
+
+/** Envoie une écriture et remonte le message d'erreur du serveur. */
+async function send(
+  path: string,
+  method: 'POST' | 'PATCH',
+  payload: unknown,
+  failure: string
+) {
+  const res = await apiFetch(path, { method, body: JSON.stringify(payload) });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    const first = err.detail || Object.values(err).flat()[0];
+    throw new Error(typeof first === 'string' ? first : failure);
+  }
+  return res.json();
+}
+
 export async function fetchPartners(partnerType?: string) {
   const q = partnerType
     ? `?partner_type=${encodeURIComponent(partnerType)}`
     : '';
-  const res = await apiFetch(`/partners/${q}`);
-  if (!res.ok) throw new Error('Partenaires indisponibles');
-  return unwrapList(await res.json());
+  return fetchList(`/partners/${q}`, 'Partenaires indisponibles');
 }
 
 export async function createPartner(payload: {
@@ -435,9 +460,7 @@ export async function fetchPartnerBalance(
 }
 
 export async function fetchSalesOrders() {
-  const res = await apiFetch('/sales/orders/');
-  if (!res.ok) throw new Error('Commandes indisponibles');
-  return unwrapList(await res.json());
+  return fetchList('/sales/orders/', 'Commandes indisponibles');
 }
 
 export async function deliverSalesOrder(
@@ -472,9 +495,7 @@ export async function createInvoiceFromSalesOrder(
 
 export async function fetchPurchaseOrders(status?: string) {
   const q = status ? `?status=${encodeURIComponent(status)}` : '';
-  const res = await apiFetch(`/purchasing/orders/${q}`);
-  if (!res.ok) throw new Error('Commandes d’achat indisponibles');
-  return unwrapList(await res.json());
+  return fetchList(`/purchasing/orders/${q}`, 'Commandes d’achat indisponibles');
 }
 
 export async function receivePurchaseOrder(
@@ -493,9 +514,7 @@ export async function receivePurchaseOrder(
 }
 
 export async function fetchSalesQuotes() {
-  const res = await apiFetch('/sales/quotes/');
-  if (!res.ok) throw new Error('Devis indisponibles');
-  return unwrapList(await res.json());
+  return fetchList('/sales/quotes/', 'Devis indisponibles');
 }
 
 export async function createSalesQuote(payload: {
@@ -551,20 +570,18 @@ export async function fetchDeliveries(salesOrderId?: string) {
 }
 
 export async function fetchCatalogProducts() {
-  const res = await apiFetch('/catalog/products/');
-  if (!res.ok) throw new Error('Catalogue produits indisponible');
-  return unwrapList(await res.json()).filter(
-    (p: any) => p.is_active !== false
+  const rows = await fetchList(
+    '/catalog/products/',
+    'Catalogue produits indisponible'
   );
+  return rows.filter((p) => p.is_active !== false);
 }
 
 export async function fetchInvoices(invoiceType?: string) {
   const q = invoiceType
     ? `?invoice_type=${encodeURIComponent(invoiceType)}`
     : '';
-  const res = await apiFetch(`/invoices/${q}`);
-  if (!res.ok) throw new Error('Factures indisponibles');
-  return unwrapList(await res.json());
+  return fetchList(`/invoices/${q}`, 'Factures indisponibles');
 }
 
 export async function fetchCashAccounts() {
@@ -613,17 +630,19 @@ export async function fetchDashboard() {
   if (!res.ok) throw new Error('Tableau de bord indisponible');
   return res.json() as Promise<{
     livestock: { total_animals: number; by_species: Array<{ species__name: string; count: number }> };
-    inventory: { low_stock_count: number };
-    commercial: { purchase_requests_pending: number; sales_total_xof: string; customer_receivable_xof: string };
+    inventory: { low_stock_count: number; estimated_stock_value_xof: string };
+    commercial: {
+      purchase_requests_pending: number;
+      sales_total_xof: string;
+      customer_receivable_xof: string;
+      supplier_payable_xof: string;
+    };
     finance: { treasury_total_xof: string; overdue_tasks: number };
   }>;
 }
 
 export async function fetchFarmMembers() {
-  const res = await apiFetch('/farms/members/');
-  if (!res.ok) throw new Error('Équipe indisponible');
-  const data = await res.json();
-  return Array.isArray(data) ? data : data.results ?? [];
+  return fetchList('/farms/members/', 'Équipe indisponible');
 }
 
 export async function fetchFarmRoles() {
@@ -710,9 +729,7 @@ export async function fetchAnimalsOnline(params?: { status?: string }) {
   const q = params?.status
     ? `?status=${encodeURIComponent(params.status)}`
     : '';
-  const res = await apiFetch(`/animals/${q}`);
-  if (!res.ok) throw new Error('Animaux indisponibles');
-  return unwrapList(await res.json());
+  return fetchList(`/animals/${q}`, 'Animaux indisponibles');
 }
 
 export async function fetchAnimal(id: string) {
@@ -809,6 +826,10 @@ export async function fetchHealthRecords(animalId?: string) {
   const res = await apiFetch(`/health/${q}`);
   if (!res.ok) throw new Error('Actes sanitaires indisponibles');
   return unwrapList(await res.json());
+}
+
+export async function fetchPendingHealthRecords() {
+  return fetchList('/health/?validation_status=PENDING', 'Signalements indisponibles');
 }
 
 export async function createHealthRecordOnline(
@@ -1114,9 +1135,7 @@ export async function downloadTraceCertificatePdf(
 
 export async function fetchEmployees(status?: string) {
   const q = status ? `?status=${encodeURIComponent(status)}` : '';
-  const res = await apiFetch(`/employees/${q}`);
-  if (!res.ok) throw new Error('Personnel indisponible');
-  return unwrapList(await res.json());
+  return fetchList(`/employees/${q}`, 'Personnel indisponible');
 }
 
 export async function createEmployee(payload: Record<string, unknown>) {
@@ -1285,3 +1304,85 @@ export async function restoreFarmBackup(id: string) {
   return res.json() as Promise<{ report?: unknown; backup?: unknown }>;
 }
 
+export async function patchHealthRecord(
+  id: string,
+  payload: Record<string, unknown>
+) {
+  return send(`/health/${id}/`, 'PATCH', payload, 'Acte non modifié');
+}
+
+export async function decideHealthRecord(
+  id: string,
+  decision: 'validate' | 'reject',
+  note = ''
+) {
+  return send(`/health/${id}/${decision}/`, 'POST', { note }, 'Décision refusée');
+}
+
+export async function fetchVaccinationProtocols() {
+  return fetchList('/health/protocols/', 'Protocoles indisponibles');
+}
+
+export async function createVaccinationProtocol(
+  payload: Record<string, unknown>
+) {
+  return send('/health/protocols/', 'POST', payload, 'Protocole refusé');
+}
+
+export async function fetchHealthNotifyLogs() {
+  const res = await apiFetch('/health/notify/');
+  if (!res.ok) throw new Error('Messages indisponibles');
+  return unwrapList(await res.json());
+}
+
+export async function prepareHealthNotify(payload: Record<string, unknown>) {
+  return send('/health/notify/prepare/', 'POST', payload, 'Message refusé');
+}
+
+export async function createTaskOnline(payload: Record<string, unknown>) {
+  return send('/tasks/', 'POST', payload, 'Tâche refusée');
+}
+
+export async function fetchInventoryItem(id: string) {
+  const res = await apiFetch(`/inventory/items/${id}/`);
+  if (!res.ok) throw new Error('Article indisponible');
+  return res.json();
+}
+
+/** Derniers mouvements de stock, du plus récent au plus ancien. */
+export async function fetchStockMovements(params: { item?: string } = {}) {
+  const q = params.item ? `?item=${params.item}&page_size=100` : '?page_size=100';
+  const res = await apiFetch(`/inventory/movements/${q}`);
+  if (!res.ok) throw new Error('Mouvements indisponibles');
+  return unwrapList(await res.json());
+}
+
+export async function submitPhysicalCount(item: string, counted: string) {
+  return send(
+    '/inventory/physical-inventory/',
+    'POST',
+    { item, counted_quantity: counted },
+    'Comptage refusé'
+  );
+}
+
+export async function fetchFacilities(
+  kind: 'zones' | 'buildings' | 'enclosures'
+) {
+  return fetchList(`/facilities/${kind}/`, 'Installations indisponibles');
+}
+
+export async function createFacility(
+  kind: 'zones' | 'buildings' | 'enclosures',
+  payload: Record<string, unknown>
+) {
+  return send(`/facilities/${kind}/`, 'POST', payload, 'Installation refusée');
+}
+
+export async function fetchBreeds() {
+  return fetchList('/species/breeds/', 'Races indisponibles');
+}
+
+export async function createBreed(payload: Record<string, unknown>) {
+  return send('/species/breeds/', 'POST', payload, 'Race refusée');
+}

@@ -1,5 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { NavigationContainer, useNavigation } from '@react-navigation/native';
+import React, { useEffect, useState } from 'react';
+import {
+  NavigationContainer,
+  useNavigation,
+  useNavigationState,
+} from '@react-navigation/native';
 import { navigationRef } from './src/navigationRef';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -13,32 +17,72 @@ import { WelcomeScreen } from './src/screens/WelcomeScreen';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { OnboardScreen } from './src/screens/OnboardScreen';
 import { HomeRouter } from './src/screens/HomeRouter';
-import { AnimalsScreen } from './src/screens/AnimalsScreen';
-import { TasksScreen } from './src/screens/TasksScreen';
+import {
+  AnimalFormScreen,
+  AnimalsScreen,
+} from './src/screens/AnimalsScreen';
+import {
+  TaskDetailScreen,
+  TaskFormScreen,
+  TasksScreen,
+} from './src/screens/TasksScreen';
 import { PurchaseDraftScreen } from './src/screens/PurchaseDraftScreen';
 import { OutboxScreen } from './src/screens/OutboxScreen';
-import { HealthScreen } from './src/screens/HealthScreen';
+import {
+  HealthFormScreen,
+  HealthNotifyScreen,
+  HealthReviewScreen,
+  HealthScreen,
+  ProtocolsScreen,
+} from './src/screens/HealthScreen';
 import { ReportsScreen } from './src/screens/ReportsScreen';
 import { MoreScreen } from './src/screens/MoreScreen';
 import { EggsScreen } from './src/screens/EggsScreen';
 import { FeedScreen } from './src/screens/FeedScreen';
-import { BatchesScreen } from './src/screens/BatchesScreen';
+import { BatchDetailScreen, BatchesScreen } from './src/screens/BatchesScreen';
 import { WeightScreen } from './src/screens/WeightScreen';
 import { NotificationsScreen } from './src/screens/NotificationsScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
-import { StocksScreen } from './src/screens/StocksScreen';
+import {
+  InventoryCountScreen,
+  StockItemScreen,
+  StockMovementsScreen,
+  StocksScreen,
+} from './src/screens/StocksScreen';
 import { StockReceiveScreen } from './src/screens/StockReceiveScreen';
 import { StockIssueScreen } from './src/screens/StockIssueScreen';
-import { ApprovalsScreen } from './src/screens/ApprovalsScreen';
+import { AlertsScreen } from './src/screens/AlertsScreen';
+import { BreedsScreen, FacilitiesScreen } from './src/screens/FacilitiesScreen';
+import { ApprovalDetailScreen, ApprovalsScreen } from './src/screens/ApprovalsScreen';
 import { CustomersScreen } from './src/screens/CustomersScreen';
-import { PartnersScreen } from './src/screens/PartnersScreen';
-import { SalesScreen } from './src/screens/SalesScreen';
-import { InvoicesScreen } from './src/screens/InvoicesScreen';
-import { CollectScreen } from './src/screens/CollectScreen';
-import { TreasuryScreen } from './src/screens/TreasuryScreen';
+import {
+  PartnerDetailScreen,
+  PartnerFormScreen,
+  PartnersScreen,
+} from './src/screens/PartnersScreen';
+import {
+  QuoteFormScreen,
+  SalesDetailScreen,
+  SalesScreen,
+} from './src/screens/SalesScreen';
+import {
+  InvoiceDetailScreen,
+  InvoicesScreen,
+} from './src/screens/InvoicesScreen';
+import {
+  CollectScreen,
+  PaymentScreen,
+} from './src/screens/CollectScreen';
+import {
+  TransferScreen,
+  TreasuryScreen,
+} from './src/screens/TreasuryScreen';
 import { FarmsScreen } from './src/screens/FarmsScreen';
 import { OwnerResultsScreen } from './src/screens/OwnerResultsScreen';
-import { OwnerReportsScreen } from './src/screens/OwnerReportsScreen';
+import {
+  OwnerReportDetailScreen,
+  OwnerReportsScreen,
+} from './src/screens/OwnerReportsScreen';
 import { TeamScreen } from './src/screens/TeamScreen';
 import { FarmSettingsScreen } from './src/screens/FarmSettingsScreen';
 import { RoleModeScreen } from './src/screens/RoleModeScreen';
@@ -53,7 +97,14 @@ import { BackupsScreen } from './src/screens/BackupsScreen';
 import { AppHeader } from './src/components/AppHeader';
 import { AppDrawer, DrawerItem } from './src/components/AppDrawer';
 import { ShellProvider, useShell } from './src/shell/ShellContext';
-import { navigateRoleTarget, TabKey } from './src/nav/roleNav';
+import { AppTabBar } from './src/components/AppTabBar';
+import {
+  DRAWER_FOOTER,
+  DrawerDef,
+  iconForDrawer,
+  navigateRoleTarget,
+  TabKey,
+} from './src/nav/roleNav';
 import { setSessionExpiredHandler } from './src/api';
 import { logoutSession } from './src/authSession';
 import { colors } from './src/theme';
@@ -77,6 +128,7 @@ const ALL_TABS: {
   { key: 'Issue', label: 'Sortie', component: StockIssueScreen },
   { key: 'Approve', label: 'Approuver', component: ApprovalsScreen },
   { key: 'Purchase', label: 'Achats', component: PurchaseDraftScreen },
+  { key: 'Purchasing', label: 'Achats', component: PurchasingScreen },
   { key: 'Customers', label: 'Clients', component: CustomersScreen },
   { key: 'Sales', label: 'Ventes', component: SalesScreen },
   { key: 'Invoices', label: 'Factures', component: InvoicesScreen },
@@ -116,39 +168,56 @@ function MainHeader() {
   );
 }
 
+/** Onglet affiché dans Main, lu depuis le stack racine. */
+function useActiveTab(): string {
+  return useNavigationState((state) => {
+    const tabs = state?.routes.find((r) => r.name === 'Main')?.state;
+    return tabs?.routes[tabs.index ?? 0]?.name ?? 'Home';
+  });
+}
+
 function MainDrawer() {
   const navigation = useNavigation<any>();
+  const activeTab = useActiveTab();
   const {
     drawerOpen,
     closeDrawer,
     farmName,
+    username,
+    initials,
     roleLabel,
     roleCode,
     roleNav,
+    notifCount,
     onLoggedOut,
   } = useShell();
 
-  const items: DrawerItem[] = useMemo(
-    () =>
-      roleNav.drawer.map((d) => ({
-        key: d.key,
-        label: d.label,
-        hint: d.hint,
-        section: d.section,
-        mark: d.mark,
-        onPress: () => navigateRoleTarget(navigation, d.target),
-      })),
-    [navigation, roleNav.drawer]
-  );
+  const toItem = (d: DrawerDef): DrawerItem => ({
+    key: d.key,
+    label: d.label,
+    section: d.section,
+    icon: iconForDrawer(d.key),
+    active: d.target.kind === 'tab' && d.target.name === activeTab,
+    badge: d.key === 'outbox' ? notifCount : undefined,
+    onPress: () => navigateRoleTarget(navigation, d.target),
+  });
+  const footerKeys = DRAWER_FOOTER.map((d) => d.key);
 
   return (
     <AppDrawer
       open={drawerOpen}
       onClose={closeDrawer}
       farmName={farmName}
+      userName={username}
+      initials={initials}
       roleLabel={roleLabel}
       roleCode={roleCode}
-      items={items}
+      note={roleNav.note}
+      items={roleNav.drawer
+        .filter((d) => !footerKeys.includes(d.key))
+        .map(toItem)}
+      footer={DRAWER_FOOTER.map(toItem)}
+      onChangeRole={() => navigation.navigate('RoleMode')}
       onLogout={() => {
         void logoutSession(onLoggedOut);
       }}
@@ -156,26 +225,28 @@ function MainDrawer() {
   );
 }
 
-/** Shell principal sans footer : navigation 100 % via header + sidebar. */
+/** Shell principal : header, menu latéral et onglets du rôle actif. */
 function MainTabs() {
+  const { roleNav } = useShell();
   return (
     <>
       <MainDrawer />
       <Tab.Navigator
-        screenOptions={{
-          header: () => <MainHeader />,
-          tabBarStyle: { display: 'none', height: 0 },
-        }}
+        screenOptions={{ header: () => <MainHeader /> }}
+        tabBar={({ state, navigation }) => (
+          <AppTabBar
+            tabs={roleNav.tabs}
+            active={state.routes[state.index].name}
+            onSelect={(key) => navigation.navigate(key)}
+          />
+        )}
       >
         {ALL_TABS.map((tab) => (
           <Tab.Screen
             key={tab.key}
             name={tab.key}
             component={tab.component}
-            options={{
-              title: tab.label,
-              tabBarButton: () => null,
-            }}
+            options={{ title: tab.label }}
           />
         ))}
       </Tab.Navigator>
@@ -186,17 +257,48 @@ function MainTabs() {
 function stackHeaderOptions(title: string) {
   return {
     title,
-    headerStyle: { backgroundColor: colors.greenDeep },
-    headerTintColor: '#fff',
-    headerTitleStyle: { fontWeight: '800' as const },
+    headerStyle: { backgroundColor: colors.surface },
+    headerTintColor: colors.ink,
+    headerTitleStyle: { fontWeight: '700' as const, fontSize: 17 },
     headerShadowVisible: false,
   };
 }
+
+/** Écrans de détail et de saisie ajoutés avec les maquettes. */
+const DETAIL_SCREENS: [string, React.ComponentType<any>, string][] = [
+  ['TaskDetail', TaskDetailScreen, 'Tâche'],
+  ['TaskForm', TaskFormScreen, 'Nouvelle tâche'],
+  ['HealthForm', HealthFormScreen, 'Nouvel acte de santé'],
+  ['HealthReview', HealthReviewScreen, 'Signalement'],
+  ['HealthNotify', HealthNotifyScreen, 'Message de rappel'],
+  ['Protocols', ProtocolsScreen, 'Protocoles de vaccination'],
+  ['ApprovalDetail', ApprovalDetailScreen, 'Demande d’achat'],
+  ['Alerts', AlertsScreen, 'Alertes'],
+  ['StockItem', StockItemScreen, 'Fiche article'],
+  ['StockMovements', StockMovementsScreen, 'Mouvements de stock'],
+  ['InventoryCount', InventoryCountScreen, 'Inventaire'],
+  ['Facilities', FacilitiesScreen, 'Installations'],
+  ['Breeds', BreedsScreen, 'Espèces et races'],
+  ['BatchDetail', BatchDetailScreen, 'Lot'],
+  ['InvoiceDetail', InvoiceDetailScreen, 'Facture'],
+  ['Payment', PaymentScreen, 'Paiement'],
+  ['Transfer', TransferScreen, 'Transfert'],
+  ['SalesDetail', SalesDetailScreen, 'Vente'],
+  ['QuoteForm', QuoteFormScreen, 'Nouveau devis'],
+  ['PartnerDetail', PartnerDetailScreen, 'Fiche partenaire'],
+  ['PartnerForm', PartnerFormScreen, 'Nouveau partenaire'],
+  ['OwnerReportDetail', OwnerReportDetailScreen, 'Rapport du gérant'],
+  ['AnimalForm', AnimalFormScreen, 'Nouvel animal'],
+];
+
+/** Écrans dont le haut est vert. */
+const GREEN_TOP = new Set(['Main', 'Login']);
 
 export default function App() {
   const [ready, setReady] = useState(false);
   const [authed, setAuthed] = useState(false);
   const [welcomeSeen, setWelcomeSeen] = useState(false);
+  const [route, setRoute] = useState('');
 
   useEffect(() => {
     (async () => {
@@ -248,8 +350,13 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <ShellProvider onLoggedOut={() => setAuthed(false)}>
-        <NavigationContainer ref={navigationRef}>
-          <StatusBar style="light" />
+        <NavigationContainer
+          ref={navigationRef}
+          onStateChange={(state) =>
+            setRoute(state?.routes[state.index ?? 0]?.name ?? '')
+          }
+        >
+          <StatusBar style={GREEN_TOP.has(route || bootRoute) ? 'light' : 'dark'} />
           <KeyboardSafe offset={0}>
           <Stack.Navigator
             initialRouteName={bootRoute}
@@ -333,7 +440,7 @@ export default function App() {
             <Stack.Screen
               name="Outbox"
               component={OutboxScreen}
-              options={stackHeaderOptions('File sync')}
+              options={stackHeaderOptions('Synchronisation')}
             />
             <Stack.Screen
               name="Reports"
@@ -343,7 +450,7 @@ export default function App() {
             <Stack.Screen
               name="RoleMode"
               component={RoleModeScreen}
-              options={stackHeaderOptions('Mode / rôle')}
+              options={stackHeaderOptions('Changer d’espace')}
             />
             <Stack.Screen
               name="Support"
@@ -380,6 +487,14 @@ export default function App() {
               component={BackupsScreen}
               options={stackHeaderOptions('Sauvegardes')}
             />
+            {DETAIL_SCREENS.map(([name, component, title]) => (
+              <Stack.Screen
+                key={name}
+                name={name}
+                component={component}
+                options={stackHeaderOptions(title)}
+              />
+            ))}
           </Stack.Navigator>
           </KeyboardSafe>
         </NavigationContainer>

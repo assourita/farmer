@@ -1,15 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import {
-  View,
-  Text,
-  FlatList,
-  StyleSheet,
-  Alert,
-  Pressable,
-  ScrollView,
-  TextInput,
-  RefreshControl,
-} from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
 import { useFocusEffect } from '@react-navigation/native';
 import {
@@ -24,13 +14,26 @@ import {
   rejectPurchaseRequest,
   submitPurchaseRequest,
 } from '../api';
-import { KeyboardModalShell } from '../keyboard';
-import { colors, spacing, themeForRole } from '../theme';
 import {
-  Badge,
-  PrimaryButton,
-  StatTile,
-} from '../ui';
+  Banner,
+  formatFcfa,
+  ListCard,
+  ListRow,
+  SectionHead,
+  Segmented,
+} from '../blocks';
+import { IconName } from '../components/Icon';
+import {
+  ChipRow,
+  FormPage,
+  Pair,
+  SelectField,
+  Stepper,
+  TextBox,
+} from '../form';
+import { docStatus } from '../labels';
+import { colors } from '../theme';
+import { GhostButton, PrimaryButton } from '../ui';
 import { useShell } from '../shell/ShellContext';
 
 type TabId = 'demandes' | 'commandes';
@@ -42,15 +45,17 @@ const CATEGORIES = [
   { value: 'OTHER', label: 'Autre' },
 ];
 
-function formatXof(raw?: string | number | null) {
-  const n = Number(raw || 0);
-  if (!Number.isFinite(n)) return '0';
-  return `${n.toLocaleString('fr-FR')} F`;
-}
+const CATEGORY_LABEL: Record<string, string> = {
+  ANIMALS: 'Animaux',
+  VACCINE: 'Vaccin',
+  MATERIAL: 'Matériel',
+  SERVICE: 'Service',
+  TRANSPORT: 'Transport',
+  ...Object.fromEntries(CATEGORIES.map((c) => [c.value, c.label])),
+};
 
 export function PurchasingScreen() {
   const { roleCode } = useShell();
-  const theme = themeForRole(roleCode);
   const canApprove = roleCode === 'FARM_MANAGER';
   const canReceive =
     roleCode === 'STOREKEEPER' ||
@@ -88,7 +93,7 @@ export function PurchasingScreen() {
     const net = await NetInfo.fetch();
     setOnline(!!net.isConnected);
     if (!net.isConnected) {
-      setError('Achats en ligne uniquement.');
+      setError('Les achats demandent du réseau.');
       return;
     }
     setBusy(true);
@@ -160,10 +165,10 @@ export function PurchasingScreen() {
       await refresh();
       Alert.alert(
         'Demande créée',
-        `${pr.number || 'DA'} en brouillon — soumettez-la au gérant.`
+        `${pr.number || 'La demande'} est en brouillon : soumettez-la au gérant.`
       );
     } catch (e: any) {
-      Alert.alert('Erreur', e?.message || 'Création impossible');
+      Alert.alert('Demande non créée', e?.message || 'Réessayez.');
     } finally {
       setBusy(false);
     }
@@ -181,14 +186,14 @@ export function PurchasingScreen() {
     Alert.alert(title, message, [
       { text: 'Annuler', style: 'cancel' },
       {
-        text: 'OK',
+        text: 'Confirmer',
         onPress: async () => {
           setBusy(true);
           try {
             await run();
             await refresh();
           } catch (e: any) {
-            Alert.alert('Erreur', e?.message || 'Action échouée');
+            Alert.alert('Action refusée', e?.message || 'Réessayez.');
           } finally {
             setBusy(false);
           }
@@ -197,412 +202,219 @@ export function PurchasingScreen() {
     ]);
   };
 
-  const supplierName = (id?: string | null) =>
-    suppliers.find((s) => s.id === id)?.name || (id ? id.slice(0, 8) : '—');
+  const supplierName = (item: any): string =>
+    item.supplier_name ||
+    suppliers.find((s) => s.id === item.supplier)?.name ||
+    '';
 
-  const listData = tab === 'demandes' ? requests : orders;
+  const small = (label: string, onPress: () => void, primary = true) =>
+    primary ? (
+      <PrimaryButton key={label} label={label} onPress={onPress} disabled={busy} />
+    ) : (
+      <GhostButton key={label} label={label} onPress={onPress} disabled={busy} />
+    );
+
+  const requestActions = (item: any) => {
+    const list: React.ReactNode[] = [];
+    if (canRequest && item.status === 'DRAFT') {
+      list.push(
+        small('Soumettre', () =>
+          act('Soumettre ?', `${item.number} part chez le gérant.`, async () => {
+            await submitPurchaseRequest(item.id);
+          })
+        )
+      );
+    }
+    if (canApprove && item.status === 'PENDING_APPROVAL') {
+      list.push(
+        small(
+          'Rejeter',
+          () =>
+            act('Rejeter ?', item.number, async () => {
+              await rejectPurchaseRequest(item.id, 'Rejet mobile');
+            }),
+          false
+        ),
+        small('Approuver', () =>
+          act(
+            'Approuver ?',
+            `${item.number} : ${formatFcfa(item.total_estimated_xof)} FCFA`,
+            async () => {
+              await approvePurchaseRequest(item.id);
+            }
+          )
+        )
+      );
+    }
+    if ((canApprove || roleCode === 'ACCOUNTANT') && item.status === 'APPROVED') {
+      list.push(
+        small('Commander', () =>
+          act('Créer la commande ?', item.number, async () => {
+            await createOrderFromPurchaseRequest(item.id);
+            setTab('commandes');
+          })
+        )
+      );
+    }
+    return list;
+  };
+
+  const orderActions = (item: any) => {
+    const list: React.ReactNode[] = [];
+    if (
+      (canApprove || roleCode === 'ACCOUNTANT') &&
+      ['RECEIVED', 'PARTIALLY_RECEIVED'].includes(item.status)
+    ) {
+      list.push(
+        small(
+          'Facturer',
+          () =>
+            act('Créer la facture fournisseur ?', item.number, async () => {
+              const inv = await createInvoiceFromPurchaseOrder(item.id);
+              Alert.alert('Facture créée', inv.number);
+            }),
+          false
+        )
+      );
+    }
+    if (canReceive && !['RECEIVED', 'CANCELLED', 'CLOSED'].includes(item.status)) {
+      list.push(
+        small('Réceptionner', () =>
+          act('Tout réceptionner ?', 'Le stock sera mis à jour.', async () => {
+            await receivePurchaseOrder(item.id, { auto_validate: true });
+          })
+        )
+      );
+    }
+    return list;
+  };
+
+  const card = (
+    item: any,
+    icon: IconName,
+    amount: unknown,
+    actions: React.ReactNode[]
+  ) => {
+    const s =
+      tab === 'commandes' && item.status === 'CONFIRMED'
+        ? { label: 'À recevoir', tone: 'warn' as const }
+        : docStatus(item.status);
+    return (
+      <View key={item.id} style={styles.card}>
+        <ListRow
+          icon={icon}
+          tone={s.tone}
+          title={[item.number, supplierName(item)].filter(Boolean).join(' · ')}
+          subtitle={[
+            CATEGORY_LABEL[item.category],
+            `${formatFcfa(amount as string)} FCFA`,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+          pill={s.label}
+        />
+        {actions.length > 0 && <Pair>{actions}</Pair>}
+      </View>
+    );
+  };
+
+  if (open) {
+    return (
+      <FormPage
+        footer={
+          <Pair>
+            <GhostButton label="Annuler" onPress={() => setOpen(false)} />
+            <PrimaryButton label="Créer" onPress={createRequest} busy={busy} />
+          </Pair>
+        }
+      >
+        <SectionHead title="Nouvelle demande d’achat" />
+        <ChipRow
+          label="Catégorie"
+          options={CATEGORIES.map((c) => ({ key: c.value, label: c.label }))}
+          value={category}
+          onChange={setCategory}
+        />
+        <SelectField
+          label="Fournisseur"
+          value={supplierId}
+          onChange={setSupplierId}
+          clearLabel="Pas encore choisi"
+          options={suppliers.map((s) => ({ key: s.id, label: s.name }))}
+        />
+        <TextBox label="Article" value={description} onChangeText={setDescription} />
+        <Stepper label="Quantité" value={quantity} onChange={setQuantity} min={1} />
+        <TextBox
+          label="Prix unitaire (FCFA)"
+          value={unitPrice}
+          onChangeText={(t) => setUnitPrice(t.replace(/\D/g, ''))}
+          keyboardType="number-pad"
+        />
+        <TextBox label="Remarque" value={notes} onChangeText={setNotes} />
+      </FormPage>
+    );
+  }
 
   return (
-    <View style={styles.container}>
-
-{!!error && <Text style={styles.error}>{error}</Text>}
-
-      <View style={styles.stats}>
-        <StatTile
-          label="DA ouvertes"
-          value={pendingCount}
-          onPress={() => setTab('demandes')}
-        />
-        <StatTile
-          label="Commandes"
-          value={orders.length}
-          onPress={() => setTab('commandes')}
-        />
-        <StatTile
-          label="À recevoir"
-          value={openOrders}
-          onPress={() => setTab('commandes')}
-        />
-      </View>
-
-<ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={styles.tabs}
-      >
-        {(
-          [
-            { id: 'demandes' as TabId, label: 'Demandes' },
-            { id: 'commandes' as TabId, label: 'Commandes' },
-          ] as const
-        ).map((t) => (
-          <Pressable
-            key={t.id}
-            style={[styles.chip, tab === t.id && styles.chipOn]}
-            onPress={() => setTab(t.id)}
-          >
-            <Text style={[styles.chipText, tab === t.id && styles.chipTextOn]}>
-              {t.label}
-            </Text>
-          </Pressable>
-        ))}
-      </ScrollView>
-
-      {canRequest && tab === 'demandes' && (
-        <PrimaryButton
-          label="+ Nouvelle DA"
-          onPress={() => setOpen(true)}
-          disabled={!online}
+    <FormPage
+      busy={busy}
+      onRefresh={refresh}
+      footer={
+        canRequest && tab === 'demandes' ? (
+          <PrimaryButton
+            label="Nouvelle demande"
+            onPress={() => setOpen(true)}
+            disabled={!online}
+          />
+        ) : null
+      }
+    >
+      {canViewOrders && (
+        <Segmented
+          options={[
+            {
+              key: 'demandes',
+              label: `Demandes${pendingCount ? ` (${pendingCount})` : ''}`,
+            },
+            {
+              key: 'commandes',
+              label: `Commandes${openOrders ? ` (${openOrders})` : ''}`,
+            },
+          ]}
+          value={tab}
+          onChange={setTab}
         />
       )}
-
-      <FlatList
-        style={{ marginTop: 12, flex: 1 }}
-        data={listData}
-        keyExtractor={(item) => item.id}
-        refreshControl={
-          <RefreshControl refreshing={busy} onRefresh={refresh} />
-        }
-        ListEmptyComponent={
-          <Text style={styles.empty}>
-            {tab === 'demandes' ? 'Aucune demande.' : 'Aucune commande.'}
-          </Text>
-        }
-        renderItem={({ item }) => {
-          if (tab === 'demandes') {
-            const canSubmit = canRequest && item.status === 'DRAFT';
-            const canAppr =
-              canApprove && item.status === 'PENDING_APPROVAL';
-            const canOrder =
-              (canApprove || roleCode === 'ACCOUNTANT') &&
-              item.status === 'APPROVED';
-            return (
-              <View style={styles.card}>
-                <View style={styles.row}>
-                  <Text style={styles.title}>
-                    {item.number || item.id.slice(0, 8)}
-                  </Text>
-                  <Badge
-                    label={item.status}
-                    tone={
-                      item.status === 'APPROVED'
-                        ? 'ok'
-                        : item.status === 'REJECTED'
-                          ? 'danger'
-                          : 'warn'
-                    }
-                  />
-                </View>
-                <Text style={styles.sub}>
-                  {item.category || '—'} · {supplierName(item.supplier)} ·{' '}
-                  {formatXof(item.total_estimated_xof)}
-                </Text>
-                <View style={styles.actions}>
-                  {canSubmit && (
-                    <Pressable
-                      style={styles.actionBtn}
-                      onPress={() =>
-                        act('Soumettre', 'Envoyer au gérant ?', async () => {
-                          await submitPurchaseRequest(item.id);
-                          Alert.alert('OK', 'Demande soumise.');
-                        })
-                      }
-                    >
-                      <Text style={styles.actionText}>Soumettre</Text>
-                    </Pressable>
-                  )}
-                  {canAppr && (
-                    <>
-                      <Pressable
-                        style={styles.actionBtn}
-                        onPress={() =>
-                          act('Approuver', 'Approuver cette DA ?', async () => {
-                            await approvePurchaseRequest(item.id);
-                            Alert.alert('OK', 'Demande approuvée.');
-                          })
-                        }
-                      >
-                        <Text style={styles.actionText}>Approuver</Text>
-                      </Pressable>
-                      <Pressable
-                        style={styles.actionBtn}
-                        onPress={() =>
-                          act('Rejeter', 'Rejeter cette DA ?', async () => {
-                            await rejectPurchaseRequest(
-                              item.id,
-                              'Rejet mobile'
-                            );
-                            Alert.alert('OK', 'Demande rejetée.');
-                          })
-                        }
-                      >
-                        <Text style={styles.actionText}>Rejeter</Text>
-                      </Pressable>
-                    </>
-                  )}
-                  {canOrder && (
-                    <Pressable
-                      style={styles.actionBtn}
-                      onPress={() =>
-                        act(
-                          'Commande',
-                          'Créer la commande fournisseur ?',
-                          async () => {
-                            const o = await createOrderFromPurchaseRequest(
-                              item.id
-                            );
-                            setTab('commandes');
-                            Alert.alert(
-                              'Commande',
-                              `${o.number || 'PO'} créée.`
-                            );
-                          }
-                        )
-                      }
-                    >
-                      <Text style={styles.actionText}>→ Commande</Text>
-                    </Pressable>
-                  )}
-                </View>
-              </View>
-            );
-          }
-
-          const canRecv =
-            canReceive &&
-            !['RECEIVED', 'CANCELLED', 'CLOSED'].includes(item.status);
-          const canInvoiceFf =
-            (canApprove || roleCode === 'ACCOUNTANT') &&
-            ['RECEIVED', 'PARTIALLY_RECEIVED'].includes(item.status);
-          return (
-            <View style={styles.card}>
-              <View style={styles.row}>
-                <Text style={styles.title}>{item.number}</Text>
-                <Badge label={item.status} tone="ok" />
-              </View>
-              <Text style={styles.sub}>
-                {supplierName(item.supplier)} · {formatXof(item.total_xof)}
-              </Text>
-              <View style={styles.actions}>
-                {canRecv && (
-                  <Pressable
-                    style={styles.actionBtn}
-                    onPress={() =>
-                      act(
-                        'Réception',
-                        'Réceptionner et valider le stock ?',
-                        async () => {
-                          const r = await receivePurchaseOrder(item.id, {
-                            auto_validate: true,
-                          });
-                          Alert.alert(
-                            'Réception',
-                            r.number || 'Réception validée'
-                          );
-                        }
-                      )
-                    }
-                  >
-                    <Text style={styles.actionText}>Réceptionner</Text>
-                  </Pressable>
-                )}
-                {canInvoiceFf && (
-                  <Pressable
-                    style={styles.actionBtn}
-                    onPress={() =>
-                      act(
-                        'Facture FF',
-                        'Créer la facture fournisseur ?',
-                        async () => {
-                          const inv = await createInvoiceFromPurchaseOrder(
-                            item.id
-                          );
-                          Alert.alert(
-                            'Facture',
-                            `${inv.number} — ${formatXof(inv.total_xof)}`
-                          );
-                        }
-                      )
-                    }
-                  >
-                    <Text style={styles.actionText}>Facture FF</Text>
-                  </Pressable>
-                )}
-              </View>
-            </View>
-          );
-        }}
-      />
-
-      <KeyboardModalShell visible={open} onClose={() => setOpen(false)}>
-              <Text style={styles.sheetTitle}>Nouvelle demande</Text>
-              <Text style={styles.label}>Catégorie</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                {CATEGORIES.map((c) => (
-                  <Pressable
-                    key={c.value}
-                    style={[styles.chip, category === c.value && styles.chipOn]}
-                    onPress={() => setCategory(c.value)}
-                  >
-                    <Text
-                      style={[
-                        styles.chipText,
-                        category === c.value && styles.chipTextOn,
-                      ]}
-                    >
-                      {c.label}
-                    </Text>
-                  </Pressable>
-                ))}
-              </ScrollView>
-              {suppliers.length > 0 && (
-                <>
-                  <Text style={styles.label}>Fournisseur</Text>
-                  {suppliers.map((s) => (
-                    <Pressable
-                      key={s.id}
-                      style={[
-                        styles.chip,
-                        supplierId === s.id && styles.chipOn,
-                      ]}
-                      onPress={() => setSupplierId(s.id)}
-                    >
-                      <Text
-                        style={[
-                          styles.chipText,
-                          supplierId === s.id && styles.chipTextOn,
-                        ]}
-                      >
-                        {s.name}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </>
-              )}
-              <Text style={styles.label}>Description *</Text>
-              <TextInput
-                style={styles.input}
-                value={description}
-                onChangeText={setDescription}
-                placeholderTextColor={colors.muted}
-              />
-              <Text style={styles.label}>Quantité</Text>
-              <TextInput
-                style={styles.input}
-                value={quantity}
-                onChangeText={setQuantity}
-                keyboardType="decimal-pad"
-                placeholderTextColor={colors.muted}
-              />
-              <Text style={styles.label}>Prix unitaire FCFA</Text>
-              <TextInput
-                style={styles.input}
-                value={unitPrice}
-                onChangeText={setUnitPrice}
-                keyboardType="number-pad"
-                placeholderTextColor={colors.muted}
-              />
-              <Text style={styles.label}>Notes</Text>
-              <TextInput
-                style={styles.input}
-                value={notes}
-                onChangeText={setNotes}
-                placeholderTextColor={colors.muted}
-              />
-              <PrimaryButton
-                label={busy ? 'Création…' : 'Créer brouillon'}
-                onPress={createRequest}
-                busy={busy}
-              />
-              <Pressable onPress={() => setOpen(false)}>
-                <Text style={styles.cancel}>Annuler</Text>
-              </Pressable>
-      </KeyboardModalShell>
-    </View>
+      {!!error && <Banner icon="alert" tone="warn" text={error} />}
+      {tab === 'demandes' ? (
+        <>
+          {requests.length === 0 && (
+            <ListCard empty={busy ? 'Chargement…' : 'Aucune demande.'} />
+          )}
+          {requests.map((r) =>
+            card(r, 'cart', r.total_estimated_xof, requestActions(r))
+          )}
+        </>
+      ) : (
+        <>
+          {orders.length === 0 && (
+            <ListCard empty={busy ? 'Chargement…' : 'Aucune commande.'} />
+          )}
+          {orders.map((o) => card(o, 'truck', o.total_xof, orderActions(o)))}
+        </>
+      )}
+    </FormPage>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.bg, padding: spacing.xl },
-  stats: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 },
-  tabs: { marginBottom: 8, maxHeight: 44 },
-  error: { color: '#b42318', marginBottom: 8, fontWeight: '600' },
-  empty: { textAlign: 'center', marginTop: 24, color: colors.muted },
   card: {
     backgroundColor: colors.surface,
-    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 16,
     padding: 14,
-    marginBottom: 8,
-    borderWidth: 1,
-    borderColor: colors.lineSoft,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  title: { flex: 1, fontWeight: '700', color: colors.ink },
-  sub: { color: colors.muted, marginTop: 4 },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
-  actionBtn: {
-    borderWidth: 1,
-    borderColor: colors.greenPrimary,
-    borderRadius: 14,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    backgroundColor: colors.greenSoft,
-  },
-  actionText: { color: colors.greenDeep, fontWeight: '700', fontSize: 13 },
-  modalRoot: { flex: 1, justifyContent: 'flex-end' },
-  backdrop: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(23,37,28,0.35)',
-  },
-  sheet: {
-    backgroundColor: colors.surface,
-    padding: 16,
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
-    maxHeight: '90%',
-  },
-  sheetTitle: { fontWeight: '800', fontSize: 18, color: colors.ink },
-  label: {
-    fontWeight: '700',
-    fontSize: 13,
-    color: colors.ink,
-    marginBottom: 6,
-    marginTop: 8,
-  },
-  chip: {
-    borderWidth: 1,
-    borderColor: colors.lineSoft,
-    borderRadius: 14,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    marginBottom: 6,
-    marginRight: 8,
-    backgroundColor: colors.bg,
-  },
-  chipOn: {
-    borderColor: colors.greenPrimary,
-    backgroundColor: colors.greenPrimary,
-  },
-  chipText: { fontWeight: '600', color: colors.ink },
-  chipTextOn: { color: '#fff' },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.lineSoft,
-    borderRadius: 14,
-    padding: 10,
-    marginBottom: 4,
-    color: colors.ink,
-    backgroundColor: colors.bg,
-  },
-  cancel: {
-    textAlign: 'center',
-    marginTop: 12,
-    color: colors.muted,
-    fontWeight: '600',
+    paddingVertical: 6,
+    gap: 4,
   },
 });

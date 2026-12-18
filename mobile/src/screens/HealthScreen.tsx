@@ -1,494 +1,839 @@
 import React, { useCallback, useState } from 'react';
-import {
-  View,
-  Text,
-  Pressable,
-  TextInput,
-  StyleSheet,
-  Alert,
-} from 'react-native';
-import { FormScroll } from '../keyboard';
+import { Alert, Linking } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
 import { useFocusEffect } from '@react-navigation/native';
-import { fetchHealthCalendar, fetchHealthReminders } from '../api';
-import { enqueueOperation, getCachedAnimals, getCachedBatches } from '../sync';
-import { colors, radius, spacing, shadow, themeForRole } from '../theme';
 import {
-  Badge,
-  PrimaryButton,
-} from '../ui';
+  createHealthRecordOnline,
+  createVaccinationProtocol,
+  decideHealthRecord,
+  fetchHealthCalendar,
+  fetchHealthNotifyLogs,
+  fetchHealthRecords,
+  fetchPendingHealthRecords,
+  fetchSpecies,
+  fetchVaccinationProtocols,
+  patchHealthRecord,
+  prepareHealthNotify,
+} from '../api';
+import {
+  Banner,
+  ListCard,
+  ListRow,
+  SectionHead,
+  Segmented,
+} from '../blocks';
+import {
+  ChipRow,
+  confirmQueued,
+  DayPicker,
+  FormPage,
+  frDay,
+  InfoCard,
+  isoDay,
+  Option,
+  Pair,
+  SelectField,
+  TextBox,
+} from '../form';
 import { useShell } from '../shell/ShellContext';
+import { enqueueOperation, getCachedAnimals, getCachedBatches } from '../sync';
+import { GhostButton, PrimaryButton } from '../ui';
 
-type Mode = 'report' | 'calendar';
+const RECORD_TYPES: Record<string, string> = {
+  OBSERVATION: 'Observation',
+  DISEASE: 'Maladie',
+  CONSULTATION: 'Consultation',
+  TREATMENT: 'Traitement',
+  VACCINATION: 'Vaccination',
+  INTERVENTION: 'Intervention',
+};
+const TYPE_OPTIONS = Object.entries(RECORD_TYPES).map(([key, label]) => ({
+  key,
+  label,
+}));
 
-const SEVERITIES = [
-  { value: 'LOW', label: 'Faible' },
-  { value: 'MEDIUM', label: 'Moyenne' },
-  { value: 'HIGH', label: 'Élevée' },
-] as const;
+const SYMPTOMS = [
+  'Toux / respiration',
+  'Diarrhée',
+  'Ne mange pas',
+  'Blessure',
+  'Boiterie',
+  'Mort',
+  'Autre',
+].map((s) => ({ key: s, label: s }));
 
-const RECORD_TYPES = [
-  { value: 'TREATMENT', label: 'Traitement' },
-  { value: 'VACCINATION', label: 'Vaccination' },
-  { value: 'OBSERVATION', label: 'Observation' },
-  { value: 'DISEASE', label: 'Maladie' },
-  { value: 'CONSULTATION', label: 'Consultation' },
-] as const;
+/** Rôles qui valident les signalements ; les autres signalent. */
+const REVIEWERS = new Set(['VET', 'FARM_MANAGER', 'LIVESTOCK_MANAGER']);
+/** Rôles dont les actes cliniques sont validés directement. */
+const CLINICAL = new Set(['VET', 'FARM_MANAGER']);
 
-export function HealthScreen() {
-  const { roleCode } = useShell();
-  const theme = themeForRole(roleCode || 'VET');
-  const isVet = roleCode === 'VET';
-  const [mode, setMode] = useState<Mode>('report');
-  const [animals, setAnimals] = useState<any[]>([]);
-  const [batches, setBatches] = useState<any[]>([]);
-  const [animalId, setAnimalId] = useState('');
-  const [batchHint, setBatchHint] = useState('');
-  const [observation, setObservation] = useState('');
-  const [severity, setSeverity] = useState<(typeof SEVERITIES)[number]['value']>(
-    'MEDIUM'
+const onlyDigits = (v: string) => v.replace(/\D/g, '');
+
+function recordTitle(r: any) {
+  return (
+    r.diagnosis || r.symptoms || r.medication || RECORD_TYPES[r.record_type] || 'Acte'
   );
-  const [advanced, setAdvanced] = useState(isVet);
-  const [recordType, setRecordType] = useState('TREATMENT');
-  const [diagnosis, setDiagnosis] = useState('');
-  const [medication, setMedication] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [online, setOnline] = useState(true);
-  const [calendarItems, setCalendarItems] = useState<any[]>([]);
-  const [reminders, setReminders] = useState<any[]>([]);
-  const [period, setPeriod] = useState('');
+}
 
-  const loadBase = useCallback(async () => {
-    const a = (await getCachedAnimals()) as Array<{ id: string }>;
-    setAnimals(a);
-    setBatches(await getCachedBatches());
-    setAnimalId((prev) => prev || (a[0]?.id ?? ''));
-  }, []);
+function recordTarget(r: any) {
+  return r.batch_label || r.animal_label || '';
+}
 
-  const loadCalendar = useCallback(async () => {
-    const net = await NetInfo.fetch();
-    setOnline(!!net.isConnected);
-    if (!net.isConnected) {
-      setCalendarItems([]);
-      setReminders([]);
-      return;
-    }
-    const today = new Date();
-    const from = new Date(today);
-    from.setDate(1);
-    const to = new Date(today);
-    to.setDate(to.getDate() + 45);
-    const iso = (d: Date) => d.toISOString().slice(0, 10);
-    try {
-      const [cal, rem] = await Promise.all([
-        fetchHealthCalendar(iso(from), iso(to)),
-        fetchHealthReminders(45),
-      ]);
-      setCalendarItems(cal.results || []);
-      setPeriod(`${cal.period_start} → ${cal.period_end}`);
-      setReminders(rem);
-    } catch (e: any) {
-      Alert.alert('Erreur', e?.message || 'Calendrier indisponible');
-    }
-  }, []);
-
+function useTargets() {
+  const [animals, setAnimals] = useState<Option[]>([]);
+  const [batches, setBatches] = useState<Option[]>([]);
   useFocusEffect(
     useCallback(() => {
-      loadBase();
-      if (mode === 'calendar') loadCalendar();
-    }, [loadBase, loadCalendar, mode])
+      void (async () => {
+        setAnimals(
+          ((await getCachedAnimals()) as any[]).map((a) => ({
+            key: a.id,
+            label: a.name ? `${a.internal_id} · ${a.name}` : a.internal_id,
+            hint: a.tag_number ? `Boucle ${a.tag_number}` : undefined,
+          }))
+        );
+        setBatches(
+          (await getCachedBatches()).map((b) => ({
+            key: b.id,
+            label: `${b.code} · ${b.name} (${b.current_count})`,
+          }))
+        );
+      })();
+    }, [])
   );
+  return { animals, batches };
+}
 
-  const saveObservation = async () => {
-    if (!animalId) {
-      Alert.alert('Animal requis', 'Choisissez un animal (sync d’abord).');
-      return;
-    }
-    const note = observation.trim();
-    if (!note) {
-      Alert.alert('Observation', 'Décrivez ce que vous avez vu.');
+export function HealthScreen(props: any) {
+  const { roleCode } = useShell();
+  return REVIEWERS.has(roleCode) ? (
+    <HealthBoard {...props} />
+  ) : (
+    <HealthReport />
+  );
+}
+
+/** Signalement du terrain : attend ensuite la validation du vétérinaire. */
+export function HealthReport() {
+  const { animals, batches } = useTargets();
+  const [target, setTarget] = useState<'animal' | 'batch'>('animal');
+  const [animalId, setAnimalId] = useState('');
+  const [batchId, setBatchId] = useState('');
+  const [symptom, setSymptom] = useState(SYMPTOMS[0].key);
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const save = async () => {
+    const id = target === 'animal' ? animalId : batchId;
+    if (!id) {
+      Alert.alert(
+        target === 'animal' ? 'Animal manquant' : 'Lot manquant',
+        'Choisissez qui est concerné.'
+      );
       return;
     }
     setBusy(true);
     try {
-      const sev =
-        SEVERITIES.find((s) => s.value === severity)?.label || severity;
-      const full = [
-        `[Gravité: ${sev}]`,
-        batchHint ? `[Lot/lieu: ${batchHint}]` : '',
-        note,
-      ]
-        .filter(Boolean)
-        .join(' ');
-      await enqueueOperation('CREATE_ANIMAL_OBSERVATION', {
-        animal_id: animalId,
-        observation: full,
-      });
-      Alert.alert(
-        'Signalement enregistré',
-        'Observation en file PENDING — sync à la reconnexion.'
-      );
-      setObservation('');
-      setBatchHint('');
-      setSeverity('MEDIUM');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const saveAdvanced = async () => {
-    if (!animalId) {
-      Alert.alert('Animal requis', 'Choisissez un animal.');
-      return;
-    }
-    setBusy(true);
-    try {
-      await enqueueOperation('CREATE_HEALTH_RECORD', {
-        animal_id: animalId,
-        record_type: recordType,
-        diagnosis: diagnosis.trim(),
-        medication: medication.trim(),
-        symptoms: '',
-        observations: observation.trim(),
-        next_action_at: null,
-        recorded_at: new Date().toISOString().slice(0, 10),
-      });
-      Alert.alert(
-        'Acte enregistré',
-        'Acte sanitaire en file PENDING — sync à la reconnexion.'
-      );
-      setDiagnosis('');
-      setMedication('');
-      setObservation('');
+      const record = {
+        record_type: 'DISEASE',
+        symptoms: symptom,
+        observations: note.trim(),
+        recorded_at: isoDay(),
+      };
+      if (target === 'animal') {
+        await enqueueOperation('CREATE_HEALTH_RECORD', { ...record, animal_id: id });
+        await confirmQueued(
+          'Signalement enregistré',
+          'Le vétérinaire devra le valider.'
+        );
+      } else {
+        // La file hors ligne du serveur n'accepte que des animaux.
+        if (!(await NetInfo.fetch()).isConnected) {
+          Alert.alert(
+            'Réseau nécessaire',
+            'Le signalement d’un lot entier demande du réseau. Sans réseau, signalez un animal.'
+          );
+          return;
+        }
+        await createHealthRecordOnline({ ...record, batch: id });
+        Alert.alert('Signalement envoyé', 'Le vétérinaire devra le valider.');
+      }
+      setNote('');
+    } catch (e: any) {
+      Alert.alert('Signalement non envoyé', e?.message || 'Réessayez.');
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <FormScroll contentContainerStyle={styles.container}>
-
-<View style={styles.seg}>
-        <Pressable
-          style={[
-            styles.segBtn,
-            mode === 'report' && {
-              borderColor: theme.accent,
-              backgroundColor: theme.soft,
-            },
-          ]}
-          onPress={() => setMode('report')}
-        >
-          <Text
-            style={[
-              styles.segText,
-              mode === 'report' && { color: theme.accent },
-            ]}
-          >
-            Signalement
-          </Text>
-        </Pressable>
-        <Pressable
-          style={[
-            styles.segBtn,
-            mode === 'calendar' && {
-              borderColor: theme.accent,
-              backgroundColor: theme.soft,
-            },
-          ]}
-          onPress={() => {
-            setMode('calendar');
-            loadCalendar();
-          }}
-        >
-          <Text
-            style={[
-              styles.segText,
-              mode === 'calendar' && { color: theme.accent },
-            ]}
-          >
-            Calendrier
-          </Text>
-        </Pressable>
-      </View>
-
-      {mode === 'calendar' ? (
-        <View>
-          <Text style={styles.calSub}>
-            {online
-              ? period || 'Chargement…'
-              : 'Hors ligne — reconnectez-vous'}
-          </Text>
-          <Text style={styles.section}>Rappels (45 j)</Text>
-          {reminders.length === 0 ? (
-            <Text style={styles.empty}>Aucun rappel prochain.</Text>
-          ) : (
-            reminders.map((r) => (
-              <View key={r.id} style={styles.calCard}>
-                <View style={styles.calRow}>
-                  <Text style={styles.calTitle}>
-                    {r.diagnosis || r.medication || r.record_type}
-                  </Text>
-                  <Badge
-                    label={r.next_action_at || '—'}
-                    tone="warn"
-                  />
-                </View>
-                <Text style={styles.calMeta}>
-                  {r.animal_internal_id || r.animal || 'Animal'} ·{' '}
-                  {r.validation_status || ''}
-                </Text>
-              </View>
-            ))
-          )}
-          <Text style={styles.section}>Échéances calendrier</Text>
-          {calendarItems.length === 0 ? (
-            <Text style={styles.empty}>
-              Aucune échéance (protocoles / next_action).
-            </Text>
-          ) : (
-            calendarItems.map((item, idx) => (
-              <View
-                key={`${item.due_date}-${item.label}-${idx}`}
-                style={styles.calCard}
-              >
-                <View style={styles.calRow}>
-                  <Text style={styles.calTitle}>{item.label || 'Acte'}</Text>
-                  <Badge
-                    label={item.due_date || '—'}
-                    tone={item.overdue ? 'danger' : 'ok'}
-                  />
-                </View>
-                <Text style={styles.calMeta}>
-                  {[item.animal_label, item.batch_label, item.source]
-                    .filter(Boolean)
-                    .join(' · ') || '—'}
-                </Text>
-              </View>
-            ))
-          )}
-        </View>
-      ) : (
-        <>
-      <View style={styles.panel}>
-        <Text style={styles.label}>Animal *</Text>
-        {animals.length === 0 ? (
-          <Text style={styles.empty}>Aucun animal en cache — synchronisez.</Text>
-        ) : (
-          animals.slice(0, 40).map((a) => (
-            <Pressable
-              key={a.id}
-              style={[
-                styles.chip,
-                animalId === a.id && {
-                  borderColor: theme.accent,
-                  backgroundColor: theme.soft,
-                },
-              ]}
-              onPress={() => setAnimalId(a.id)}
-            >
-              <Text style={styles.chipText}>
-                {a.internal_id}
-                {a.name ? ` · ${a.name}` : ''} · {a.status}
-              </Text>
-            </Pressable>
-          ))
-        )}
-
-        <Text style={styles.label}>Lieu / lot (opt.)</Text>
-        <View style={styles.row}>
-          {batches.slice(0, 12).map((b) => (
-            <Pressable
-              key={b.id}
-              style={[
-                styles.chip,
-                batchHint === b.code && {
-                  borderColor: theme.accent,
-                  backgroundColor: theme.soft,
-                },
-              ]}
-              onPress={() =>
-                setBatchHint((prev) => (prev === b.code ? '' : b.code))
-              }
-            >
-              <Text style={styles.chipText}>{b.code}</Text>
-            </Pressable>
-          ))}
-        </View>
-        <TextInput
-          style={styles.input}
-          placeholder="Ou saisie libre (ex. Poulailler A)"
-          placeholderTextColor={colors.muted}
-          value={batchHint}
-          onChangeText={setBatchHint}
-        />
-
-        <Text style={styles.label}>Observation *</Text>
-        <TextInput
-          style={[styles.input, styles.multiline]}
-          placeholder="Ex. boiterie légère, perte d’appétit…"
-          placeholderTextColor={colors.muted}
-          value={observation}
-          onChangeText={setObservation}
-          multiline
-        />
-
-        <Text style={styles.label}>Gravité</Text>
-        <View style={styles.row}>
-          {SEVERITIES.map((s) => (
-            <Pressable
-              key={s.value}
-              style={[
-                styles.chip,
-                severity === s.value && {
-                  borderColor: theme.accent,
-                  backgroundColor: theme.soft,
-                },
-              ]}
-              onPress={() => setSeverity(s.value)}
-            >
-              <Text style={styles.chipText}>{s.label}</Text>
-            </Pressable>
-          ))}
-        </View>
-      </View>
-
-      <PrimaryButton
-        label="Enregistrer hors ligne"
-        onPress={saveObservation}
-        busy={busy}
-        disabled={!animals.length}
+    <FormPage
+      footer={
+        <PrimaryButton label="Envoyer le signalement" onPress={save} busy={busy} />
+      }
+    >
+      <Segmented
+        options={[
+          { key: 'animal', label: 'Un animal' },
+          { key: 'batch', label: 'Un lot' },
+        ]}
+        value={target}
+        onChange={setTarget}
       />
-
-      <Pressable style={styles.advancedToggle} onPress={() => setAdvanced((v) => !v)}>
-        <Text style={[styles.advancedText, { color: theme.accent }]}>
-          {advanced ? '▼' : '▶'} Acte sanitaire avancé (véto / gérant)
-        </Text>
-      </Pressable>
-
-      {advanced && (
-        <View style={styles.panel}>
-          <Text style={styles.label}>Type</Text>
-          <View style={styles.row}>
-            {RECORD_TYPES.map((t) => (
-              <Pressable
-                key={t.value}
-                style={[
-                  styles.chip,
-                  recordType === t.value && {
-                    borderColor: theme.accent,
-                    backgroundColor: theme.soft,
-                  },
-                ]}
-                onPress={() => setRecordType(t.value)}
-              >
-                <Text style={styles.chipText}>{t.label}</Text>
-              </Pressable>
-            ))}
-          </View>
-          <TextInput
-            style={styles.input}
-            placeholder="Diagnostic"
-            placeholderTextColor={colors.muted}
-            value={diagnosis}
-            onChangeText={setDiagnosis}
-          />
-          <TextInput
-            style={styles.input}
-            placeholder="Médicament"
-            placeholderTextColor={colors.muted}
-            value={medication}
-            onChangeText={setMedication}
-          />
-          <PrimaryButton
-            label="Enregistrer l’acte"
-            onPress={saveAdvanced}
-            busy={busy}
-            disabled={!animals.length}
-          />
-        </View>
+      {target === 'animal' ? (
+        <SelectField
+          label="Animal"
+          value={animalId}
+          onChange={setAnimalId}
+          options={animals}
+        />
+      ) : (
+        <SelectField
+          label="Lot"
+          value={batchId}
+          onChange={setBatchId}
+          options={batches}
+        />
       )}
-        </>
-      )}
-    </FormScroll>
+      <ChipRow
+        label="Que se passe-t-il ?"
+        options={SYMPTOMS}
+        value={symptom}
+        onChange={setSymptom}
+      />
+      <TextBox
+        label="Note (nombre touché, depuis quand…)"
+        value={note}
+        onChangeText={setNote}
+        multiline
+      />
+      <Banner
+        icon="heart"
+        tone="info"
+        text="Le signalement reste « en attente » jusqu’à la validation du vétérinaire."
+      />
+    </FormPage>
   );
 }
 
-const styles = StyleSheet.create({
-  container: { padding: spacing.xl, backgroundColor: colors.bg, flexGrow: 1 },
-  seg: { flexDirection: 'row', gap: 8, marginBottom: 14 },
-  segBtn: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: colors.lineSoft,
-    borderRadius: radius.md,
-    paddingVertical: 11,
-    alignItems: 'center',
-    backgroundColor: colors.surface,
-  },
-  segText: { fontWeight: '700', color: colors.muted },
-  calSub: { color: colors.muted, marginBottom: 8, fontSize: 13 },
-  section: {
-    marginTop: 12,
-    marginBottom: 8,
-    fontWeight: '800',
-    color: colors.ink,
-  },
-  calCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.lineSoft,
-    padding: 14,
-    marginBottom: 10,
-    ...shadow.soft,
-  },
-  calRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: 8,
-    alignItems: 'center',
-  },
-  calTitle: { flex: 1, fontWeight: '700', color: colors.ink },
-  calMeta: { color: colors.muted, marginTop: 4, fontSize: 12 },
-  panel: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.xl,
-    borderWidth: 1,
-    borderColor: colors.lineSoft,
-    padding: 16,
-    marginBottom: 14,
-    ...shadow.soft,
-  },
-  label: {
-    fontWeight: '700',
-    color: colors.inkSoft,
-    marginTop: 10,
-    marginBottom: 6,
-    fontSize: 13,
-  },
-  empty: { color: colors.muted, marginBottom: 8 },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: {
-    borderWidth: 1,
-    borderColor: colors.lineSoft,
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    marginBottom: 6,
-  },
-  chipText: { color: colors.ink, fontWeight: '600', fontSize: 13 },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.lineSoft,
-    borderRadius: radius.md,
-    padding: 12,
-    backgroundColor: colors.greenMist,
-    marginBottom: 4,
-    color: colors.ink,
-  },
-  multiline: { minHeight: 96, textAlignVertical: 'top' },
-  advancedToggle: { marginTop: 8, marginBottom: 10 },
-  advancedText: { color: colors.muted, fontWeight: '700' },
-});
+type Board = 'pending' | 'reminders' | 'history';
+
+function HealthBoard({ navigation, route }: any) {
+  const { roleCode } = useShell();
+  const [view, setView] = useState<Board>(route?.params?.view || 'pending');
+  const [pending, setPending] = useState<any[]>([]);
+  const [reminders, setReminders] = useState<any[]>([]);
+  const [history, setHistory] = useState<any[]>([]);
+  const [online, setOnline] = useState(true);
+  const [error, setError] = useState('');
+
+  const asked: Board | undefined = route?.params?.view;
+  React.useEffect(() => {
+    if (!asked) return;
+    setView(asked);
+    navigation.setParams({ view: undefined });
+  }, [asked, navigation]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void (async () => {
+        const net = await NetInfo.fetch();
+        setOnline(!!net.isConnected);
+        if (!net.isConnected) return;
+        try {
+          const [p, c, h] = await Promise.all([
+            fetchPendingHealthRecords(),
+            fetchHealthCalendar(isoDay(-30), isoDay(30)),
+            fetchHealthRecords(),
+          ]);
+          setPending(p);
+          setReminders(c.results || []);
+          setHistory(h.filter((r) => r.validation_status !== 'PENDING'));
+          setError('');
+        } catch (e: any) {
+          setError(e?.message || 'Chargement impossible');
+        }
+      })();
+    }, [])
+  );
+
+  const today = isoDay();
+  const late = reminders.filter((r) => r.overdue || r.due_date < today);
+  const coming = reminders.filter((r) => !late.includes(r));
+  const n = (list: any[]) => (list.length ? ` (${list.length})` : '');
+
+  const reminderRow = (r: any, i: number, isLate: boolean) => (
+    <ListRow
+      key={`${r.due_date}-${r.label}-${i}`}
+      icon="cal"
+      tone={isLate ? 'danger' : 'warn'}
+      title={r.label || 'Suivi sanitaire'}
+      subtitle={[r.batch_label || r.animal_label, frDay(r.due_date)]
+        .filter(Boolean)
+        .join(' · ')}
+      pill={isLate ? 'Retard' : undefined}
+      onPress={() => navigation.navigate('HealthNotify', { reminder: r })}
+    />
+  );
+
+  return (
+    <FormPage
+      footer={
+        // Le vétérinaire a déjà ce raccourci au centre de la barre.
+        roleCode === 'VET' ? null : (
+          <PrimaryButton
+            label="Nouvel acte de santé"
+            onPress={() => navigation.navigate('HealthForm')}
+          />
+        )
+      }
+    >
+      <Segmented
+        options={[
+          { key: 'pending', label: `À valider${n(pending)}` },
+          { key: 'reminders', label: `Rappels${n(reminders)}` },
+          { key: 'history', label: 'Historique' },
+        ]}
+        value={view}
+        onChange={setView}
+      />
+      {!online && (
+        <Banner
+          icon="wifiOff"
+          tone="warn"
+          text="Hors ligne : seule la saisie d’un acte est possible."
+        />
+      )}
+      {!!error && <Banner icon="alert" tone="danger" text={error} />}
+
+      {view === 'pending' && (
+        <ListCard empty="Aucun signalement à valider.">
+          {pending.map((r) => (
+            <ListRow
+              key={r.id}
+              icon="heart"
+              tone="warn"
+              title={recordTitle(r)}
+              subtitle={`${recordTarget(r)} · ${frDay(r.recorded_at)}`}
+              pill="En attente"
+              onPress={() => navigation.navigate('HealthReview', { record: r })}
+            />
+          ))}
+        </ListCard>
+      )}
+
+      {view === 'reminders' && (
+        <>
+          {late.length > 0 && (
+            <>
+              <SectionHead title="En retard" />
+              <ListCard>{late.map((r, i) => reminderRow(r, i, true))}</ListCard>
+            </>
+          )}
+          <SectionHead title="Dans les 30 jours" />
+          <ListCard empty="Aucun rappel à venir.">
+            {coming.map((r, i) => reminderRow(r, i, false))}
+          </ListCard>
+          <GhostButton
+            label="Protocoles de vaccination"
+            onPress={() => navigation.navigate('Protocols')}
+          />
+        </>
+      )}
+
+      {view === 'history' && (
+        <ListCard empty="Aucun acte enregistré.">
+          {history.map((r) => {
+            const rejected = r.validation_status === 'REJECTED';
+            return (
+              <ListRow
+                key={r.id}
+                icon={rejected ? 'x' : 'check'}
+                tone={rejected ? 'danger' : 'ok'}
+                title={recordTitle(r)}
+                subtitle={[
+                  RECORD_TYPES[r.record_type],
+                  recordTarget(r),
+                  frDay(r.recorded_at),
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+                pill={rejected ? 'Rejeté' : undefined}
+              />
+            );
+          })}
+        </ListCard>
+      )}
+    </FormPage>
+  );
+}
+
+/** Le vétérinaire complète le signalement, puis le valide ou le rejette. */
+export function HealthReviewScreen({ navigation, route }: any) {
+  const r = route.params.record;
+  const [diagnosis, setDiagnosis] = useState(r.diagnosis || '');
+  const [medication, setMedication] = useState(r.medication || '');
+  const [dosage, setDosage] = useState(r.dosage || '');
+  const [duration, setDuration] = useState(
+    r.duration_days ? String(r.duration_days) : ''
+  );
+  const [cost, setCost] = useState(r.cost_xof ? onlyDigits(String(Math.round(Number(r.cost_xof)))) : '');
+  const [next, setNext] = useState((r.next_action_at || '').slice(0, 10));
+  const [busy, setBusy] = useState(false);
+
+  const decide = async (decision: 'validate' | 'reject') => {
+    setBusy(true);
+    try {
+      if (decision === 'validate') {
+        await patchHealthRecord(r.id, {
+          diagnosis: diagnosis.trim(),
+          medication: medication.trim(),
+          dosage: dosage.trim(),
+          duration_days: Number(duration) || null,
+          cost_xof: cost || null,
+          next_action_at: next || null,
+        });
+      }
+      await decideHealthRecord(r.id, decision);
+      navigation.goBack();
+    } catch (e: any) {
+      Alert.alert('Décision non enregistrée', e?.message || 'Réessayez.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const confirmReject = () =>
+    Alert.alert('Rejeter ce signalement ?', recordTitle(r), [
+      { text: 'Annuler', style: 'cancel' },
+      { text: 'Rejeter', style: 'destructive', onPress: () => void decide('reject') },
+    ]);
+
+  return (
+    <FormPage
+      footer={
+        <Pair>
+          <GhostButton
+            label="Rejeter"
+            tone="danger"
+            onPress={confirmReject}
+            disabled={busy}
+          />
+          <PrimaryButton
+            label="Valider"
+            onPress={() => decide('validate')}
+            busy={busy}
+          />
+        </Pair>
+      }
+    >
+      <InfoCard
+        rows={[
+          ['Concerne', recordTarget(r)],
+          ['Signalé le', frDay(r.recorded_at)],
+          ['Symptômes', r.symptoms],
+          ['Note', r.observations],
+        ]}
+      />
+      <TextBox
+        label="Diagnostic"
+        value={diagnosis}
+        onChangeText={setDiagnosis}
+        placeholder="Ex. Suspicion de mycoplasmose"
+      />
+      <Pair>
+        <TextBox label="Médicament" value={medication} onChangeText={setMedication} />
+        <TextBox
+          label="Durée (jours)"
+          value={duration}
+          onChangeText={(t) => setDuration(onlyDigits(t))}
+          keyboardType="number-pad"
+        />
+      </Pair>
+      <TextBox label="Posologie" value={dosage} onChangeText={setDosage} />
+      <TextBox
+        label="Coût en FCFA"
+        value={cost}
+        onChangeText={(t) => setCost(onlyDigits(t))}
+        keyboardType="number-pad"
+      />
+      <DayPicker
+        label="Prochain contrôle"
+        value={next}
+        onChange={setNext}
+        days={[1, 3, 5, 7, 14]}
+      />
+    </FormPage>
+  );
+}
+
+export function HealthFormScreen({ navigation }: any) {
+  const { roleCode } = useShell();
+  const { animals, batches } = useTargets();
+  const [type, setType] = useState('VACCINATION');
+  const [target, setTarget] = useState<'animal' | 'batch'>('animal');
+  const [animalId, setAnimalId] = useState('');
+  const [batchId, setBatchId] = useState('');
+  const [protocols, setProtocols] = useState<any[]>([]);
+  const [protocolId, setProtocolId] = useState('');
+  const [diagnosis, setDiagnosis] = useState('');
+  const [medication, setMedication] = useState('');
+  const [dosage, setDosage] = useState('');
+  const [cost, setCost] = useState('');
+  const [next, setNext] = useState('');
+  const [notes, setNotes] = useState('');
+  const [online, setOnline] = useState(true);
+  const [busy, setBusy] = useState(false);
+
+  useFocusEffect(
+    useCallback(() => {
+      void (async () => {
+        const net = await NetInfo.fetch();
+        setOnline(!!net.isConnected);
+        if (net.isConnected) {
+          setProtocols(await fetchVaccinationProtocols().catch(() => []));
+        }
+      })();
+    }, [])
+  );
+
+  const save = async () => {
+    const id = target === 'animal' ? animalId : batchId;
+    if (!id) {
+      Alert.alert('Animal ou lot manquant', 'Choisissez qui est concerné.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const record = {
+        record_type: type,
+        recorded_at: isoDay(),
+        diagnosis: diagnosis.trim(),
+        medication: medication.trim(),
+        observations: notes.trim(),
+        next_action_at: next || null,
+      };
+      if (online) {
+        await createHealthRecordOnline({
+          ...record,
+          [target]: id,
+          dosage: dosage.trim(),
+          cost_xof: cost || null,
+          protocol: type === 'VACCINATION' && protocolId ? protocolId : null,
+        });
+      } else {
+        await enqueueOperation('CREATE_HEALTH_RECORD', {
+          ...record,
+          symptoms: '',
+          animal_id: id,
+        });
+        await confirmQueued('Acte enregistré');
+      }
+      navigation.goBack();
+    } catch (e: any) {
+      Alert.alert('Acte non enregistré', e?.message || 'Réessayez.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <FormPage
+      footer={<PrimaryButton label="Enregistrer l’acte" onPress={save} busy={busy} />}
+    >
+      <ChipRow label="Type d’acte" options={TYPE_OPTIONS} value={type} onChange={setType} />
+      {online ? (
+        <Segmented
+          options={[
+            { key: 'animal', label: 'Animal' },
+            { key: 'batch', label: 'Lot' },
+          ]}
+          value={target}
+          onChange={setTarget}
+        />
+      ) : (
+        <Banner
+          icon="wifiOff"
+          tone="warn"
+          text="Hors ligne : acte sur un animal seulement, sans coût ni protocole."
+        />
+      )}
+      {target === 'animal' || !online ? (
+        <SelectField label="Animal" value={animalId} onChange={setAnimalId} options={animals} />
+      ) : (
+        <SelectField label="Lot" value={batchId} onChange={setBatchId} options={batches} />
+      )}
+      {type === 'VACCINATION' && online && (
+        <SelectField
+          label="Protocole"
+          value={protocolId}
+          onChange={setProtocolId}
+          clearLabel="Sans protocole"
+          options={protocols.map((p) => ({
+            key: p.id,
+            label: p.name,
+            hint: `${p.species_name} · tous les ${p.interval_days} jours`,
+          }))}
+        />
+      )}
+      {type !== 'VACCINATION' && (
+        <TextBox label="Diagnostic" value={diagnosis} onChangeText={setDiagnosis} />
+      )}
+      <TextBox
+        label={type === 'VACCINATION' ? 'Vaccin' : 'Médicament'}
+        value={medication}
+        onChangeText={setMedication}
+      />
+      {online && (
+        <Pair>
+          <TextBox label="Dose" value={dosage} onChangeText={setDosage} />
+          <TextBox
+            label="Coût en FCFA"
+            value={cost}
+            onChangeText={(t) => setCost(onlyDigits(t))}
+            keyboardType="number-pad"
+          />
+        </Pair>
+      )}
+      <DayPicker
+        label="Prochain rappel"
+        value={next}
+        onChange={setNext}
+        days={[7, 14, 21, 30, 90]}
+      />
+      <TextBox label="Remarque" value={notes} onChangeText={setNotes} multiline />
+      {CLINICAL.has(roleCode) && (
+        <Banner icon="check" text="Cet acte est validé directement." />
+      )}
+    </FormPage>
+  );
+}
+
+/** Prépare le message de rappel, puis ouvre WhatsApp ou les SMS du téléphone. */
+export function HealthNotifyScreen({ route }: any) {
+  const r = route.params.reminder;
+  const [channel, setChannel] = useState<'WHATSAPP' | 'SMS'>('WHATSAPP');
+  const [phone, setPhone] = useState('');
+  const [logs, setLogs] = useState<any[]>([]);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    setLogs(await fetchHealthNotifyLogs().catch(() => []));
+  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [load])
+  );
+
+  const open = async () => {
+    if (onlyDigits(phone).length < 8) {
+      Alert.alert('Numéro', 'Indiquez le numéro du destinataire.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const log = await prepareHealthNotify({
+        channel,
+        phone: phone.trim(),
+        label: r.label || '',
+        due_date: r.due_date || null,
+        animal_label: r.animal_label || '',
+        batch_label: r.batch_label || '',
+      });
+      await load();
+      await Linking.openURL(
+        channel === 'WHATSAPP'
+          ? log.whatsapp_url
+          : `sms:${log.target_phone}?body=${encodeURIComponent(log.message)}`
+      );
+    } catch (e: any) {
+      Alert.alert('Message non préparé', e?.message || 'Réessayez.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <FormPage
+      footer={
+        <PrimaryButton
+          label={channel === 'WHATSAPP' ? 'Ouvrir WhatsApp' : 'Ouvrir les SMS'}
+          onPress={open}
+          busy={busy}
+        />
+      }
+    >
+      <InfoCard
+        rows={[
+          ['Rappel', r.label || 'Suivi sanitaire'],
+          ['Concerne', r.batch_label || r.animal_label],
+          ['Prévu le', frDay(r.due_date)],
+        ]}
+      />
+      <Segmented
+        options={[
+          { key: 'WHATSAPP', label: 'WhatsApp' },
+          { key: 'SMS', label: 'SMS' },
+        ]}
+        value={channel}
+        onChange={setChannel}
+      />
+      <TextBox
+        label="Numéro du destinataire"
+        value={phone}
+        onChangeText={setPhone}
+        keyboardType="phone-pad"
+        placeholder="+223 …"
+      />
+      <Banner
+        icon="phone"
+        tone="info"
+        text="Le message s’ouvre déjà rédigé. C’est vous qui appuyez sur Envoyer."
+      />
+      <SectionHead title="Messages préparés" />
+      <ListCard empty="Aucun message pour le moment.">
+        {logs.slice(0, 10).map((l) => (
+          <ListRow
+            key={l.id}
+            icon={l.channel === 'SMS' ? 'phone' : 'whatsapp'}
+            title={`${l.label || 'Rappel'} · ${l.target_phone}`}
+            subtitle={frDay(l.created_at)}
+          />
+        ))}
+      </ListCard>
+    </FormPage>
+  );
+}
+
+const APPLIES: Record<string, string> = {
+  ANIMAL: 'Animaux',
+  BATCH: 'Lots',
+  BOTH: 'Animaux et lots',
+};
+
+export function ProtocolsScreen() {
+  const { roleCode } = useShell();
+  const [rows, setRows] = useState<any[]>([]);
+  const [species, setSpecies] = useState<any[]>([]);
+  const [adding, setAdding] = useState(false);
+  const [name, setName] = useState('');
+  const [speciesId, setSpeciesId] = useState('');
+  const [interval, setInterval] = useState('90');
+  const [first, setFirst] = useState('0');
+  const [applies, setApplies] = useState('BOTH');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const load = useCallback(async () => {
+    try {
+      const [list, sp] = await Promise.all([
+        fetchVaccinationProtocols(),
+        fetchSpecies().catch(() => []),
+      ]);
+      setRows(list);
+      setSpecies(sp);
+      setError('');
+    } catch (e: any) {
+      setError(e?.message || 'Protocoles indisponibles');
+    }
+  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [load])
+  );
+
+  const save = async () => {
+    if (!name.trim() || !speciesId || !Number(interval)) {
+      Alert.alert('Champs manquants', 'Nom, espèce et intervalle sont obligatoires.');
+      return;
+    }
+    setBusy(true);
+    try {
+      await createVaccinationProtocol({
+        name: name.trim(),
+        species: speciesId,
+        interval_days: Number(interval),
+        first_due_days: Number(first) || 0,
+        applies_to: applies,
+      });
+      setAdding(false);
+      setName('');
+      await load();
+    } catch (e: any) {
+      Alert.alert('Protocole non créé', e?.message || 'Réessayez.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const canAdd = CLINICAL.has(roleCode);
+  return (
+    <FormPage
+      footer={
+        !canAdd ? null : adding ? (
+          <Pair>
+            <GhostButton label="Annuler" onPress={() => setAdding(false)} />
+            <PrimaryButton label="Enregistrer" onPress={save} busy={busy} />
+          </Pair>
+        ) : (
+          <PrimaryButton label="Nouveau protocole" onPress={() => setAdding(true)} />
+        )
+      }
+    >
+      {!!error && <Banner icon="alert" tone="danger" text={error} />}
+      {adding ? (
+        <>
+          <TextBox label="Nom" value={name} onChangeText={setName} placeholder="Ex. Newcastle" />
+          <SelectField
+            label="Espèce"
+            value={speciesId}
+            onChange={setSpeciesId}
+            options={species.map((s) => ({ key: s.id, label: s.name }))}
+          />
+          <Pair>
+            <TextBox
+              label="Premier vaccin (jour)"
+              value={first}
+              onChangeText={(t) => setFirst(onlyDigits(t))}
+              keyboardType="number-pad"
+            />
+            <TextBox
+              label="Rappel tous les (jours)"
+              value={interval}
+              onChangeText={(t) => setInterval(onlyDigits(t))}
+              keyboardType="number-pad"
+            />
+          </Pair>
+          <ChipRow
+            label="S’applique à"
+            options={Object.entries(APPLIES).map(([key, label]) => ({ key, label }))}
+            value={applies}
+            onChange={setApplies}
+          />
+        </>
+      ) : (
+        <>
+          <ListCard empty="Aucun protocole enregistré.">
+            {rows.map((p) => (
+              <ListRow
+                key={p.id}
+                icon="file"
+                tone={p.is_active ? 'ok' : 'neutral'}
+                title={p.name}
+                subtitle={`${p.species_name} · tous les ${p.interval_days} jours · ${APPLIES[p.applies_to] || ''}`}
+                pill={p.is_active ? undefined : 'Inactif'}
+              />
+            ))}
+          </ListCard>
+          <Banner
+            icon="cal"
+            tone="info"
+            text="Les rappels sont calculés à partir de ces protocoles."
+          />
+        </>
+      )}
+    </FormPage>
+  );
+}

@@ -288,11 +288,11 @@ export function TraceabilityScreen() {
 
           {lookup && (
             <>
-              <SectionLabel label={`Animaux (${lookup.animals.length})`} />
-              {lookup.animals.length === 0 ? (
+              <SectionLabel label={`Animaux (${(lookup.animals || []).length})`} />
+              {(lookup.animals || []).length === 0 ? (
                 <Text style={styles.muted}>Aucun animal.</Text>
               ) : (
-                lookup.animals.map((a) => (
+                (lookup.animals || []).map((a) => (
                   <Card key={a.id} onPress={() => loadDossier({ animal: a.id })}>
                     <Text style={styles.cardTitle}>{a.label}</Text>
                     <Text style={styles.cardSub}>
@@ -303,11 +303,11 @@ export function TraceabilityScreen() {
                 ))
               )}
 
-              <SectionLabel label={`Lots (${lookup.batches.length})`} />
-              {lookup.batches.length === 0 ? (
+              <SectionLabel label={`Lots (${(lookup.batches || []).length})`} />
+              {(lookup.batches || []).length === 0 ? (
                 <Text style={styles.muted}>Aucun lot.</Text>
               ) : (
-                lookup.batches.map((b) => (
+                (lookup.batches || []).map((b) => (
                   <Card key={b.id} onPress={() => loadDossier({ batch: b.id })}>
                     <Text style={styles.cardTitle}>{b.label}</Text>
                     <Text style={styles.cardSub}>

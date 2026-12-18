@@ -1,171 +1,113 @@
-import React, { useCallback, useState } from 'react';
-import {
-  View,
-  Text,
-  FlatList,
-  StyleSheet,
-  Alert,
-  TextInput,
-  Pressable,
-} from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Alert, StyleSheet, View } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
 import { useFocusEffect } from '@react-navigation/native';
 import {
   approvePurchaseRequest,
   authorizeInvoicePayment,
   fetchInvoices,
+  fetchPurchaseRequests,
   rejectPurchaseRequest,
   submitPurchaseRequest,
 } from '../api';
+import {
+  Banner,
+  formatFcfa,
+  ListCard,
+  ListRow,
+  SectionHead,
+  Segmented,
+  Tone,
+  TotalCard,
+} from '../blocks';
+import { FormPage, frDay, InfoCard, Pair, TextBox } from '../form';
 import {
   CachedPurchaseRequest,
   getCachedPurchaseRequests,
   pullAndCache,
 } from '../sync';
-import { colors, radius, spacing, shadow, themeForRole } from '../theme';
-import {
-  Badge,
-  PrimaryButton,
-} from '../ui';
-import { useShell } from '../shell/ShellContext';
+import { colors } from '../theme';
+import { GhostButton, PrimaryButton } from '../ui';
 
-type Mode = 'pr' | 'ff';
+type Mode = 'pr' | 'ff' | 'done';
 
-/**
- * Approbation financière : DA + autorisation factures fournisseur (online).
- */
-export function ApprovalsScreen() {
-  const { roleCode } = useShell();
-  const theme = themeForRole(roleCode || 'FARM_MANAGER');
+const STATUS: Record<string, { label: string; tone: Tone }> = {
+  DRAFT: { label: 'Brouillon', tone: 'neutral' },
+  PENDING_APPROVAL: { label: 'Attente', tone: 'warn' },
+  APPROVED: { label: 'Approuvée', tone: 'ok' },
+  ORDERED: { label: 'Commandée', tone: 'ok' },
+  REJECTED: { label: 'Rejetée', tone: 'danger' },
+  CANCELLED: { label: 'Annulée', tone: 'neutral' },
+};
+
+/** Factures fournisseur à payer, pas encore autorisées. */
+function awaitsAuthorization(i: any) {
+  return (
+    i.status !== 'PAID' &&
+    i.status !== 'CANCELLED' &&
+    Number(i.balance_due_xof || 0) > 0 &&
+    !i.payment_authorized_at
+  );
+}
+
+/** File d'approbation du gérant : demandes d'achat et paiements fournisseur. */
+export function ApprovalsScreen({ navigation, route }: any) {
   const [mode, setMode] = useState<Mode>('pr');
   const [rows, setRows] = useState<CachedPurchaseRequest[]>([]);
   const [invoices, setInvoices] = useState<any[]>([]);
+  const [done, setDone] = useState<any[]>([]);
   const [online, setOnline] = useState(true);
-  const [busyId, setBusyId] = useState<string | null>(null);
-  const [rejectId, setRejectId] = useState<string | null>(null);
-  const [reason, setReason] = useState('');
-  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const [busyId, setBusyId] = useState('');
+
+  const asked: Mode | undefined = route?.params?.mode;
+  useEffect(() => {
+    if (!asked) return;
+    setMode(asked);
+    // Effacé aussitôt, pour qu'un second appui sur le raccourci marche aussi.
+    navigation.setParams({ mode: undefined });
+  }, [asked, navigation]);
 
   const refresh = useCallback(async () => {
     const net = await NetInfo.fetch();
     setOnline(!!net.isConnected);
-    const all = await getCachedPurchaseRequests();
     setRows(
-      all.filter(
-        (r) => r.status === 'PENDING_APPROVAL' || r.status === 'DRAFT'
+      (await getCachedPurchaseRequests()).filter((r) =>
+        ['PENDING_APPROVAL', 'DRAFT'].includes(r.status)
       )
     );
-    if (net.isConnected) {
-      try {
-        const list = await fetchInvoices('SUPPLIER');
-        setInvoices(
-          list.filter(
-            (i: any) =>
-              i.status !== 'PAID' &&
-              i.status !== 'CANCELLED' &&
-              Number(i.balance_due_xof || 0) > 0 &&
-              !i.payment_authorized_at
-          )
-        );
-      } catch {
-        setInvoices([]);
-      }
-    } else {
+    if (!net.isConnected) {
       setInvoices([]);
+      setDone([]);
+      return;
+    }
+    try {
+      const [supplier, all] = await Promise.all([
+        fetchInvoices('SUPPLIER'),
+        fetchPurchaseRequests(),
+      ]);
+      setInvoices(supplier.filter(awaitsAuthorization));
+      setDone(
+        all.filter((r: any) =>
+          ['APPROVED', 'ORDERED', 'REJECTED'].includes(r.status)
+        )
+      );
+      setError('');
+    } catch (e: any) {
+      setError(e?.message || 'Chargement impossible');
     }
   }, []);
 
   useFocusEffect(
     useCallback(() => {
-      refresh();
+      void refresh();
     }, [refresh])
   );
 
-  const afterAction = async (okMsg: string) => {
-    setMessage(okMsg);
-    setRejectId(null);
-    setReason('');
-    try {
-      if ((await NetInfo.fetch()).isConnected) {
-        await pullAndCache();
-      }
-    } catch {
-      // ignore
-    }
-    await refresh();
-  };
-
-  const onApprove = (item: CachedPurchaseRequest) => {
-    if (!online) {
-      Alert.alert(
-        'En ligne requis',
-        'L’approbation financière est interdite hors ligne.'
-      );
-      return;
-    }
+  const authorize = (inv: any) =>
     Alert.alert(
-      'Approuver',
-      `${item.number} — ${item.summary}\n${item.total_estimated_xof} FCFA`,
-      [
-        { text: 'Annuler', style: 'cancel' },
-        {
-          text: 'Approuver',
-          onPress: async () => {
-            setBusyId(item.id);
-            try {
-              await approvePurchaseRequest(item.id);
-              await afterAction(`${item.number} approuvée.`);
-            } catch (e: any) {
-              Alert.alert('Erreur', e?.message || 'Approbation échouée');
-            } finally {
-              setBusyId(null);
-            }
-          },
-        },
-      ]
-    );
-  };
-
-  const onSubmit = async (item: CachedPurchaseRequest) => {
-    if (!online) {
-      Alert.alert('En ligne requis', 'Soumission impossible hors ligne.');
-      return;
-    }
-    setBusyId(item.id);
-    try {
-      await submitPurchaseRequest(item.id);
-      await afterAction(`${item.number} soumise pour approbation.`);
-    } catch (e: any) {
-      Alert.alert('Erreur', e?.message || 'Soumission échouée');
-    } finally {
-      setBusyId(null);
-    }
-  };
-
-  const onRejectConfirm = async (item: CachedPurchaseRequest) => {
-    if (!online) {
-      Alert.alert('En ligne requis', 'Rejet impossible hors ligne.');
-      return;
-    }
-    setBusyId(item.id);
-    try {
-      await rejectPurchaseRequest(item.id, reason.trim());
-      await afterAction(`${item.number} rejetée.`);
-    } catch (e: any) {
-      Alert.alert('Erreur', e?.message || 'Rejet échoué');
-    } finally {
-      setBusyId(null);
-    }
-  };
-
-  const onAuthorizeFf = (inv: any) => {
-    if (!online) {
-      Alert.alert('En ligne requis', 'Autorisation impossible hors ligne.');
-      return;
-    }
-    Alert.alert(
-      'Autoriser le paiement',
-      `${inv.number} — reste ${inv.balance_due_xof} FCFA\nLe comptable pourra ensuite décaisser.`,
+      'Autoriser le paiement ?',
+      `${inv.number} : ${formatFcfa(inv.balance_due_xof)} FCFA\nLe comptable pourra ensuite payer.`,
       [
         { text: 'Annuler', style: 'cancel' },
         {
@@ -174,286 +116,281 @@ export function ApprovalsScreen() {
             setBusyId(inv.id);
             try {
               await authorizeInvoicePayment(inv.id);
-              await afterAction(`${inv.number} autorisée pour paiement.`);
+              await refresh();
             } catch (e: any) {
-              Alert.alert('Erreur', e?.message || 'Autorisation échouée');
+              Alert.alert('Paiement non autorisé', e?.message || 'Réessayez.');
             } finally {
-              setBusyId(null);
+              setBusyId('');
             }
           },
         },
       ]
     );
-  };
+
+  // Un brouillon se soumet d'abord : il ne compte pas dans le total.
+  const toApprove = rows.filter((r) => r.status === 'PENDING_APPROVAL');
+  const sum = (list: any[], key: string) =>
+    list.reduce((s, r) => s + Number(r[key] || 0), 0);
 
   return (
-    <View style={styles.container}>
-
-{!!message && <Text style={styles.msg}>{message}</Text>}
-
-      <View style={styles.seg}>
-        <Pressable
-          style={[
-            styles.segBtn,
-            mode === 'pr' && { borderColor: theme.accent, backgroundColor: theme.soft },
-          ]}
-          onPress={() => setMode('pr')}
-        >
-          <Text
-            style={[
-              styles.segText,
-              mode === 'pr' && { color: theme.accent },
-            ]}
-          >
-            Achats ({rows.length})
-          </Text>
-        </Pressable>
-        <Pressable
-          style={[
-            styles.segBtn,
-            mode === 'ff' && { borderColor: theme.accent, backgroundColor: theme.soft },
-          ]}
-          onPress={() => setMode('ff')}
-        >
-          <Text
-            style={[
-              styles.segText,
-              mode === 'ff' && { color: theme.accent },
-            ]}
-          >
-            FF à autoriser ({invoices.length})
-          </Text>
-        </Pressable>
-      </View>
-
+    <FormPage>
+      <Segmented
+        options={[
+          { key: 'pr', label: `À traiter${rows.length ? ` (${rows.length})` : ''}` },
+          {
+            key: 'ff',
+            label: `Paiements${invoices.length ? ` (${invoices.length})` : ''}`,
+          },
+          { key: 'done', label: 'Traitées' },
+        ]}
+        value={mode}
+        onChange={setMode}
+      />
       {!online && (
-        <View style={styles.warn}>
-          <Text style={styles.warnText}>
-            Connectez-vous pour approuver. Aucune validation financière hors
-            ligne.
-          </Text>
-        </View>
-      )}
-
-      {mode === 'ff' ? (
-        <FlatList
-          data={invoices}
-          keyExtractor={(item) => item.id}
-          contentContainerStyle={{ paddingBottom: 32 }}
-          ListEmptyComponent={
-            <Text style={styles.empty}>
-              Aucune facture fournisseur en attente d’autorisation.
-            </Text>
-          }
-          renderItem={({ item }) => {
-            const busy = busyId === item.id;
-            return (
-              <View style={styles.card}>
-                <View style={styles.row}>
-                  <Text style={styles.title}>{item.number}</Text>
-                  <Badge label={item.status} tone="warn" />
-                </View>
-                <Text style={styles.summary}>
-                  Reste {item.balance_due_xof} / {item.total_xof} FCFA
-                </Text>
-                <View style={styles.actions}>
-                  <Pressable
-                    style={[styles.btn, styles.btnOk, !online && styles.disabled]}
-                    onPress={() => onAuthorizeFf(item)}
-                    disabled={!online || busy}
-                  >
-                    <Text style={styles.btnOkText}>
-                      {busy ? '…' : 'Autoriser paiement'}
-                    </Text>
-                  </Pressable>
-                </View>
-              </View>
-            );
-          }}
-        />
-      ) : (
-        <FlatList
-          data={rows}
-          keyExtractor={(item) => item.id}
-          contentContainerStyle={{ paddingBottom: 32 }}
-          ListEmptyComponent={
-            <Text style={styles.empty}>
-              File vide — synchronisez pour rafraîchir les demandes.
-            </Text>
-          }
-          renderItem={({ item }) => {
-            const busy = busyId === item.id;
-            const isDraft = item.status === 'DRAFT';
-            return (
-              <View style={styles.card}>
-                <View style={styles.row}>
-                  <Text style={styles.title}>{item.number}</Text>
-                  <Badge
-                    label={isDraft ? 'Brouillon' : 'En attente'}
-                    tone={isDraft ? 'off' : 'warn'}
-                  />
-                </View>
-                <Text style={styles.summary}>{item.summary}</Text>
-                <Text style={styles.meta}>
-                  {item.requested_by || '—'} · {item.total_estimated_xof} FCFA
-                </Text>
-                {!!item.notes && (
-                  <Text style={styles.notes} numberOfLines={2}>
-                    {item.notes}
-                  </Text>
-                )}
-
-                {rejectId === item.id ? (
-                  <View style={styles.rejectBox}>
-                    <TextInput
-                      style={styles.input}
-                      placeholder="Motif du rejet"
-                      placeholderTextColor={colors.muted}
-                      value={reason}
-                      onChangeText={setReason}
-                    />
-                    <PrimaryButton
-                      label={busy ? '…' : 'Confirmer le rejet'}
-                      onPress={() => onRejectConfirm(item)}
-                      busy={busy}
-                      disabled={!online}
-                    />
-                    <Pressable onPress={() => setRejectId(null)}>
-                      <Text style={styles.cancel}>Annuler</Text>
-                    </Pressable>
-                  </View>
-                ) : (
-                  <View style={styles.actions}>
-                    {isDraft ? (
-                      <Pressable
-                        style={[
-                          styles.btn,
-                          styles.btnGhost,
-                          !online && styles.disabled,
-                        ]}
-                        onPress={() => onSubmit(item)}
-                        disabled={!online || busy}
-                      >
-                        <Text style={styles.btnGhostText}>Soumettre</Text>
-                      </Pressable>
-                    ) : (
-                      <>
-                        <Pressable
-                          style={[
-                            styles.btn,
-                            styles.btnOk,
-                            !online && styles.disabled,
-                          ]}
-                          onPress={() => onApprove(item)}
-                          disabled={!online || busy}
-                        >
-                          <Text style={styles.btnOkText}>
-                            {busy ? '…' : 'Approuver'}
-                          </Text>
-                        </Pressable>
-                        <Pressable
-                          style={[
-                            styles.btn,
-                            styles.btnDanger,
-                            !online && styles.disabled,
-                          ]}
-                          onPress={() => {
-                            setRejectId(item.id);
-                            setReason('');
-                          }}
-                          disabled={!online || busy}
-                        >
-                          <Text style={styles.btnDangerText}>Rejeter</Text>
-                        </Pressable>
-                      </>
-                    )}
-                  </View>
-                )}
-              </View>
-            );
-          }}
+        <Banner
+          icon="lock"
+          tone="info"
+          text="Approbation possible uniquement en ligne."
         />
       )}
-    </View>
+      {!!error && <Banner icon="alert" tone="danger" text={error} />}
+
+      {mode === 'pr' && (
+        <>
+          {toApprove.length > 0 && (
+            <TotalCard
+              label="Total à approuver"
+              amount={sum(toApprove, 'total_estimated_xof')}
+              note={`${toApprove.length} demande${toApprove.length > 1 ? 's' : ''}`}
+            />
+          )}
+          <ListCard empty="Aucune demande en attente.">
+            {rows.map((r) => (
+              <ListRow
+                key={r.id}
+                icon="cart"
+                tone="warn"
+                title={`${r.number} · ${r.summary}`}
+                subtitle={`${r.requested_by || 'Demandeur inconnu'} · ${formatFcfa(r.total_estimated_xof)} FCFA`}
+                pill={STATUS[r.status]?.label}
+                pillTone={STATUS[r.status]?.tone}
+                onPress={() =>
+                  navigation.navigate('ApprovalDetail', { request: r })
+                }
+              />
+            ))}
+          </ListCard>
+        </>
+      )}
+
+      {mode === 'ff' && (
+        <>
+          {invoices.length > 0 && (
+            <TotalCard
+              label="Total à autoriser"
+              amount={sum(invoices, 'balance_due_xof')}
+              note={`${invoices.length} facture${invoices.length > 1 ? 's' : ''} fournisseur`}
+            />
+          )}
+          {online && invoices.length === 0 && (
+            <ListCard empty="Aucune facture à autoriser." />
+          )}
+          {invoices.map((i) => (
+            <View key={i.id} style={styles.card}>
+              <ListRow
+                icon="file"
+                tone="warn"
+                title={`${i.number} · ${i.partner_name || 'Fournisseur'}`}
+                subtitle={
+                  i.due_at || i.due_date
+                    ? `Échéance ${frDay(i.due_at || i.due_date)}`
+                    : undefined
+                }
+                value={formatFcfa(i.balance_due_xof)}
+              />
+              <PrimaryButton
+                label="Autoriser"
+                onPress={() => authorize(i)}
+                busy={busyId === i.id}
+                disabled={!online}
+              />
+            </View>
+          ))}
+          <Banner
+            icon="shield"
+            tone="info"
+            text="Après votre autorisation, le comptable enregistre le paiement."
+          />
+        </>
+      )}
+
+      {mode === 'done' && (
+        <ListCard empty="Aucune demande traitée.">
+          {done.map((r) => (
+            <ListRow
+              key={r.id}
+              icon={r.status === 'REJECTED' ? 'x' : 'check'}
+              tone={STATUS[r.status].tone}
+              title={r.number}
+              subtitle={`${frDay(r.created_at)} · ${formatFcfa(r.total_estimated_xof)} FCFA`}
+              pill={STATUS[r.status].label}
+            />
+          ))}
+        </ListCard>
+      )}
+    </FormPage>
+  );
+}
+
+/** Détail d'une demande : articles, motif, puis approbation ou rejet. */
+export function ApprovalDetailScreen({ navigation, route }: any) {
+  const cached: CachedPurchaseRequest = route.params.request;
+  const [full, setFull] = useState<any>(null);
+  const [online, setOnline] = useState(true);
+  const [reason, setReason] = useState('');
+  const [rejecting, setRejecting] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const isDraft = cached.status === 'DRAFT';
+
+  useFocusEffect(
+    useCallback(() => {
+      void (async () => {
+        const net = await NetInfo.fetch();
+        setOnline(!!net.isConnected);
+        if (!net.isConnected) return;
+        const all = await fetchPurchaseRequests(cached.status).catch(() => []);
+        setFull(all.find((r: any) => r.id === cached.id) || null);
+      })();
+    }, [cached.id, cached.status])
+  );
+
+  const act = async (run: () => Promise<unknown>, failure: string) => {
+    setBusy(true);
+    try {
+      await run();
+      await pullAndCache().catch(() => null);
+      navigation.goBack();
+    } catch (e: any) {
+      Alert.alert(failure, e?.message || 'Réessayez.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const approve = () =>
+    Alert.alert(
+      'Approuver cette demande ?',
+      `${cached.number} : ${formatFcfa(cached.total_estimated_xof)} FCFA`,
+      [
+        { text: 'Annuler', style: 'cancel' },
+        {
+          text: 'Approuver',
+          onPress: () =>
+            void act(() => approvePurchaseRequest(cached.id), 'Demande non approuvée'),
+        },
+      ]
+    );
+
+  let footer: React.ReactNode;
+  if (isDraft) {
+    footer = (
+      <PrimaryButton
+        label="Soumettre pour approbation"
+        onPress={() =>
+          act(() => submitPurchaseRequest(cached.id), 'Demande non soumise')
+        }
+        busy={busy}
+        disabled={!online}
+      />
+    );
+  } else if (rejecting) {
+    footer = (
+      <Pair>
+        <GhostButton label="Annuler" onPress={() => setRejecting(false)} />
+        <PrimaryButton
+          label="Confirmer le rejet"
+          onPress={() =>
+            act(
+              () => rejectPurchaseRequest(cached.id, reason.trim()),
+              'Demande non rejetée'
+            )
+          }
+          busy={busy}
+          disabled={!online}
+        />
+      </Pair>
+    );
+  } else {
+    footer = (
+      <Pair>
+        <GhostButton
+          label="Rejeter"
+          tone="danger"
+          onPress={() => setRejecting(true)}
+          disabled={!online || busy}
+        />
+        <PrimaryButton
+          label="Approuver"
+          onPress={approve}
+          busy={busy}
+          disabled={!online}
+        />
+      </Pair>
+    );
+  }
+
+  return (
+    <FormPage footer={footer}>
+      <TotalCard
+        label={`${cached.number} · ${STATUS[cached.status]?.label || ''}`}
+        amount={Number(cached.total_estimated_xof || 0)}
+        note={`Demandé par ${cached.requested_by || 'inconnu'}`}
+      />
+      {!online && (
+        <Banner
+          icon="wifiOff"
+          tone="warn"
+          text="Connexion nécessaire : les dépenses ne s’approuvent jamais hors ligne."
+        />
+      )}
+      <SectionHead title="Articles" />
+      <ListCard empty={cached.summary}>
+        {(full?.items || []).map((i: any) => (
+          <ListRow
+            key={i.id}
+            icon="box"
+            tone="neutral"
+            title={i.description}
+            subtitle={`${Number(i.quantity)} × ${formatFcfa(i.unit_price_xof)} FCFA`}
+            value={formatFcfa(i.line_total_xof)}
+          />
+        ))}
+      </ListCard>
+      <InfoCard
+        rows={[
+          ['Date', frDay(cached.created_at)],
+          ['Motif', cached.notes],
+        ]}
+      />
+      {rejecting && (
+        <TextBox
+          label="Motif du rejet"
+          value={reason}
+          onChangeText={setReason}
+          multiline
+        />
+      )}
+    </FormPage>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.bg, padding: spacing.xl },
-  msg: { color: colors.greenDeep, fontWeight: '600', marginBottom: 8 },
-  seg: { flexDirection: 'row', gap: 8, marginBottom: 12 },
-  segBtn: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: colors.lineSoft,
-    borderRadius: radius.md,
-    paddingVertical: 11,
-    alignItems: 'center',
-    backgroundColor: colors.surface,
-  },
-  segText: { fontWeight: '700', color: colors.muted, fontSize: 12 },
-  warn: {
-    backgroundColor: colors.warnSoft,
-    borderRadius: radius.md,
-    padding: 12,
-    marginBottom: 12,
-  },
-  warnText: { color: '#92400e', fontWeight: '600', fontSize: 13 },
-  empty: { textAlign: 'center', marginTop: 28, color: colors.muted },
   card: {
     backgroundColor: colors.surface,
-    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 16,
     padding: 14,
-    marginBottom: 10,
-    borderWidth: 1,
-    borderColor: colors.lineSoft,
-    ...shadow.soft,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  title: { flex: 1, fontWeight: '800', color: colors.ink, fontSize: 15 },
-  summary: { marginTop: 6, color: colors.ink, fontWeight: '600' },
-  meta: { marginTop: 4, color: colors.muted, fontSize: 12 },
-  notes: { marginTop: 6, color: colors.muted, fontSize: 12 },
-  actions: { flexDirection: 'row', gap: 8, marginTop: 12 },
-  btn: {
-    flex: 1,
-    paddingVertical: 11,
-    borderRadius: 14,
-    alignItems: 'center',
-  },
-  btnOk: { backgroundColor: colors.greenPrimary },
-  btnOkText: { color: '#fff', fontWeight: '700' },
-  btnDanger: {
-    backgroundColor: colors.greenMist,
-    borderWidth: 1,
-    borderColor: colors.danger,
-  },
-  btnDangerText: { color: colors.danger, fontWeight: '700' },
-  btnGhost: {
-    backgroundColor: colors.greenSoft,
-    borderWidth: 1,
-    borderColor: colors.greenPrimary,
-  },
-  btnGhostText: { color: colors.greenDeep, fontWeight: '700' },
-  disabled: { opacity: 0.45 },
-  rejectBox: { marginTop: 10, gap: 8 },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.lineSoft,
-    borderRadius: 14,
-    padding: 10,
-    backgroundColor: colors.greenMist,
-    color: colors.ink,
-  },
-  cancel: {
-    textAlign: 'center',
-    color: colors.muted,
-    fontWeight: '600',
-    marginTop: 4,
+    paddingTop: 4,
   },
 });

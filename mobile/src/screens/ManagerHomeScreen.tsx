@@ -1,401 +1,154 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useState } from 'react';
+import { fetchDashboard, fetchInvoices } from '../api';
 import {
-  View,
-  Text,
-  StyleSheet,
-  RefreshControl,
-  ScrollView,
-} from 'react-native';
-import NetInfo from '@react-native-community/netinfo';
-import { useFocusEffect } from '@react-navigation/native';
+  formatFcfa,
+  ListCard,
+  ListRow,
+  SectionHead,
+  shortFcfa,
+} from '../blocks';
+import { RoleHome } from '../components/RoleHome';
+import { navigateRoleTarget, TabKey } from '../nav/roleNav';
 import {
-  fetchCashAccounts,
-  fetchDashboard,
-  fetchEmployees,
-  fetchInvoices,
-} from '../api';
-import { getDb, getMeta } from '../db';
-import {
+  CachedPurchaseRequest,
   getCachedInventoryItems,
   getCachedPurchaseRequests,
   isLowStock,
-  pendingCount,
-  runFullSync,
 } from '../sync';
-import { colors, spacing } from '../theme';
-import {
-  FirstUseCard,
-  HomePrimaryActions,
-  HOME_FIRST_TIPS,
-} from '../homeUx';
-import {
-  Badge,
-  Card,
-  GhostButton,
-  SectionLabel,
-} from '../ui';
-import {
-  ChartCard,
-  ChartLegend,
-  InsightStat,
-  VBarChart,
-} from '../viz';
-import { useShell } from '../shell/ShellContext';
-import { navigateRoleTarget } from '../nav/roleNav';
+import { loadOpenTasks } from '../taskRows';
 
-function formatXof(raw?: string | number | null) {
-  const n = Number(raw || 0);
-  if (!Number.isFinite(n)) return '—';
-  if (n >= 1_000_000) {
-    return `${(n / 1_000_000).toFixed(1)} M`;
-  }
-  return `${Math.round(n).toLocaleString('fr-FR')} F`;
-}
-
-function rawNum(raw?: string | number | null) {
-  const n = Number(raw || 0);
-  return Number.isFinite(n) ? n : 0;
+/** Factures fournisseur à payer, pas encore autorisées par le gérant. */
+function awaitsAuthorization(i: any) {
+  return (
+    i.status !== 'PAID' &&
+    i.status !== 'CANCELLED' &&
+    Number(i.balance_due_xof || 0) > 0 &&
+    !i.payment_authorized_at
+  );
 }
 
 export function ManagerHomeScreen({ navigation }: any) {
-  const { refreshShell, username, farmName } = useShell();
-  const [online, setOnline] = useState(true);
-  const [pending, setPending] = useState(0);
-  const [message, setMessage] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [approvals, setApprovals] = useState(0);
-  const [ffPending, setFfPending] = useState(0);
+  const [requests, setRequests] = useState<CachedPurchaseRequest[]>([]);
   const [lowStock, setLowStock] = useState(0);
   const [openTasks, setOpenTasks] = useState(0);
-  const [topRequests, setTopRequests] = useState<any[]>([]);
-  const [treasury, setTreasury] = useState<string | number>('—');
-  const [receivable, setReceivable] = useState<string | number>('—');
-  const [treasuryRaw, setTreasuryRaw] = useState(0);
-  const [receivableRaw, setReceivableRaw] = useState(0);
-  const [openCustomerInvoices, setOpenCustomerInvoices] = useState(0);
-  const [staffActive, setStaffActive] = useState(0);
-  const [staffTotal, setStaffTotal] = useState(0);
+  const [lateTasks, setLateTasks] = useState(0);
+  const [toAuthorize, setToAuthorize] = useState<any[]>([]);
+  const [treasury, setTreasury] = useState('—');
 
-  const refresh = useCallback(async () => {
-    setPending(await pendingCount());
-    await refreshShell();
-    const net = await NetInfo.fetch();
-    setOnline(!!net.isConnected);
-
-    const reqs = await getCachedPurchaseRequests();
-    const pendingReqs = reqs.filter(
-      (r) => r.status === 'PENDING_APPROVAL' || r.status === 'DRAFT'
+  const load = useCallback(async (online: boolean) => {
+    // Les besoins saisis hors ligne arrivent en brouillon : le gérant les voit aussi.
+    setRequests(
+      (await getCachedPurchaseRequests()).filter((r) =>
+        ['PENDING_APPROVAL', 'DRAFT'].includes(r.status)
+      )
     );
-    setApprovals(pendingReqs.length);
-    setTopRequests(pendingReqs.slice(0, 4));
+    setLowStock((await getCachedInventoryItems()).filter(isLowStock).length);
+    const tasks = await loadOpenTasks();
+    setOpenTasks(tasks.length);
+    setLateTasks(tasks.filter((t) => t.status === 'OVERDUE').length);
+    if (!online) return;
+    const [supplier, dash] = await Promise.all([
+      fetchInvoices('SUPPLIER').catch(() => []),
+      fetchDashboard().catch(() => null),
+    ]);
+    setToAuthorize(supplier.filter(awaitsAuthorization));
+    if (dash?.finance) setTreasury(shortFcfa(dash.finance.treasury_total_xof));
+  }, []);
 
-    const items = await getCachedInventoryItems();
-    setLowStock(items.filter(isLowStock).length);
-
-    const db = await getDb();
-    const farmId = await getMeta('farm_id');
-    if (farmId) {
-      const row = await db.getFirstAsync<{ c: number }>(
-        `SELECT COUNT(*) as c FROM tasks_cache
-         WHERE farm_id = ? AND status != 'COMPLETED'`,
-        [farmId]
-      );
-      setOpenTasks(row?.c ?? 0);
-    }
-
-    if (net.isConnected) {
-      try {
-        const [supplier, customer, dash, accounts, staff] = await Promise.all([
-          fetchInvoices('SUPPLIER').catch(() => []),
-          fetchInvoices('CUSTOMER').catch(() => []),
-          fetchDashboard().catch(() => null),
-          fetchCashAccounts().catch(() => []),
-          fetchEmployees().catch(() => []),
-        ]);
-        setStaffTotal(staff.length);
-        setStaffActive(
-          staff.filter((e: any) => e.status === 'ACTIVE').length
-        );
-        setFfPending(
-          supplier.filter(
-            (i: any) =>
-              i.status !== 'PAID' &&
-              i.status !== 'CANCELLED' &&
-              Number(i.balance_due_xof || 0) > 0 &&
-              !i.payment_authorized_at
-          ).length
-        );
-        setOpenCustomerInvoices(
-          customer.filter(
-            (i: any) =>
-              i.status !== 'PAID' &&
-              i.status !== 'CANCELLED' &&
-              Number(i.balance_due_xof || 0) > 0
-          ).length
-        );
-        if (dash) {
-          const t = rawNum(dash.finance?.treasury_total_xof);
-          const r = rawNum(dash.commercial?.customer_receivable_xof);
-          setTreasuryRaw(t);
-          setReceivableRaw(r);
-          setReceivable(formatXof(r));
-          setTreasury(formatXof(t));
-        } else if (accounts.length) {
-          const sum = accounts.reduce(
-            (s: number, a: any) => s + Number(a.balance_xof || 0),
-            0
-          );
-          setTreasuryRaw(sum);
-          setTreasury(formatXof(sum));
-        }
-      } catch {
-        setFfPending(0);
-      }
-    } else {
-      setFfPending(0);
-    }
-  }, [refreshShell]);
-
-  useFocusEffect(
-    useCallback(() => {
-      refresh();
-      const unsub = NetInfo.addEventListener((state) => {
-        setOnline(!!state.isConnected);
-      });
-      return () => unsub();
-    }, [refresh])
+  const go = (name: TabKey) => () =>
+    navigateRoleTarget(navigation, { kind: 'tab', name });
+  const total = requests.reduce(
+    (sum, r) => sum + Number(r.total_estimated_xof || 0),
+    0
   );
-
-  const syncNow = async () => {
-    setBusy(true);
-    setMessage('');
-    try {
-      const result = await runFullSync();
-      setMessage(`Sync OK — ${result.pushed} opération(s).`);
-      await refresh();
-    } catch (e: any) {
-      setMessage(e?.message || 'Sync échouée');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const syncLabel =
-    pending > 0 ? `${pending} en attente` : online ? 'Synchronisé' : 'Hors ligne';
-  const greet = username ? `Bonjour, ${username}` : 'Vue gérant';
-  const alerts = approvals + ffPending + lowStock;
-
-  const alertSeries = useMemo(
-    () => [
-      { label: 'Demandes', value: approvals, color: colors.warn },
-      {
-        label: 'Fact. fourn.',
-        value: ffPending,
-        color: colors.danger,
-      },
-      { label: 'Stocks', value: lowStock, color: colors.info },
-      { label: 'Tâches', value: openTasks, color: colors.greenPrimary },
-    ],
-    [approvals, ffPending, lowStock, openTasks]
-  );
-
-  const financePeak = Math.max(1, treasuryRaw, receivableRaw);
-  const staffPct =
-    staffTotal > 0 ? Math.round((staffActive / staffTotal) * 100) : 0;
-
-  const go = (target: Parameters<typeof navigateRoleTarget>[1]) =>
-    navigateRoleTarget(navigation, target);
 
   return (
-    <ScrollView
-      contentContainerStyle={styles.container}
-      refreshControl={<RefreshControl refreshing={busy} onRefresh={refresh} />}
+    <RoleHome
+      roleKey="manager"
+      subtitle="Alertes, approbations et terrain"
+      load={load}
+      offlineNote="Les approbations se font uniquement en ligne."
+      kpis={[
+        {
+          label: 'À approuver',
+          value: requests.length,
+          hint: total > 0 ? `${formatFcfa(total)} FCFA` : 'rien en attente',
+          hintTone: total > 0 ? 'danger' : 'neutral',
+          onPress: go('Approve'),
+        },
+        {
+          label: 'Stocks bas',
+          value: lowStock,
+          hint: lowStock > 0 ? 'à réapprovisionner' : 'rien à signaler',
+          hintTone: lowStock > 0 ? 'danger' : 'neutral',
+          onPress: go('Stocks'),
+        },
+        {
+          label: 'Tâches',
+          value: openTasks,
+          hint: lateTasks > 0 ? `${lateTasks} en retard` : 'ouvertes',
+          hintTone: lateTasks > 0 ? 'danger' : 'neutral',
+          onPress: go('Tasks'),
+        },
+        {
+          label: 'Trésorerie',
+          value: treasury,
+          hint: 'FCFA',
+          onPress: go('Treasury'),
+        },
+      ]}
+      actions={[
+        { label: 'Approbations', icon: 'check', onPress: go('Approve') },
+        {
+          label: 'Autoriser paiement',
+          hint: toAuthorize.length > 0 ? `${toAuthorize.length} en attente` : undefined,
+          icon: 'shield',
+          onPress: () => navigation.navigate('Main', { screen: 'Approve', params: { mode: 'ff' } }),
+        },
+        {
+          label: 'Assigner tâche',
+          icon: 'list',
+          onPress: () => navigation.navigate('TaskForm'),
+        },
+        {
+          label: 'Rapport',
+          icon: 'chart',
+          onPress: () =>
+            navigateRoleTarget(navigation, {
+              kind: 'stack',
+              name: 'ManagerOwnerReport',
+            }),
+        },
+      ]}
     >
-      <View style={styles.row}>
-        <Badge
-          label={online ? 'En ligne' : 'Hors ligne'}
-          tone={online ? 'ok' : 'off'}
+      <ListCard>
+        <ListRow
+          icon="alert"
+          tone="danger"
+          title="Voir les alertes"
+          subtitle="Santé, stocks, tâches et factures"
+          onPress={() => navigation.navigate('Alerts')}
         />
-        <Badge
-          label={syncLabel}
-          tone={pending > 0 ? 'warn' : online ? 'ok' : 'off'}
-        />
-      </View>
-
-      <Text style={styles.greetTitle}>{greet}</Text>
-
-      <FirstUseCard
-        roleKey="manager"
-        title={HOME_FIRST_TIPS.manager.title}
-        tips={HOME_FIRST_TIPS.manager.tips}
+      </ListCard>
+      <SectionHead
+        title="File d’approbation"
+        action="Tout voir"
+        onAction={go('Approve')}
       />
-
-      {!!message && <Text style={styles.msg}>{message}</Text>}
-
-      <SectionLabel label="Pulse du jour" />
-      <View style={styles.insightRow}>
-        <InsightStat
-          label="À traiter"
-          value={alerts}
-          hint={alerts > 0 ? 'Approbations & stocks' : 'Rien de bloquant'}
-          tone={alerts > 0 ? 'warn' : 'ok'}
-          barPct={Math.min(100, alerts * 12)}
-        />
-        <InsightStat
-          label="Personnel"
-          value={staffActive}
-          hint={`${staffPct}% actifs · ${staffTotal} fiches`}
-          tone="ok"
-          barPct={staffPct || 8}
-        />
-      </View>
-      <View style={[styles.insightRow, { marginTop: 8 }]}>
-        <InsightStat
-          label="Trésorerie"
-          value={treasury}
-          hint="Soldes consolidés"
-          tone="neutral"
-          barPct={
-            financePeak > 0
-              ? Math.round((treasuryRaw / financePeak) * 100)
-              : 0
-          }
-        />
-        <InsightStat
-          label="Créances"
-          value={receivable}
-          hint={`${openCustomerInvoices} FC ouvertes`}
-          tone={openCustomerInvoices > 0 ? 'warn' : 'ok'}
-          barPct={
-            financePeak > 0
-              ? Math.round((receivableRaw / financePeak) * 100)
-              : 0
-          }
-        />
-      </View>
-
-      <SectionLabel label="Charge & alertes" />
-      <ChartCard
-        title="Répartition des signaux"
-        subtitle="Demandes d’achat · factures fournisseur · stocks · tâches"
-      >
-        <VBarChart data={alertSeries} showValues />
-        <ChartLegend items={alertSeries} />
-      </ChartCard>
-
-      <HomePrimaryActions
-        actions={[
-          {
-            key: 'approve',
-            label: 'Approbations',
-            onPress: () => go({ kind: 'tab', name: 'Approve' }),
-          },
-          {
-            key: 'employees',
-            label: 'Personnel',
-            primary: false,
-            onPress: () => go({ kind: 'tab', name: 'Employees' }),
-          },
-          {
-            key: 'treasury',
-            label: 'Trésorerie',
-            primary: false,
-            onPress: () => go({ kind: 'tab', name: 'Treasury' }),
-          },
-        ]}
-      />
-      <GhostButton
-        label={busy ? 'Synchronisation…' : 'Synchroniser'}
-        onPress={syncNow}
-        disabled={!online || busy}
-      />
-
-      <SectionLabel label="File d’approbation" />
-      {topRequests.length === 0 ? (
-        <Card>
-          <Text style={styles.cardTitle}>File claire</Text>
-          <Text style={styles.cardSub}>
-            Aucune demande en attente — les demandes d’achat apparaîtront ici
-            avec montant et demandeur.
-          </Text>
-        </Card>
-      ) : (
-        topRequests.map((r) => (
-          <Card
+      <ListCard empty="Aucune demande en attente.">
+        {requests.slice(0, 4).map((r) => (
+          <ListRow
             key={r.id}
-            onPress={() => go({ kind: 'tab', name: 'Approve' })}
-          >
-            <View style={styles.taskRow}>
-              <View style={styles.taskMeta}>
-                <Text style={styles.cardTitle}>
-                  {r.number} · {r.summary}
-                </Text>
-                <Text style={styles.cardSub}>
-                  {r.status === 'DRAFT' ? 'Brouillon' : 'En attente'} ·{' '}
-                  {r.requested_by || '—'} · {r.total_estimated_xof} FCFA
-                </Text>
-                <View style={styles.miniTrack}>
-                  <View
-                    style={[
-                      styles.miniFill,
-                      {
-                        width: `${Math.min(
-                          100,
-                          Math.max(
-                            8,
-                            (Number(r.total_estimated_xof || 0) /
-                              Math.max(
-                                1,
-                                ...topRequests.map((x) =>
-                                  Number(x.total_estimated_xof || 0)
-                                )
-                              )) *
-                              100
-                          )
-                        )}%`,
-                      },
-                    ]}
-                  />
-                </View>
-              </View>
-              <Badge
-                label={r.status === 'DRAFT' ? 'Brouillon' : 'Attente'}
-                tone="warn"
-              />
-            </View>
-          </Card>
-        ))
-      )}
-
-    </ScrollView>
+            icon="cart"
+            tone="warn"
+            title={`${r.number} · ${r.summary}`}
+            subtitle={`${r.requested_by || 'Demandeur inconnu'} · ${formatFcfa(r.total_estimated_xof)} FCFA`}
+            pill={r.status === 'DRAFT' ? 'Brouillon' : 'Attente'}
+            pillTone={r.status === 'DRAFT' ? 'neutral' : 'warn'}
+            onPress={() => navigation.navigate('ApprovalDetail', { request: r })}
+          />
+        ))}
+      </ListCard>
+    </RoleHome>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { padding: spacing.xl, backgroundColor: colors.bg, flexGrow: 1 },
-  row: { flexDirection: 'row', gap: 8, marginBottom: 12, flexWrap: 'wrap' },
-  greetTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: colors.ink,
-    marginBottom: 8,
-  },
-  msg: { color: colors.greenDeep, fontWeight: '600', marginBottom: 8 },
-  insightRow: { flexDirection: 'row', gap: 8, marginBottom: 4 },
-  taskRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  taskMeta: { flex: 1 },
-  cardTitle: { fontSize: 15, fontWeight: '700', color: colors.ink },
-  cardSub: { color: colors.muted, marginTop: 4 },
-  miniTrack: {
-    marginTop: 8,
-    height: 4,
-    borderRadius: 99,
-    backgroundColor: colors.lineSoft,
-    overflow: 'hidden',
-  },
-  miniFill: {
-    height: 4,
-    borderRadius: 99,
-    backgroundColor: colors.warn,
-  },
-});

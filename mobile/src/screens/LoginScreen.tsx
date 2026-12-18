@@ -13,7 +13,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { changePassword, login, type LoginResult } from '../api';
 import { WEB_URL } from '../config';
 import { persistSession } from '../authSession';
-import { colors, radius, spacing, typography, shadow } from '../theme';
+import { Icon } from '../components/Icon';
+import { colors, shadow } from '../theme';
 import {
   Field,
   PrimaryButton,
@@ -80,11 +81,9 @@ export function LoginScreen({
 
   return (
     <KeyboardAvoidingView
-      style={[styles.root, { paddingTop: insets.top + 16 }]}
+      style={styles.root}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <View style={styles.orbA} />
-      <View style={styles.orbB} />
       <ScrollView
         contentContainerStyle={[
           styles.scroll,
@@ -94,18 +93,16 @@ export function LoginScreen({
         automaticallyAdjustKeyboardInsets
         keyboardDismissMode="on-drag"
       >
-        <View style={styles.hero}>
+        <View style={[styles.hero, { paddingTop: insets.top + 48 }]}>
           <View style={styles.mark}>
-            <Text style={styles.markText}>FM</Text>
+            <Icon name="leaf" size={30} color="#fff" />
           </View>
           <Text style={styles.brand}>FARM MANAGER</Text>
-          <Text style={styles.title}>Bon retour</Text>
-          <Text style={styles.sub}>
-            Connectez-vous pour reprendre le terrain, les stocks et la finance.
-          </Text>
+          <Text style={styles.sub}>Gestion d’élevage, même sans réseau</Text>
         </View>
 
         <View style={styles.panel}>
+          <Text style={styles.title}>Connexion</Text>
           {provisional ? (
             <>
               <Text style={styles.notice}>
@@ -162,6 +159,7 @@ export function LoginScreen({
           />
           {!provisional && (
             <Pressable
+              hitSlop={8}
               onPress={() => void Linking.openURL(`${WEB_URL}/forgot-password`)}
               style={styles.forgot}
             >
@@ -193,57 +191,41 @@ export function LoginScreen({
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
-  orbA: {
-    position: 'absolute',
-    top: -80,
-    right: -60,
-    width: 220,
-    height: 220,
-    borderRadius: 110,
-    backgroundColor: colors.greenSoft,
-    opacity: 0.85,
+  scroll: { flexGrow: 1 },
+  hero: {
+    backgroundColor: colors.greenHeader,
+    paddingHorizontal: 24,
+    paddingBottom: 92,
   },
-  orbB: {
-    position: 'absolute',
-    bottom: 40,
-    left: -90,
-    width: 260,
-    height: 260,
-    borderRadius: 130,
-    backgroundColor: colors.greenMist,
-    opacity: 0.9,
-  },
-  scroll: {
-    flexGrow: 1,
-    paddingHorizontal: spacing.xxl,
-    justifyContent: 'center',
-  },
-  hero: { marginBottom: 22, alignItems: 'flex-start' },
   mark: {
-    width: 56,
-    height: 56,
-    borderRadius: 18,
-    backgroundColor: colors.greenPrimary,
+    width: 58,
+    height: 58,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255,255,255,0.14)',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 16,
-    ...shadow.card,
+    marginBottom: 18,
   },
-  markText: { color: '#fff', fontWeight: '900', fontSize: 18 },
-  brand: { ...typography.brand, color: colors.greenDeep, marginBottom: 8 },
-  title: { ...typography.hero, color: colors.ink, fontSize: 28 },
-  sub: {
-    ...typography.subtitle,
-    color: colors.muted,
-    marginTop: 8,
+  brand: {
+    color: '#fff',
+    fontSize: 26,
+    fontWeight: '800',
+    letterSpacing: 1,
   },
+  sub: { color: colors.onHeaderMuted, fontSize: 15, marginTop: 4 },
   panel: {
+    marginTop: -52,
+    marginHorizontal: 16,
     backgroundColor: colors.surface,
-    borderRadius: radius.xl,
-    borderWidth: 1,
-    borderColor: colors.lineSoft,
-    padding: 18,
+    borderRadius: 18,
+    padding: 22,
     ...shadow.card,
+  },
+  title: {
+    color: colors.greenDeep,
+    fontSize: 21,
+    fontWeight: '800',
+    marginBottom: 14,
   },
   error: {
     color: colors.danger,
@@ -252,18 +234,10 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   notice: { color: colors.muted, marginBottom: 10, fontSize: 13 },
-  forgot: { marginTop: 14, alignItems: 'center' },
-  linkWrap: {
-    marginTop: 22,
-    alignItems: 'center',
-    gap: 4,
-  },
+  forgot: { marginTop: 16, alignItems: 'center' },
+  linkWrap: { marginTop: 24, alignItems: 'center', gap: 4 },
   linkMuted: { color: colors.muted, fontSize: 13 },
-  link: {
-    color: colors.greenPrimary,
-    fontWeight: '800',
-    fontSize: 15,
-  },
+  link: { color: colors.greenPrimary, fontWeight: '700', fontSize: 15 },
   backWelcome: { marginTop: 18, alignItems: 'center' },
   backWelcomeText: { color: colors.muted, fontWeight: '600' },
 });

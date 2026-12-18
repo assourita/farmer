@@ -1,50 +1,56 @@
-import React, { useCallback, useState } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  Pressable,
-  StyleSheet,
-  Alert,
-} from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Alert } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
+import { Banner } from '../blocks';
+import {
+  confirmQueued,
+  FormPage,
+  InfoCard,
+  SelectField,
+  Stepper,
+  TextBox,
+} from '../form';
 import {
   CachedInventoryItem,
   enqueueOperation,
   getCachedInventoryItems,
 } from '../sync';
-import { FormScroll } from '../keyboard';
-import { colors, spacing, themeForRole } from '../theme';
+import { colors } from '../theme';
 import { PrimaryButton } from '../ui';
-import { useShell } from '../shell/ShellContext';
 
-export function StockIssueScreen() {
-  const { roleCode } = useShell();
-  const theme = themeForRole(roleCode || 'STOREKEEPER');
+export function StockIssueScreen({ navigation, route }: any) {
   const [items, setItems] = useState<CachedInventoryItem[]>([]);
   const [itemId, setItemId] = useState('');
-  const [quantity, setQuantity] = useState('');
+  const [quantity, setQuantity] = useState('1');
   const [reason, setReason] = useState('');
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
 
+  const asked: string | undefined = route?.params?.itemId;
+  useEffect(() => {
+    if (!asked) return;
+    setItemId(asked);
+    navigation.setParams({ itemId: undefined });
+  }, [asked, navigation]);
+
   useFocusEffect(
     useCallback(() => {
-      (async () => {
-        const list = await getCachedInventoryItems();
-        setItems(list);
-        setItemId((prev) => prev || (list[0]?.id ?? ''));
-      })();
+      void getCachedInventoryItems().then(setItems);
     }, [])
   );
 
+  const item = items.find((i) => i.id === itemId);
+  const qty = Number(quantity.replace(',', '.')) || 0;
+  const after = item
+    ? Math.round((Number(item.quantity_on_hand) - qty) * 1000) / 1000
+    : 0;
+
   const save = async () => {
-    if (!itemId || !quantity.trim()) {
-      Alert.alert('Champs requis', 'Article et quantité sont obligatoires.');
+    if (!item) {
+      Alert.alert('Article manquant', 'Choisissez un article.');
       return;
     }
-    const qty = Number(quantity.replace(',', '.'));
-    if (!qty || qty <= 0) {
+    if (qty <= 0) {
       Alert.alert('Quantité', 'Indiquez une quantité positive.');
       return;
     }
@@ -58,114 +64,72 @@ export function StockIssueScreen() {
         notes: notes.trim(),
         moved_at: new Date().toISOString(),
       });
-      Alert.alert('En file', 'Sortie stock en attente de synchronisation.');
-      setQuantity('');
+      setQuantity('1');
       setReason('');
       setNotes('');
+      await confirmQueued('Sortie enregistrée');
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <FormScroll contentContainerStyle={styles.container}>
-      <View style={styles.panel}>
-        <Text style={styles.label}>Article *</Text>
-        {items.length === 0 ? (
-          <Text style={styles.empty}>Aucun article en cache — synchronisez.</Text>
-        ) : (
-          items.map((i) => (
-            <Pressable
-              key={i.id}
-              style={[styles.chip, itemId === i.id && styles.chipOn]}
-              onPress={() => setItemId(i.id)}
-            >
-              <Text style={styles.chipText}>
-                {i.code} — {i.name} ({i.quantity_on_hand} {i.unit})
-              </Text>
-            </Pressable>
-          ))
-        )}
-
-        <Text style={styles.label}>Quantité *</Text>
-        <TextInput
-          style={styles.input}
-          keyboardType="decimal-pad"
-          value={quantity}
-          onChangeText={setQuantity}
-          placeholder="ex. 10"
-          placeholderTextColor={colors.muted}
+    <FormPage
+      footer={
+        <PrimaryButton
+          label="Enregistrer la sortie"
+          onPress={save}
+          busy={busy}
+          disabled={!items.length}
         />
-
-        <Text style={styles.label}>Motif</Text>
-        <TextInput
-          style={styles.input}
-          value={reason}
-          onChangeText={setReason}
-          placeholder="Usage, bâtiment…"
-          placeholderTextColor={colors.muted}
-        />
-
-        <Text style={styles.label}>Notes</Text>
-        <TextInput
-          style={styles.input}
-          value={notes}
-          onChangeText={setNotes}
-          placeholderTextColor={colors.muted}
-        />
-      </View>
-
-      <PrimaryButton
-        label="Enregistrer hors ligne"
-        onPress={save}
-        busy={busy}
-        disabled={!items.length}
+      }
+    >
+      <SelectField
+        label="Article"
+        value={itemId}
+        onChange={setItemId}
+        options={items.map((i) => ({
+          key: i.id,
+          label: `${i.name} · ${Number(i.quantity_on_hand)} ${i.unit}`,
+          hint: i.code,
+        }))}
       />
-    </FormScroll>
+      <Stepper
+        label="Quantité"
+        value={quantity}
+        onChange={setQuantity}
+        unit={item?.unit}
+      />
+      <TextBox
+        label="Destination ou motif"
+        value={reason}
+        onChangeText={setReason}
+        placeholder="Usage, bâtiment…"
+      />
+      <TextBox label="Remarque" value={notes} onChangeText={setNotes} />
+      {!!item && (
+        <InfoCard
+          rows={[
+            [
+              'Stock après sortie',
+              `${after} ${item.unit}`,
+              after <= Number(item.alert_threshold) ? colors.danger : undefined,
+            ],
+          ]}
+        />
+      )}
+      {after < 0 && (
+        <Banner
+          icon="alert"
+          tone="warn"
+          text="La quantité dépasse le stock connu : le serveur peut refuser cette sortie."
+        />
+      )}
+      <Banner
+        icon="leaf"
+        tone="info"
+        text="Aliment donné à un lot : choisissez plutôt le menu « Aliment → lot »."
+      />
+    </FormPage>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { padding: spacing.xl, backgroundColor: colors.bg, flexGrow: 1 },
-  pageTitle: { fontSize: 22, fontWeight: '800', color: colors.ink },
-  pageSub: { color: colors.muted, marginBottom: 14, marginTop: 2 },
-  panel: {
-    backgroundColor: colors.surface,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: colors.lineSoft,
-    padding: 14,
-    marginBottom: 14,
-  },
-  label: {
-    fontWeight: '700',
-    color: colors.ink,
-    marginTop: 10,
-    marginBottom: 6,
-    fontSize: 13,
-  },
-  empty: { color: colors.muted, marginBottom: 8 },
-  chip: {
-    borderWidth: 1,
-    borderColor: colors.lineSoft,
-    backgroundColor: colors.greenMist,
-    borderRadius: 14,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    marginBottom: 6,
-  },
-  chipOn: {
-    borderColor: colors.greenPrimary,
-    backgroundColor: colors.greenSoft,
-  },
-  chipText: { color: colors.ink, fontWeight: '600' },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.lineSoft,
-    borderRadius: 14,
-    padding: 10,
-    backgroundColor: colors.greenMist,
-    marginBottom: 4,
-    color: colors.ink,
-  },
-});
