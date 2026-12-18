@@ -16,6 +16,7 @@ import { blockStyles } from './blocks';
 import { Icon } from './components/Icon';
 import { FormScroll, KeyboardModalShell } from './keyboard';
 import { colors } from './theme';
+import { fs, useLargeText } from './textScale';
 
 /** Blocs de saisie des maquettes : liste déroulante, compteur, choix, dates. */
 
@@ -61,7 +62,8 @@ export function FormPage({
 }
 
 export function Label({ text }: { text: string }) {
-  return <Text style={styles.label}>{text}</Text>;
+  const big = useLargeText();
+  return <Text style={[styles.label, { fontSize: fs(13, big) }]}>{text}</Text>;
 }
 
 /** Deux champs côte à côte. */
@@ -80,6 +82,7 @@ export function TextBox({
   multiline,
   ...props
 }: TextInputProps & { label?: string }) {
+  const big = useLargeText();
   return (
     <View>
       {!!label && <Label text={label} />}
@@ -88,7 +91,7 @@ export function TextBox({
         placeholderTextColor={colors.muted}
         multiline={multiline}
         {...props}
-        style={[styles.input, multiline && styles.multiline]}
+        style={[styles.input, multiline && styles.multiline, big && { fontSize: fs(15, big) }]}
       />
     </View>
   );

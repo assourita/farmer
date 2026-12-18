@@ -53,6 +53,9 @@ import { NgSwitch, NgSwitchCase, NgSwitchDefault } from '@angular/common';
         <circle cx="11" cy="4" r="2" /><circle cx="18" cy="8" r="2" />
         <circle cx="20" cy="16" r="2" /><path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045Q6.52 17.48 4.46 16.84A3.5 3.5 0 0 1 5.5 10Z" />
       </ng-container>
+      <ng-container *ngSwitchCase="'eye'">
+        <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" />
+      </ng-container>
       <ng-container *ngSwitchCase="'map'">
         <path d="M14.1 6.3 9.9 4.2a2 2 0 0 0-1.8 0L3.6 6.4A1 1 0 0 0 3 7.3v12.1a1 1 0 0 0 1.4.9l3.7-1.8a2 2 0 0 1 1.8 0l4.2 2.1a2 2 0 0 0 1.8 0l4.5-2.2a1 1 0 0 0 .6-.9V5.4a1 1 0 0 0-1.4-.9l-3.7 1.8a2 2 0 0 1-1.8 0Z" /><path d="M15 6.8v14.4M9 3.8v14.4" />
       </ng-container>

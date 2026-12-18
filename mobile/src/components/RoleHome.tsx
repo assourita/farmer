@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { RefreshControl, ScrollView } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import {
@@ -16,6 +16,24 @@ import { FirstUseCard, HOME_FIRST_TIPS } from '../homeUx';
 import { useShell } from '../shell/ShellContext';
 import { pendingCount, runFullSync } from '../sync';
 import { colors } from '../theme';
+import { fs, useLargeText } from '../textScale';
+import { navigateRoleTarget, RoleNav, TabKey } from '../nav/roleNav';
+import { Icon, IconName } from './Icon';
+
+/** Barre d'actions rapides : + Collecte, + Vente, + Soin, selon ce que le rôle peut faire. */
+const QUICK: { tab: TabKey; label: string; icon: IconName }[] = [
+  { tab: 'Eggs', label: 'Collecte', icon: 'egg' },
+  { tab: 'Sales', label: 'Vente', icon: 'cart' },
+  { tab: 'Health', label: 'Soin', icon: 'heart' },
+];
+
+function quickActionsFor(nav: RoleNav) {
+  const reachable = new Set<string>([
+    ...nav.tabs.map((t) => String(t.key)),
+    ...nav.drawer.filter((d) => d.target.kind === 'tab').map((d) => String(d.target.name)),
+  ]);
+  return QUICK.filter((q) => reachable.has(q.tab));
+}
 
 type Props = {
   roleKey: keyof typeof HOME_FIRST_TIPS;
@@ -40,7 +58,9 @@ export function RoleHome({
   children,
 }: Props) {
   const navigation = useNavigation<any>();
-  const { refreshShell, username } = useShell();
+  const { refreshShell, username, roleNav } = useShell();
+  const big = useLargeText();
+  const quick = quickActionsFor(roleNav);
   const [online, setOnline] = useState(true);
   const [pending, setPending] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -85,8 +105,9 @@ export function RoleHome({
   const tips = HOME_FIRST_TIPS[roleKey];
 
   return (
+    <View style={styles.flex}>
     <ScrollView
-      contentContainerStyle={blockStyles.content}
+      contentContainerStyle={[blockStyles.content, quick.length > 0 && { paddingBottom: 110 }]}
       refreshControl={
         <RefreshControl
           refreshing={busy}
@@ -113,5 +134,53 @@ export function RoleHome({
       <ActionGrid actions={actions} />
       {children}
     </ScrollView>
+    {quick.length > 0 && (
+      <View style={styles.quickBar} accessibilityRole="toolbar">
+        {quick.map((q) => (
+          <Pressable
+            key={q.tab}
+            style={({ pressed }) => [styles.quickBtn, pressed && { opacity: 0.85 }]}
+            onPress={() => navigateRoleTarget(navigation, { kind: 'tab', name: q.tab })}
+            accessibilityRole="button"
+            accessibilityLabel={`Ajouter : ${q.label}`}
+          >
+            <Icon name={q.icon} size={big ? 26 : 18} color="#fff" />
+            <Text style={[styles.quickText, { fontSize: fs(14, big) }]}>+ {q.label}</Text>
+          </Pressable>
+        ))}
+      </View>
+    )}
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  quickBar: {
+    position: 'absolute',
+    left: 12,
+    right: 12,
+    bottom: 12,
+    flexDirection: 'row',
+    gap: 8,
+    padding: 6,
+    borderRadius: 20,
+    backgroundColor: colors.greenDeep,
+    shadowColor: '#000',
+    shadowOpacity: 0.18,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 8,
+  },
+  quickBtn: {
+    flex: 1,
+    minHeight: 48,
+    borderRadius: 14,
+    backgroundColor: colors.greenPrimary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexDirection: 'row',
+    gap: 6,
+  },
+  quickText: { color: '#fff', fontWeight: '800' },
+});

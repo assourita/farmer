@@ -27,7 +27,8 @@ type Step = {
   template: `
     <section class="card gs" *ngIf="visible()">
       <div class="card-h">
-        <div>
+        <img class="gs-ill" src="/illustrations/welcome-farm.svg" alt="" aria-hidden="true" />
+        <div class="gs-title">
           <h2>Bien démarrer avec FARM MANAGER</h2>
           <p class="muted">{{ doneCount() }} étape{{ doneCount() > 1 ? 's' : '' }} sur {{ steps().length }} — la suite se coche toute seule.</p>
         </div>
@@ -51,6 +52,10 @@ type Step = {
   styles: [
     `
       .gs { margin-bottom: 1rem; }
+      .gs .card-h { align-items: center; gap: 1rem; }
+      .gs-ill { width: 132px; height: auto; flex: none; border-radius: 12px; }
+      .gs-title { flex: 1; }
+      @media (max-width: 640px) { .gs-ill { display: none; } }
       .gs h2 { margin: 0; }
       .gs .muted { margin: 0.2rem 0 0; }
       .gs-steps { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }

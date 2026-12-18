@@ -212,9 +212,20 @@
               <app-icon name="shield" [size]="16"></app-icon>
               Admin plateforme
             </button>
-            <button type="button" class="drop-action" (click)="theme.toggle()">
-              <app-icon [name]="theme.theme() === 'dark' ? 'sun' : 'moon'" [size]="16"></app-icon>
-              {{ theme.theme() === 'dark' ? 'Mode clair' : 'Mode sombre' }}
+            <div class="theme-pick" role="group" aria-label="Affichage">
+              <button type="button" [class.on]="theme.theme() === 'light'" (click)="theme.set('light')" title="Mode clair">
+                <app-icon name="sun" [size]="15"></app-icon> Clair
+              </button>
+              <button type="button" [class.on]="theme.theme() === 'dark'" (click)="theme.set('dark')" title="Mode sombre">
+                <app-icon name="moon" [size]="15"></app-icon> Sombre
+              </button>
+              <button type="button" [class.on]="theme.theme() === 'sun'" (click)="theme.set('sun')" title="Fort contraste, lisible en plein soleil">
+                <app-icon name="eye" [size]="15"></app-icon> Plein soleil
+              </button>
+            </div>
+            <button type="button" class="drop-action" (click)="theme.toggleLargeText()" [attr.aria-pressed]="theme.largeText()">
+              <span class="aa" aria-hidden="true">A<small>A</small></span>
+              {{ theme.largeText() ? 'Écriture normale' : 'Grande écriture' }}
             </button>
             <button type="button" class="drop-action" (click)="goPublicSite()">
               <app-icon name="home" [size]="16"></app-icon>
