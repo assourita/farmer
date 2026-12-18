@@ -114,6 +114,9 @@ par ferme : une ferme ne voit jamais les données d'une autre.
 | `traceability` | Dossiers et certificats de traçabilité | `/api/traceability/` |
 | `support` | Tickets, notifications dans l'application | `/api/support/` |
 | `notifications` | **Envoi SMS / WhatsApp**, relances, alertes vaccins | `/api/messaging/` |
+| `breeding` | **Plan d'élevage automatique**, **prix de revient** par lot, **mode Tabaski** (béliers, réservations, avances) | `/api/breeding/` |
+| `marketplace` | **Marché des acheteurs** : annonces publiques, offres, acceptation | `/api/market/` |
+| `assist` | **Lecteur de reçus** (OCR) et **saisie vocale** (français + nombres bambara) | `/api/assist/` |
 
 Documentation interactive : `/api/docs/` (Swagger) et `/api/schema/` (OpenAPI).
 Santé : `/healthz/` (le service répond), `/readyz/` (la base répond).
@@ -214,7 +217,9 @@ web/src/app/
 
 Accueil (présentation, fonctionnalités, mode hors ligne, rôles, tarifs, FAQ),
 connexion (avec étape de code 2FA), inscription d'une ferme, mot de passe
-oublié et réinitialisation.
+oublié et réinitialisation, **marché des éleveurs** (`/marche` : annonces des
+fermes et formulaire d'offre, sans compte) et retour de paiement Mobile Money
+(`/paiement-en-ligne/:id`).
 
 ### 4.3 Écrans de l'application
 
@@ -243,6 +248,12 @@ oublié et réinitialisation.
 | Rapports au propriétaire | `/app/owner-reports` | Rapport périodique du gérant, PDF |
 | Paramètres, référentiels | `/app/settings/regional`, `/app/referentials` | Devise, formats, moyens de paiement, espèces, catalogue |
 | Journal d'audit, support | `/app/audit`, `/app/support` | Historique, tickets |
+| Performance élevage | `/app/performance` | Taux de ponte, mortalité, indice de consommation, prévisions, rapport mensuel PDF |
+| Plan d'élevage | `/app/plan` | Vaccins, pesées et réforme générés à la création du lot ; « Fait » / « Annuler » |
+| Prix de revient | `/app/costs` | Coût par lot (achat, aliment, soins, divers), coût par tête et par œuf, prix minimum conseillé |
+| Mode Tabaski | `/app/tabaski` | Béliers suivis, poids visé, réservations, avances, rappel WhatsApp |
+| Marché | `/app/market` | Publier un lot, voir et accepter les offres des acheteurs |
+| Lecteur de reçus | `/app/receipts` | Photo d'une facture → dépense préremplie → sortie de caisse (gérant) |
 | Profil | `/app/profile` | Coordonnées, mot de passe, **double authentification** |
 | Administration plateforme | `/platform` | Fermes clientes, licences (administrateur SaaS) |
 
@@ -286,7 +297,15 @@ animal, lots, œufs, aliment, pesée, santé et calendrier, installations, stock
 (réception, sortie, mouvements, inventaire), achats et brouillons, approbations,
 ventes et clients, factures, trésorerie, rapports et résultats, rapports au
 propriétaire, équipe et personnel, tâches, traçabilité, alertes, notifications,
-support, sauvegardes, journal, paramètres, profil, file hors ligne.
+support, sauvegardes, journal, paramètres, profil, file hors ligne,
+**saisie vocale** (l'employé dicte « 12 plateaux lot B » avec le micro du clavier ;
+la collecte ou la mortalité est créée et passe par la file hors ligne).
+
+Limites de la saisie vocale : la dictée du clavier reconnaît le français ; le
+bambara parlé n'est pas reconnu par les claviers actuels, mais les nombres et
+mots bambara écrits ou dictés phonétiquement (« kelen », « tan ni naani »,
+« mugan ») sont compris par l'analyseur. Un service de reconnaissance vocale
+(`STT_BACKEND`) peut être branché pour envoyer directement l'enregistrement.
 
 Configuration : `EXPO_PUBLIC_API_HOST` ou `src/config.ts` pour l'adresse de
 l'API. Compte Expo du projet utilisé pour les builds EAS.
@@ -444,6 +463,8 @@ intégrations réelles suivent la documentation publique des opérateurs et
 | Courriel | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, `DEFAULT_FROM_EMAIL` | Console sans configuration |
 | Sentry | `SENTRY_DSN` | Optionnel |
 | Expo / EAS | compte Expo du projet (jeton hors dépôt) | Builds Android |
+| Lecture de reçus (OCR) | `OCR_BACKEND` (`fake`, `google_vision`, `http`), `OCR_API_KEY`, `OCR_HTTP_URL` | Démo (`fake`) : un reçu d'exemple est lu |
+| Reconnaissance vocale | `STT_BACKEND` (`fake`, `openai`, `http`), `STT_API_KEY`, `STT_MODEL`, `STT_HTTP_URL` | Démo : texte uniquement |
 
 ---
 
@@ -528,12 +549,20 @@ chaque démarrage. Variables obligatoires en production : `DJANGO_SECRET_KEY`,
 |---|---|---|---|
 | Double authentification | Fait (défi signé, code HMAC, 5 essais, renvoi) | Fait (étape de code à la connexion, activation dans le profil) | Envoi réel des codes : fournisseur SMS / WhatsApp à brancher |
 | Sauvegarde et restauration | Fait (`backup_database`, `restore_database`, test de restauration) | — | À planifier chez l'hébergeur, avec stockage externe |
-| Indicateurs d'élevage | Fait : taux de ponte, mortalité sur 30 j, indice de consommation, aliment par sujet, casse, coût par œuf et par plateau, gain moyen quotidien, alertes par rapport aux références (`/api/reports/kpis/`) | En cours (page « Performance ») | — |
-| Prévisions | Fait : jours d'aliment restants et quantité à commander, trésorerie projetée à 30 jours et point bas (`/api/reports/forecasts/`) | En cours | — |
-| WhatsApp | Fait : facture ou reçu en un clic avec lien PDF signé, relances de créances, alertes de vaccins, historique (`/api/messaging/`) | À brancher sur les écrans factures, créances, santé | Mode lien `wa.me` sans fournisseur |
-| Mobile Money en ligne | Fait : Orange Money, Wave, Moov, bac à sable, webhooks signés, reçu automatique | À brancher sur l'écran factures | Bac à sable |
-| Rapport mensuel PDF | Fait : PDF de synthèse (`/api/reports/monthly/pdf/`), envoi automatique au propriétaire | Bouton de téléchargement à ajouter | Courriel : `EMAIL_HOST` à configurer |
+| Indicateurs d'élevage | Fait : taux de ponte, mortalité sur 30 j, indice de consommation, aliment par sujet, casse, coût par œuf et par plateau, gain moyen quotidien, alertes par rapport aux références (`/api/reports/kpis/`) | Fait (page « Performance ») | — |
+| Prévisions | Fait : jours d'aliment restants et quantité à commander, trésorerie projetée à 30 jours et point bas (`/api/reports/forecasts/`) | Fait (page « Performance ») | — |
+| WhatsApp | Fait : facture ou reçu en un clic avec lien PDF signé, relances de créances, alertes de vaccins, historique (`/api/messaging/`) | Fait : factures, créances (relances groupées), santé (alerte équipe) | Mode lien `wa.me` sans fournisseur |
+| Mobile Money en ligne | Fait : Orange Money, Wave, Moov, bac à sable, webhooks signés, reçu automatique | Fait : « Payer en ligne » sur les factures, page de retour | Bac à sable |
+| Rapport mensuel PDF | Fait : PDF de synthèse (`/api/reports/monthly/pdf/`), envoi automatique au propriétaire | Fait (page « Performance ») | Courriel : `EMAIL_HOST` à configurer |
 | Page d'accueil | — | Section « Ferme pilote » retirée | Fait |
+| Gouvernance des rôles | Le gérant ne peut jamais attribuer ni retirer Propriétaire, Gérant ou Admin | Rôles et postes en listes fixes | Fait |
+| Plan d'élevage automatique | Modèles par espèce (pondeuses, chair, ovins, caprins, bovins) + protocoles de la ferme | Page « Plan d'élevage » | Fait |
+| Prix de revient en temps réel | Achat + aliment (sorties de stock) + soins + divers, marge visée | Page « Prix de revient » | Fait |
+| Mode Tabaski | Béliers, poids visé, réservations, avances, soldes | Page « Mode Tabaski » | Fait |
+| Marché des acheteurs | Annonces publiques, offres limitées à 10 / heure, alerte SMS/WhatsApp au vendeur | Pages `/app/market` et `/marche` | Fait |
+| Lecteur de reçus | OCR interchangeable (démo par défaut) + analyse du reçu | Page « Lecteur de reçus » | Clé OCR à fournir |
+| Saisie vocale | Analyse FR + bambara (`/api/assist/voice/`) | Écran mobile « Saisie vocale » | Fait (dictée du clavier) |
+| Tests | 253 tests serveur, file hors ligne mobile (8), parcours Playwright (7) | — | Fait |
 
 ---
 
@@ -541,22 +570,20 @@ chaque démarrage. Variables obligatoires en production : `DJANGO_SECRET_KEY`,
 
 ### 15.1 Reste à faire (développement)
 
-1. Web : page « Performance » (indicateurs, courbe de ponte, alertes, prévisions,
-   téléchargement du rapport mensuel) dans les menus propriétaire, gérant et
-   élevage.
-2. Web : boutons « Envoyer par WhatsApp » (lien PDF) et « Payer en ligne » sur
-   les factures, relances groupées dans « Créances et dettes », alertes vaccins
-   dans « Santé », page de retour après paiement.
-3. Web : démonstration guidée à la première connexion et états vides explicatifs.
-4. Mobile : scan de QR code pour ouvrir un animal ou un lot, photos jointes aux
-   actes sanitaires, tests automatiques de la file hors ligne, étape de code 2FA
-   à la connexion.
-5. Tests de bout en bout du web (Playwright) : connexion, vente rapide,
-   encaissement, saisie d'œufs ; ajout à la CI.
-6. Planification des tâches (`backup_database`, `send_reminders`,
-   `send_monthly_reports`) chez l'hébergeur, et stockage des sauvegardes hors du
-   serveur.
-7. Publication Android (Play Store) et mise à jour sans passer par la boutique
+1. Nouvelles pages (lot C) : tableau de bord propriétaire mobile en une page,
+   carte de la ferme (bâtiments et enclos avec l'état des lots), centre d'aide
+   par rôle, page publique de vérification d'un animal par QR code
+   (certificat sanitaire), comparateur de fermes multi-sites.
+2. Design (lot D) : illustrations propres pour les écrans vides et l'accueil,
+   mode sombre soigné et mode « plein soleil » à fort contraste, graphiques
+   animés et cartes cliquables, barre d'actions rapides en bas sur mobile
+   (+ Collecte, + Vente, + Soin), grande écriture avec pictogrammes.
+3. Mobile : scan de QR code pour ouvrir un animal ou un lot, photos jointes aux
+   actes sanitaires (modules natifs : nouvelle version de l'application).
+4. Planification des tâches (`backup_database`, `send_reminders`,
+   `send_monthly_reports`, `generate_breeding_plans`) chez l'hébergeur, et
+   stockage des sauvegardes hors du serveur.
+5. Publication Android (Play Store) et mise à jour sans passer par la boutique
    (EAS Update).
 
 ### 15.2 Comptes et clés à fournir
@@ -572,3 +599,5 @@ chaque démarrage. Variables obligatoires en production : `DJANGO_SECRET_KEY`,
 | Sauvegardes externes | Stockage objet (S3 compatible) ou disque persistant | `BACKUP_DIR` |
 | Play Store | Compte Google Play Console (frais unique), fiche de l'application, politique de confidentialité | — |
 | Suivi des erreurs | Projet Sentry | `SENTRY_DSN` |
+| Lecture de reçus | Google Cloud Vision (clé API) ou service OCR HTTP | `OCR_BACKEND`, `OCR_API_KEY`, `OCR_HTTP_URL` |
+| Reconnaissance vocale | Clé d'un service de transcription (ex. Whisper) | `STT_BACKEND`, `STT_API_KEY`, `STT_MODEL` |
