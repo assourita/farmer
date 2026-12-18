@@ -4,7 +4,7 @@
   if (!phone || phone.dataset.shell !== "employee") return;
 
   const active = phone.dataset.activeNav || "";
-  const farm = phone.dataset.farm || "Ferme Assourita";
+  const farm = phone.dataset.farm || "Ferme Diallo";
   const role = phone.dataset.role || "Employé";
   const initials = phone.dataset.initials || "OK";
   const notif = phone.dataset.notif || "0";

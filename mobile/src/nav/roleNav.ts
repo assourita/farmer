@@ -1007,7 +1007,7 @@ const accountant: RoleNav = {
 
 const owner: RoleNav = {
   homeMode: 'owner',
-  note: 'Lecture seule · aucune approbation',
+  note: 'Supervision et administration · aucune approbation',
   tabs: [
     { key: 'Home', label: 'Accueil', icon: 'home' },
     { key: 'Farms', label: 'Sites', icon: 'home' },
@@ -1068,14 +1068,14 @@ const owner: RoleNav = {
     {
       key: 'team',
       section: 'Gouvernance',
-      label: 'Nommer le gérant',
+      label: 'Utilisateurs & rôles',
       target: { kind: 'tab', name: 'Team' },
     },
     {
       key: 'employees',
       section: 'Gouvernance',
       label: 'Personnel',
-      hint: 'Consultation fiches',
+      hint: 'Fiches RH',
       target: STACK.employees,
     },
     {
@@ -1084,6 +1084,8 @@ const owner: RoleNav = {
       label: 'Paramètres régionaux',
       target: { kind: 'tab', name: 'Settings' },
     },
+    { key: 'facilities', section: 'Gouvernance', label: 'Installations', target: STACK.facilities },
+    { key: 'breeds', section: 'Gouvernance', label: 'Espèces et races', target: STACK.breeds },
     {
       key: 'audit',
       section: 'Gouvernance',
@@ -1102,10 +1104,12 @@ const owner: RoleNav = {
     { key: 'profile', section: 'Compte', label: 'Profil', target: STACK.profile },
   ],
   more: [
+    { key: 'facilities', title: 'Installations', sub: 'Zones, bâtiments, enclos', target: STACK.facilities },
+    { key: 'breeds', title: 'Espèces et races', sub: 'Référentiel de la ferme', target: STACK.breeds },
     {
       key: 'team',
-      title: 'Nommer le gérant',
-      sub: 'Comptes & rôles',
+      title: 'Utilisateurs & rôles',
+      sub: 'Nommer le gérant, comptes',
       target: { kind: 'tab', name: 'Team' },
     },
     {

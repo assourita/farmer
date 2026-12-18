@@ -340,7 +340,7 @@ export function OnboardScreen({
               label="Nom de la ferme *"
               value={name}
               onChangeText={setName}
-              placeholder="Ferme Assourita"
+              placeholder="Ferme Diallo"
             />
             <Text style={styles.label}>Type d’exploitation</Text>
             {EXPLOITATION_TYPES.map((t) => (

@@ -70,7 +70,11 @@ ROLE_PERMISSION_MAP = {
         "finance.view",
         "reports.view",
         "users.manage",  # nommer / révoquer le gérant
+        # Toutes les fonctions d'administration de sa ferme.
+        "employees.manage",
         "farm.settings",
+        "species.manage",
+        "catalog.manage",
         "audit.view",
     ),
     # Administrateur de ferme : config, comptes, référentiels — PAS de finance.

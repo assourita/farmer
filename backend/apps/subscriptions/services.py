@@ -377,7 +377,7 @@ def ensure_default_plans() -> dict[str, SubscriptionPlan]:
 def bootstrap_family_farm(
     *,
     owner,
-    farm_name: str = "Ferme Familiale Assourita",
+    farm_name: str = "Ferme Familiale Diallo",
     city: str = "Bamako",
     region: str = "Bamako",
 ) -> tuple[Farm, License]:

@@ -83,10 +83,15 @@ export const ROLE_NAV_GROUPS: Record<string, NavGroup[]> = {
       ],
     },
     {
-      title: 'Gouvernance',
+      title: 'Administration',
       items: [
-        { path: '/app/team', label: 'Nommer le gérant', icon: 'users' },
-        { path: '/app/audit', label: 'Historique', icon: 'shield-check' },
+        { path: '/app/team', label: 'Utilisateurs & rôles', icon: 'users' },
+        { path: '/app/employees', label: 'Fiches RH', icon: 'file-text' },
+        { path: '/app/referentials', label: 'Installations', icon: 'building', query: { tab: 'buildings' } },
+        { path: '/app/referentials', label: 'Espèces & races', icon: 'leaf', query: { tab: 'species' } },
+        { path: '/app/settings/regional', label: 'Paramètres de la ferme', icon: 'settings' },
+        { path: '/app/support', label: 'Sauvegarde', icon: 'refresh-cw', query: { tab: 'backups' } },
+        { path: '/app/audit', label: 'Journal d’audit', icon: 'shield-check' },
       ],
     },
     {

@@ -132,3 +132,21 @@ def set_membership_roles(*, membership: FarmMembership, role_objs: list[Role]) -
     membership.save(update_fields=["role", "updated_at"])
     membership.roles.set(role_objs)
     return membership
+
+
+# Rôles que seul le propriétaire attribue ou retire : le gérant ne peut
+# jamais nommer un propriétaire (ni un gérant ou un administrateur de ferme).
+OWNER_GATED_ROLES = frozenset(
+    {Role.SystemCode.OWNER, Role.SystemCode.FARM_MANAGER, Role.SystemCode.ADMIN}
+)
+
+
+def actor_role_codes(*, user, farm) -> set[str]:
+    membership = get_active_membership(user=user, farm=farm)
+    return membership_role_codes(membership) if membership else set()
+
+
+def can_assign_role(actor_codes: set[str], code: str) -> bool:
+    if Role.SystemCode.OWNER in actor_codes:
+        return True
+    return code not in OWNER_GATED_ROLES

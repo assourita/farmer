@@ -30,7 +30,7 @@ class Command(BaseCommand):
         parser.add_argument(
             "--farm-name",
             type=str,
-            default="Ferme Familiale Assourita",
+            default="Ferme Familiale Diallo",
         )
         parser.add_argument(
             "--platform-admin",

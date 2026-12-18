@@ -2,7 +2,7 @@ from rest_framework import serializers
 
 from apps.common.api import assert_same_farm
 from apps.permissions.models import Role
-from apps.permissions.services import provision_farm_roles
+from apps.permissions.services import actor_role_codes, can_assign_role, provision_farm_roles
 
 from .models import AttendanceRecord, Employee, PayrollDisbursement
 from .payroll_services import open_advances_total
@@ -114,8 +114,27 @@ class EmployeeSerializer(serializers.ModelSerializer):
                 )
             for role_obj in resolved:
                 assert_same_farm(role_obj, farm=farm)
+            self._check_governance(farm, {r.code for r in resolved})
             attrs["_role_objs"] = resolved
         return attrs
+
+    def _check_governance(self, farm, new_codes: set[str]):
+        """Seul le propriétaire donne ou retire Propriétaire, Gérant ou Administrateur."""
+        request = self.context.get("request")
+        if request is None:
+            return
+        actor = actor_role_codes(user=request.user, farm=farm)
+        current = set()
+        if self.instance is not None:
+            current = {r.code for r in self.instance.roles.all()}
+            if self.instance.role_id:
+                current.add(self.instance.role.code)
+        for code in (new_codes - current) | (current - new_codes):
+            if not can_assign_role(actor, code):
+                label = dict(Role.SystemCode.choices).get(code, code)
+                raise serializers.ValidationError(
+                    {"role_codes": f"Seul le propriétaire peut attribuer ou retirer le rôle {label}."}
+                )
 
     def _apply_roles(self, employee, role_objs):
         employee.roles.set(role_objs)

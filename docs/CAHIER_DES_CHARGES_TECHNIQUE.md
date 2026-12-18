@@ -312,7 +312,7 @@ l'API. Compte Expo du projet utilisé pour les builds EAS.
 
 | Rôle | Mission | Ce qu'il peut faire | Ce qu'il ne peut pas faire |
 |---|---|---|---|
-| **Propriétaire** (`OWNER`) | Orienter, superviser, contrôler | Voir tout (élevage, stocks, ventes, factures, paiements, trésorerie, rapports), consolider plusieurs fermes, nommer ou révoquer le gérant et les comptes, paramétrer la ferme, lire le journal d'audit, recevoir le rapport mensuel | Approuver une dépense, saisir des opérations |
+| **Propriétaire** (`OWNER`) | Orienter, superviser, contrôler | Voir tout (élevage, stocks, ventes, factures, paiements, trésorerie, rapports), consolider plusieurs fermes, nommer ou révoquer le gérant et les comptes, toutes les fonctions d'administration de sa ferme (utilisateurs et rôles, fiches RH, paramètres, installations, espèces et races, catalogue, sauvegardes, journal d'audit), recevoir le rapport mensuel | Approuver une dépense, saisir des opérations |
 | **Administrateur de ferme** (`ADMIN`) | Configurer | Comptes et rôles, personnel, paramètres, espèces, catalogue, lecture des stocks et partenaires, audit | Voir la finance |
 | **Gérant** (`FARM_MANAGER`) | Piloter au quotidien | Toutes les opérations : élevage, santé (y compris validation), stocks, personnel et tâches, partenaires, achats (seul à approuver), ventes, factures, paiements, trésorerie, rapports, rapport au propriétaire, paramètres, audit | Gérer les comptes (réservé au propriétaire et à l'administrateur) |
 | **Responsable d'élevage** (`LIVESTOCK_MANAGER`) | Suivre le cheptel | Animaux, lots, œufs, signalements et validation sanitaire, équipe et tâches, demandes d'achat, rapports élevage | Finance, ventes |
@@ -325,11 +325,17 @@ l'API. Compte Expo du projet utilisé pour les builds EAS.
 
 ---
 
+### 6.3 Règles d'attribution des rôles
+
+- Seul le propriétaire attribue ou retire les rôles **Propriétaire**, **Gérant** et **Administrateur de ferme**. Le gérant ne peut jamais donner le rôle Propriétaire, ni par les comptes (`/api/farms/members/`) ni par les fiches du personnel (`/api/employees/`) : le serveur refuse avec un message clair (tests : `apps/permissions/tests/test_owner_role_governance.py`).
+- `GET /api/farms/roles/` renvoie pour chaque rôle un champ `assignable` ; le web et le mobile ne proposent que les rôles que l'utilisateur connecté peut donner.
+- Les rôles et les postes se choisissent toujours dans une liste fixe (liste déroulante, cases ou pastilles), jamais en saisie libre.
+
 ## 7. Comptes de démonstration
 
 Les comptes ci-dessous sont **créés par le code du dépôt** (`farms/demo_seed.py`,
 commande `seed_role_users`, commande `bootstrap_saas`) pour le développement et
-les démonstrations, sur la ferme **Ferme Familiale Assourita**.
+les démonstrations, sur la ferme **Ferme Familiale Diallo**.
 
 > **Mots de passe volontairement absents de ce fichier** : le dépôt GitHub est
 > public. Les mots de passe de démonstration se trouvent dans les scripts de
@@ -340,7 +346,7 @@ les démonstrations, sur la ferme **Ferme Familiale Assourita**.
 
 | # | Identifiant | Rôle | Espace web | Fonctionnalités principales |
 |---|---|---|---|---|
-| 1 | `prop.ferme` | Propriétaire | `/app/spaces/owner` | Supervision, consolidation multi-fermes, résultats, trésorerie, factures PDF, rapports du gérant, nommer le gérant, historique |
+| 1 | `prop.ferme` | Propriétaire | `/app/spaces/owner` | Supervision, consolidation multi-fermes, résultats, trésorerie, factures PDF, rapports du gérant, administration complète (utilisateurs et rôles, fiches RH, paramètres, installations, espèces, sauvegardes, journal d'audit) |
 | 2 | `admin.ferme` | Administrateur de ferme | `/app/spaces/admin` | Comptes et rôles, personnel, paramètres, espèces, catalogue, audit |
 | 3 | `gerant.ferme` | Gérant | `/app/spaces/manager` | Approbations, élevage, stocks, achats, ventes, autorisation des paiements, trésorerie, paie, rapport au propriétaire |
 | 4 | `elevage.ferme` | Responsable d'élevage | `/app/spaces/livestock` | Animaux, lots, œufs, pesées, aliment, signalements, tâches de l'équipe, rapports élevage |

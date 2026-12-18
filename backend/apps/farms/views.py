@@ -13,6 +13,8 @@ from apps.permissions.models import Role
 from apps.permissions.rbac import HasFarmPermission
 from apps.permissions.services import (
     get_active_membership,
+    OWNER_GATED_ROLES,
+    can_assign_role,
     membership_role_codes,
     provision_farm_roles,
     set_membership_roles,
@@ -73,13 +75,7 @@ def _membership_codes(membership: FarmMembership) -> set[str]:
 
 
 # Rôles que seul le propriétaire peut attribuer / retirer.
-_OWNER_GATED_ROLES = frozenset(
-    {
-        Role.SystemCode.OWNER,
-        Role.SystemCode.FARM_MANAGER,
-        Role.SystemCode.ADMIN,  # admin local nommé par le propriétaire
-    }
-)
+_OWNER_GATED_ROLES = OWNER_GATED_ROLES
 
 
 def _governance_error(
@@ -273,12 +269,15 @@ class FarmRolesView(APIView):
         farm = get_request_farm(request)
         provision_farm_roles(farm)
         roles = Role.objects.filter(farm=farm, is_system=True).order_by("code")
+        actor = _actor_role_codes(user=request.user, farm=farm)
         return Response(
             [
                 {
                     "code": r.code,
                     "name": r.name,
                     "can_approve_financial": r.can_approve_financial,
+                    # Les écrans ne proposent que les rôles que l'utilisateur peut donner.
+                    "assignable": can_assign_role(actor, r.code),
                 }
                 for r in roles
             ]

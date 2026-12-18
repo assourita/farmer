@@ -111,6 +111,32 @@ export class EmployeesComponent implements OnInit {
   readonly formOpen = signal(false);
   readonly saving = signal(false);
   readonly roleCodes = signal<string[]>(['EMPLOYEE']);
+  /**
+   * Rôles proposés : ceux que l'utilisateur peut donner, plus ceux déjà
+   * portés par la fiche (affichés grisés) ; jamais Propriétaire pour le gérant.
+   */
+  readonly pickableRoles = computed(() =>
+    this.farmRoles().filter((r) => r.assignable !== false || this.roleCodes().includes(r.code))
+  );
+  /** Postes : liste fixe des métiers de la ferme, jamais de saisie libre. */
+  private readonly editingJob = signal('');
+  readonly jobTitles = computed(() => {
+    const base = [
+      'Gérant',
+      'Responsable d’élevage',
+      'Vétérinaire',
+      'Magasinier',
+      'Comptable',
+      'Commercial',
+      'Ouvrier',
+      'Gardien',
+      'Chauffeur',
+    ];
+    const assignable = new Set(this.farmRoles().filter((r) => r.assignable !== false).map((r) => r.code));
+    if (!assignable.has('FARM_MANAGER')) base.splice(base.indexOf('Gérant'), 1);
+    const cur = this.editingJob();
+    return cur && !base.includes(cur) ? [cur, ...base] : base;
+  });
   readonly form = this.fb.nonNullable.group({
     first_name: ['', Validators.required],
     last_name: ['', Validators.required],
@@ -212,6 +238,7 @@ export class EmployeesComponent implements OnInit {
   startCreate(): void {
     this.editing.set(null);
     this.roleCodes.set(['EMPLOYEE']);
+    this.editingJob.set('');
     this.form.reset({ job_title: 'Ouvrier', status: 'ACTIVE' });
     this.formOpen.set(true);
   }
@@ -222,7 +249,7 @@ export class EmployeesComponent implements OnInit {
     this.form.reset({
       first_name: e.first_name,
       last_name: e.last_name,
-      job_title: e.job_title || '',
+      job_title: this.trackJob(e.job_title || ''),
       phone: e.phone || '',
       address: e.address || '',
       hire_date: e.hire_date ? e.hire_date.slice(0, 10) : '',
@@ -235,7 +262,13 @@ export class EmployeesComponent implements OnInit {
     this.formOpen.set(true);
   }
 
+  private trackJob(job: string): string {
+    this.editingJob.set(job);
+    return job;
+  }
+
   toggleRole(code: string, checked: boolean): void {
+    if (this.farmRoles().find((r) => r.code === code)?.assignable === false) return;
     const next = new Set(this.roleCodes());
     if (checked) next.add(code);
     else if (next.size > 1) next.delete(code);
