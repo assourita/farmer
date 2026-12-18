@@ -425,6 +425,10 @@ VIEWS_WITHOUT_ROLE_CHECK = {
     # Liens publics signés (facture envoyée au client, paiement test).
     "apps.notifications.views.SharedInvoicePdfView",
     "apps.payments.online_views.SandboxCheckoutView",
+    # Marché public : annonces ouvertes et offres des acheteurs.
+    "apps.marketplace.views.PublicListingListView",
+    "apps.marketplace.views.PublicListingDetailView",
+    "apps.marketplace.views.PublicOfferCreateView",
 }
 # Comptes et offre SaaS : permissions propres, hors rôles de ferme.
 APPS_OUT_OF_SCOPE = ("apps.accounts.", "apps.subscriptions.")
