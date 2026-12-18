@@ -53,10 +53,11 @@ type ReportBundle = {
 
 type PeriodPreset = '7d' | 'month' | 'prev_month';
 
+import { GettingStartedComponent } from '../../../shared/getting-started.component';
 @Component({
   selector: 'app-owner-space',
   standalone: true,
-  imports: [
+  imports: [GettingStartedComponent, 
     LabelPipe,
     NgIf,
     NgFor,

@@ -22,6 +22,8 @@
     </div>
   </header>
 
+  <app-getting-started></app-getting-started>
+
   <p class="error" *ngIf="error()">{{ error() }}</p>
   <app-loading-state *ngIf="loading()" message="Chargement de la supervision…"></app-loading-state>
 
