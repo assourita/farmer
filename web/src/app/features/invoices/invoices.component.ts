@@ -1,11 +1,12 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DatePipe, DecimalPipe, NgFor, NgIf } from '@angular/common';
 import { AuthService } from '../../core/auth.service';
 import { CsvColumn } from '../../core/csv';
 import { FarmApiService } from '../../core/farm-api.service';
 import { ListStore } from '../../core/list-store';
-import { CashAccount, Invoice } from '../../core/models';
+import { CashAccount, Invoice, MobileMoneyProvider, PaymentIntent } from '../../core/models';
+import { apiErrorMessage } from '../../core/api-errors';
 import { toastSignals } from '../../core/toast.service';
 import { invoiceMessage, whatsappLink } from '../../core/whatsapp';
 import { DrawerComponent } from '../../shared/drawer.component';
@@ -31,7 +32,7 @@ import { PagerComponent } from '../../shared/pager.component';
   templateUrl: './invoices.component.html',
   styleUrl: './invoices.component.scss',
 })
-export class InvoicesComponent implements OnInit {
+export class InvoicesComponent implements OnInit, OnDestroy {
   private readonly api = inject(FarmApiService);
   private readonly auth = inject(AuthService);
   private readonly fb = inject(FormBuilder);
@@ -75,6 +76,133 @@ export class InvoicesComponent implements OnInit {
     cash_account_id: [''],
     notes: [''],
   });
+
+  /* ---- Envoi WhatsApp avec lien PDF signé (serveur) ---- */
+  readonly sendingId = signal<string | null>(null);
+
+  sendWhatsApp(i: Invoice): void {
+    if (this.sendingId()) return;
+    // Fenêtre ouverte tout de suite : les navigateurs bloquent window.open après un appel réseau.
+    const win = window.open('', '_blank');
+    this.sendingId.set(i.id);
+    this.api.sendInvoiceMessage(i.id, { receipt: i.status === 'PAID' }).subscribe({
+      next: (res) => {
+        this.sendingId.set(null);
+        if (res.sent) {
+          win?.close();
+          this.message.set(`Facture ${i.number} envoyée au client par WhatsApp.`);
+        } else if (win) {
+          win.location.href = res.whatsapp_url;
+        } else {
+          window.location.href = res.whatsapp_url;
+        }
+      },
+      error: (err) => {
+        this.sendingId.set(null);
+        // Repli : message prérempli sans lien PDF.
+        if (win) win.location.href = this.whatsapp(i);
+        else this.error.set(apiErrorMessage(err, 'Envoi impossible.'));
+      },
+    });
+  }
+
+  /* ---- Paiement Mobile Money en ligne ---- */
+  readonly onlineFor = signal<Invoice | null>(null);
+  readonly intent = signal<PaymentIntent | null>(null);
+  readonly onlineBusy = signal(false);
+  readonly providers: Array<{ code: MobileMoneyProvider; label: string }> = [
+    { code: 'ORANGE_MONEY', label: 'Orange Money' },
+    { code: 'WAVE', label: 'Wave' },
+    { code: 'MOOV_MONEY', label: 'Moov Money' },
+  ];
+  readonly onlineForm = this.fb.nonNullable.group({
+    provider: ['ORANGE_MONEY' as MobileMoneyProvider, Validators.required],
+    amount_xof: ['', Validators.required],
+    phone: [''],
+  });
+  private poll: ReturnType<typeof setInterval> | null = null;
+
+  canCollectOnline(i: Invoice): boolean {
+    return (
+      i.invoice_type === 'CUSTOMER' &&
+      Number(i.balance_due_xof || 0) > 0 &&
+      !['CANCELLED', 'PAID', 'DRAFT'].includes(i.status) &&
+      this.auth.hasAnyPermission('payments.record', 'invoices.manage', 'sales.manage')
+    );
+  }
+
+  openOnline(i: Invoice): void {
+    this.stopPoll();
+    this.intent.set(null);
+    this.onlineFor.set(i);
+    this.onlineForm.reset({
+      provider: 'ORANGE_MONEY',
+      amount_xof: String(Math.round(Number(i.balance_due_xof || 0))),
+      phone: i.partner_phone || '',
+    });
+  }
+
+  closeOnline(): void {
+    this.stopPoll();
+    this.onlineFor.set(null);
+    if (this.intent()?.status === 'SUCCEEDED') this.invoices.reload();
+    this.intent.set(null);
+  }
+
+  createIntent(i: Invoice): void {
+    if (this.onlineForm.invalid || this.onlineBusy()) return;
+    const v = this.onlineForm.getRawValue();
+    this.onlineBusy.set(true);
+    this.api
+      .startOnlinePayment({
+        invoice_id: i.id,
+        provider: v.provider,
+        amount_xof: Number(v.amount_xof),
+        phone: v.phone,
+      })
+      .subscribe({
+        next: (intent) => {
+          this.onlineBusy.set(false);
+          this.intent.set(intent);
+          this.startPoll(intent.id);
+        },
+        error: (err) => {
+          this.onlineBusy.set(false);
+          this.error.set(apiErrorMessage(err, 'Lien de paiement impossible.'));
+        },
+      });
+  }
+
+  copyLink(url: string): void {
+    void navigator.clipboard?.writeText(url).then(() => this.message.set('Lien copié.'));
+  }
+
+  private startPoll(id: string): void {
+    this.stopPoll();
+    this.poll = setInterval(() => {
+      this.api.getOnlinePayment(id).subscribe({
+        next: (fresh) => {
+          this.intent.update((cur) => (cur ? { ...cur, ...fresh } : fresh));
+          if (fresh.status !== 'PENDING') {
+            this.stopPoll();
+            if (fresh.status === 'SUCCEEDED') {
+              this.message.set(`Paiement reçu pour ${fresh.invoice_number}.`);
+              this.invoices.reload();
+            }
+          }
+        },
+      });
+    }, 4000);
+  }
+
+  private stopPoll(): void {
+    if (this.poll) clearInterval(this.poll);
+    this.poll = null;
+  }
+
+  ngOnDestroy(): void {
+    this.stopPoll();
+  }
 
   ngOnInit(): void {
     this.invoices.reload();

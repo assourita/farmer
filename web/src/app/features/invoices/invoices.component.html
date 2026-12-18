@@ -77,14 +77,25 @@
             <button type="button" *ngIf="canAuthorizePayment(i)" class="ghost" (click)="authorize(i)">
               Autoriser
             </button>
-            <a
-              class="ghost btn-link"
-              *ngIf="i.invoice_type === 'CUSTOMER' && i.status !== 'CANCELLED' && i.status !== 'PAID'"
-              [href]="whatsapp(i)"
-              target="_blank"
-              rel="noopener"
-              >{{ i.days_overdue ? 'Relancer' : 'WhatsApp' }}</a
+            <button
+              type="button"
+              class="ghost"
+              *ngIf="canCollectOnline(i)"
+              (click)="openOnline(i)"
+              title="Envoyer un lien Orange Money, Wave ou Moov"
             >
+              Lien de paiement
+            </button>
+            <button
+              type="button"
+              class="ghost"
+              *ngIf="i.invoice_type === 'CUSTOMER' && i.status !== 'CANCELLED' && i.status !== 'DRAFT'"
+              [disabled]="sendingId() === i.id"
+              (click)="sendWhatsApp(i)"
+              title="Message WhatsApp avec le lien du PDF"
+            >
+              {{ i.status === 'PAID' ? 'Reçu WhatsApp' : i.days_overdue ? 'Relancer' : 'WhatsApp' }}
+            </button>
             <button type="button" class="ghost" (click)="downloadPdf(i)">PDF</button>
           </td>
         </tr>
@@ -92,6 +103,55 @@
     </table>
     <app-pager [store]="invoices" empty="Aucune facture."></app-pager>
   </div>
+
+  <app-drawer
+    title="Paiement Mobile Money"
+    [subtitle]="(onlineFor()?.number || '') + ' · ' + (onlineFor()?.partner_name || '')"
+    [open]="!!onlineFor()"
+    (closed)="closeOnline()"
+  >
+    <ng-container *ngIf="onlineFor() as i">
+      <form class="drawer-form" *ngIf="!intent()" [formGroup]="onlineForm" (ngSubmit)="createIntent(i)">
+        <fieldset class="providers">
+          <legend>Opérateur</legend>
+          <label *ngFor="let p of providers" class="provider">
+            <input type="radio" formControlName="provider" [value]="p.code" /> {{ p.label }}
+          </label>
+        </fieldset>
+        <label>
+          Montant (FCFA)
+          <input inputmode="numeric" formControlName="amount_xof" />
+        </label>
+        <label>
+          Téléphone du client
+          <input inputmode="tel" formControlName="phone" placeholder="76 12 34 56" />
+        </label>
+        <button type="submit" [disabled]="onlineForm.invalid || onlineBusy()">
+          {{ onlineBusy() ? 'Création…' : 'Créer le lien de paiement' }}
+        </button>
+      </form>
+
+      <div class="intent" *ngIf="intent() as p">
+        <p class="sandbox" *ngIf="p.sandbox || p.backend === 'sandbox'">
+          Mode test : aucun argent réel. Le lien ouvre une page de paiement simulée.
+        </p>
+        <p class="status" [class.ok]="p.status === 'SUCCEEDED'" [class.ko]="p.status === 'FAILED' || p.status === 'EXPIRED'">
+          {{ p.provider_label }} · {{ p.amount_xof | number: '1.0-0' }} FCFA ·
+          <strong>{{ p.status_label }}</strong>
+        </p>
+        <p class="muted" *ngIf="p.status === 'PENDING'">
+          Envoyez le lien au client. Cette fenêtre se met à jour dès que le paiement est confirmé.
+        </p>
+        <div class="intent-actions" *ngIf="p.status === 'PENDING'">
+          <a class="btn-link" *ngIf="p.whatsapp_url" [href]="p.whatsapp_url" target="_blank" rel="noopener">Envoyer par WhatsApp</a>
+          <a class="ghost btn-link" [href]="p.checkout_url" target="_blank" rel="noopener">Ouvrir le lien</a>
+          <button type="button" class="ghost" (click)="copyLink(p.checkout_url)">Copier</button>
+        </div>
+        <p class="muted" *ngIf="p.failure_reason">{{ p.failure_reason }}</p>
+        <button type="button" class="ghost" *ngIf="p.status !== 'PENDING'" (click)="intent.set(null)">Nouveau lien</button>
+      </div>
+    </ng-container>
+  </app-drawer>
 
   <app-drawer
     [title]="paying()?.invoice_type === 'SUPPLIER' ? 'Payer la facture' : 'Encaisser la facture'"

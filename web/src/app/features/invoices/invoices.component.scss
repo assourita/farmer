@@ -26,3 +26,56 @@ a.btn-link {
   align-items: center;
   text-decoration: none;
 }
+
+.providers {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+
+  legend {
+    font-weight: 600;
+    margin-bottom: 0.35rem;
+  }
+}
+
+.provider {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-direction: row;
+}
+
+.intent {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.sandbox {
+  margin: 0;
+  padding: 0.6rem 0.8rem;
+  border-radius: 0.5rem;
+  background: var(--warn-soft);
+  color: var(--warn-ink);
+  font-size: 0.85rem;
+}
+
+.status {
+  margin: 0;
+
+  &.ok strong {
+    color: #15803d;
+  }
+
+  &.ko strong {
+    color: #b91c1c;
+  }
+}
+
+.intent-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}

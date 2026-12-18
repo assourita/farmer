@@ -11,6 +11,7 @@ import {
   Animal,
   AnimalBatch,
   HealthCalendarItem,
+  VaccineAlerts,
   HealthNotifyLog,
   HealthRecord,
   HealthReminder,
@@ -71,6 +72,52 @@ export class HealthComponent implements OnInit {
   );
   readonly protocols = signal<VaccinationProtocol[]>([]);
   readonly calendar = signal<HealthCalendarItem[]>([]);
+
+  /* ---- Alerte WhatsApp / SMS de l'équipe sanitaire ---- */
+  readonly teamAlert = signal<VaccineAlerts | null>(null);
+  readonly teamAlertBusy = signal(false);
+  readonly teamAlertNote = signal('');
+
+  alertTeam(): void {
+    if (this.teamAlertBusy()) return;
+    this.teamAlertBusy.set(true);
+    this.teamAlertNote.set('');
+    this.api.getVaccineAlerts().subscribe({
+      next: (data) => {
+        if (!data.items.length) {
+          this.teamAlertBusy.set(false);
+          this.teamAlertNote.set('Aucune vaccination à prévoir dans les 2 prochains jours.');
+          return;
+        }
+        if (!data.recipients.length) {
+          this.teamAlertBusy.set(false);
+          this.teamAlertNote.set("Aucun vétérinaire ni responsable d'élevage n'a de numéro dans son profil.");
+          return;
+        }
+        if (!data.live) {
+          this.teamAlertBusy.set(false);
+          this.teamAlert.set(data);
+          return;
+        }
+        this.api.sendVaccineAlerts().subscribe({
+          next: (r) => {
+            this.teamAlertBusy.set(false);
+            this.teamAlertNote.set(
+              r.sent.length ? `Alerte envoyée à ${r.sent.length} personne(s).` : "Alerte déjà envoyée aujourd'hui."
+            );
+          },
+          error: () => {
+            this.teamAlertBusy.set(false);
+            this.teamAlertNote.set('Envoi impossible pour le moment.');
+          },
+        });
+      },
+      error: () => {
+        this.teamAlertBusy.set(false);
+        this.teamAlertNote.set('Alertes indisponibles.');
+      },
+    });
+  }
   readonly notifyLogs = signal<HealthNotifyLog[]>([]);
   readonly filterType = signal('');
   readonly error = signal('');
