@@ -12,6 +12,15 @@ class HealthRecordSerializer(serializers.ModelSerializer):
     protocol_name = serializers.CharField(
         source="protocol.name", read_only=True, allow_null=True
     )
+    photos = serializers.SerializerMethodField()
+
+    def get_photos(self, obj):
+        request = self.context.get("request")
+        out = []
+        for p in obj.photos.all():
+            url = p.image.url
+            out.append(request.build_absolute_uri(url) if request else url)
+        return out
 
     class Meta:
         model = HealthRecord
@@ -39,6 +48,7 @@ class HealthRecordSerializer(serializers.ModelSerializer):
             "validated_by",
             "validated_at",
             "validation_note",
+            "photos",
             "created_at",
             "updated_at",
         )

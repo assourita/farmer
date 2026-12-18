@@ -4,6 +4,7 @@ from .views import (
     HealthCalendarView,
     HealthNotifyListView,
     HealthNotifyPrepareView,
+    HealthPhotoView,
     HealthRecordDetailView,
     HealthRecordListCreateView,
     HealthRecordRejectView,
@@ -30,6 +31,7 @@ urlpatterns = [
         name="health-notify-prepare",
     ),
     path("<uuid:id>/", HealthRecordDetailView.as_view(), name="health-detail"),
+    path("<uuid:id>/photos/", HealthPhotoView.as_view(), name="health-photos"),
     path(
         "<uuid:id>/validate/",
         HealthRecordValidateView.as_view(),

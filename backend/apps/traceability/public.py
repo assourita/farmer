@@ -173,3 +173,25 @@ class PublicVerifyView(APIView):
                 ],
             }
         )
+
+
+class ResolveQrView(APIView):
+    """Scan mobile : un QR de vérification (lien ou jeton) → l'animal de la ferme."""
+
+    permission_classes = [IsAuthenticated, HasFarmPermission]
+    required_any_permissions = ("animals.view", "health.view", "health.report")
+
+    def get(self, request):
+        code = (request.query_params.get("code") or "").strip()
+        token = code.rstrip("/").rsplit("/verifier/", 1)[-1] if "/verifier/" in code else code
+        animal_id = read_token(token) if token else None
+        farm = get_request_farm(request)
+        animal = Animal.objects.filter(farm=farm, id=animal_id).first() if animal_id else None
+        if animal is None:
+            # Repli : boucle ou identifiant imprimé en clair.
+            animal = Animal.objects.filter(farm=farm, tag_number__iexact=code).first() or Animal.objects.filter(
+                farm=farm, internal_id__iexact=code
+            ).first()
+        if animal is None:
+            return Response({"detail": "QR inconnu dans cette ferme."}, status=status.HTTP_404_NOT_FOUND)
+        return Response({"animal_id": str(animal.id), "internal_id": animal.internal_id, "name": animal.name})
