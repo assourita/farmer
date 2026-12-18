@@ -1,10 +1,11 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { DecimalPipe, NgFor, NgIf } from '@angular/common';
+import { DatePipe, DecimalPipe, NgFor, NgIf } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { downloadCsv, toCsv } from '../../core/csv';
 import { FarmApiService } from '../../core/farm-api.service';
-import { Invoice } from '../../core/models';
+import { Invoice, ReminderRow } from '../../core/models';
+import { apiErrorMessage } from '../../core/api-errors';
 import { CollectDrawerComponent } from '../../shared/collect-drawer.component';
 import { IconComponent } from '../../shared/icon.component';
 
@@ -22,7 +23,7 @@ const DAY = 24 * 3600 * 1000;
 @Component({
   selector: 'app-receivables',
   standalone: true,
-  imports: [NgFor, NgIf, DecimalPipe, RouterLink, IconComponent, CollectDrawerComponent],
+  imports: [NgFor, NgIf, DatePipe, DecimalPipe, RouterLink, IconComponent, CollectDrawerComponent],
   templateUrl: './receivables.component.html',
   styleUrl: './receivables.component.scss',
 })
@@ -59,8 +60,48 @@ export class ReceivablesComponent implements OnInit {
       .reduce((s, i) => s + Number(i.balance_due_xof || 0), 0);
   });
 
+  /* ---- Relances WhatsApp des factures échues ---- */
+  readonly reminders = signal<ReminderRow[]>([]);
+  readonly remindLive = signal(false);
+  readonly remindBusy = signal(false);
+  readonly remindNote = signal('');
+  readonly canRemind = computed(() => this.auth.hasAnyPermission('invoices.manage', 'finance.view'));
+
+  loadReminders(): void {
+    if (!this.canRemind()) return;
+    this.api.listReminders().subscribe({
+      next: (res) => {
+        this.reminders.set(res.results);
+        this.remindLive.set(res.live);
+      },
+      error: () => this.reminders.set([]),
+    });
+  }
+
+  /** Envoi automatique (fournisseur WhatsApp / SMS configuré côté serveur). */
+  sendAllReminders(): void {
+    if (this.remindBusy()) return;
+    this.remindBusy.set(true);
+    this.remindNote.set('');
+    this.api.sendReminders().subscribe({
+      next: (r) => {
+        this.remindBusy.set(false);
+        const parts = [`${r.sent.length} relance(s) envoyée(s)`];
+        if (r.skipped.length) parts.push(`${r.skipped.length} ignorée(s) (sans numéro ou déjà relancée)`);
+        if (r.failed.length) parts.push(`${r.failed.length} échec(s)`);
+        this.remindNote.set(parts.join(', ') + '.');
+        this.loadReminders();
+      },
+      error: (err) => {
+        this.remindBusy.set(false);
+        this.remindNote.set(apiErrorMessage(err, 'Envoi impossible.'));
+      },
+    });
+  }
+
   ngOnInit(): void {
     this.reload();
+    this.loadReminders();
   }
 
   reload(): void {

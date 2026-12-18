@@ -54,10 +54,11 @@ type ReportBundle = {
   };
 };
 
+import { GettingStartedComponent } from '../../../shared/getting-started.component';
 @Component({
   selector: 'app-manager-space',
   standalone: true,
-  imports: [
+  imports: [GettingStartedComponent, 
     LabelPipe,
     NgIf,
     NgFor,

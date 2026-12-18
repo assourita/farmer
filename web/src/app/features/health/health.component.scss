@@ -22,3 +22,15 @@
   justify-content: center;
   text-decoration: none;
 }
+
+.team-alert {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  margin-bottom: 0.75rem;
+
+  p {
+    margin: 0;
+  }
+}

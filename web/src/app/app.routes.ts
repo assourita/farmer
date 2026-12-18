@@ -30,6 +30,13 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'paiement-en-ligne/:id',
+    loadComponent: () =>
+      import('./features/payment-return/payment-return.component').then(
+        (m) => m.PaymentReturnComponent
+      ),
+  },
+  {
     path: 'register',
     loadComponent: () =>
       import('./features/register/register.component').then(

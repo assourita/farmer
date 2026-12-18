@@ -202,7 +202,18 @@
       </div>
 
       <section class="card" *ngIf="calendar().length">
-        <div class="card-h"><h2>Échéances des protocoles</h2></div>
+        <div class="card-h">
+          <h2>Échéances des protocoles</h2>
+          <button type="button" class="ghost with-icon" *ngIf="canManage()" [disabled]="teamAlertBusy()" (click)="alertTeam()">
+            <app-icon name="message-circle" [size]="16"></app-icon> Alerter l’équipe
+          </button>
+        </div>
+        <p class="muted" *ngIf="teamAlertNote()">{{ teamAlertNote() }}</p>
+        <div class="team-alert" *ngIf="teamAlert() as t">
+          <p class="muted">Ouvrir WhatsApp avec le message prêt :</p>
+          <a class="link" *ngFor="let r of t.recipients" [href]="r.whatsapp_url" target="_blank" rel="noopener">{{ r.phone }}</a>
+          <button type="button" class="ghost" (click)="teamAlert.set(null)">Fermer</button>
+        </div>
         <div class="rw" *ngFor="let c of calendar().slice(0, 8)">
           <span class="tile sm" [class.red]="c.overdue" [class.amber]="!c.overdue">
             <app-icon name="calendar" [size]="16"></app-icon>

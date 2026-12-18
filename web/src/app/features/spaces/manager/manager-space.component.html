@@ -28,6 +28,8 @@
     </div>
   </header>
 
+  <app-getting-started></app-getting-started>
+
   <app-loading-state *ngIf="loading()" message="Chargement de l’espace gérant…"></app-loading-state>
 
   <ng-container *ngIf="!loading() && report() as r">
