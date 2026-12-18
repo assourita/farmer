@@ -178,20 +178,6 @@ nav.lp-top .lp-btn{padding:10px 18px}
 .lp-pc .lp-btn{justify-content:center}
 .lp-note{font-size:13px;color:var(--muted);text-align:center;margin-top:24px}
 
-/* pilot */
-.lp-pilot{display:grid;grid-template-columns:1.1fr 1fr;gap:48px;align-items:center}
-.lp-pilot-img{height:380px;border-radius:24px;background:
-  radial-gradient(circle at 75% 25%,#fde68a 0 40px,transparent 41px),
-  linear-gradient(180deg,#fcd9a0 0,#f6c177 45%,#c98a3d 46%,#a8722f 60%,#7a5a2a 100%);position:relative;overflow:hidden}
-.lp-pilot-img .lp-hut{position:absolute;bottom:90px;width:110px;height:70px;background:#8a5a2b;border-radius:6px}
-.lp-pilot-img .lp-hut:before{content:"";position:absolute;left:-15px;right:-15px;top:-48px;height:50px;background:#5b3a1a;clip-path:polygon(50% 0,100% 100%,0 100%)}
-.lp-pilot-img .lp-tree{position:absolute;bottom:100px;width:120px;height:90px;border-radius:50%;background:#3f6212}
-.lp-pilot-img .lp-tree:after{content:"";position:absolute;left:54px;top:80px;width:12px;height:50px;background:#5b3a1a}
-.lp-pilot-img .lp-badge{position:absolute;left:20px;bottom:20px;background:#fff;border-radius:14px;padding:12px 16px;font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,.15)}
-.lp-pilot-img .lp-badge b{display:block;font-size:15px;color:var(--g900)}
-.lp-stats{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:24px}
-.lp-stats div{background:var(--g50);border-radius:14px;padding:18px}
-.lp-stats b{font-size:26px;color:var(--g800);display:block}.lp-stats small{color:var(--muted);font-size:14px}
 
 /* faq */
 .lp-faq{display:grid;grid-template-columns:1fr 1fr;gap:16px}
@@ -225,7 +211,7 @@ footer .lp-wrap{display:flex;justify-content:space-between;align-items:center}
  .lp-strip .lp-wrap{flex-wrap:wrap;gap:18px}.lp-strip .lp-it{width:45%}
  section{padding:56px 0}
  .lp-sec-head h2,.lp-offline h2{font-size:28px}
- .lp-pb,.lp-feat,.lp-offline,.lp-pilot,.lp-faq,.lp-prices{grid-template-columns:1fr}
+ .lp-pb,.lp-feat,.lp-offline,.lp-faq,.lp-prices{grid-template-columns:1fr}
  .lp-roles{grid-template-columns:1fr 1fr}
  .lp-offline{padding:28px;border-radius:20px}
  .lp-flow{flex-direction:column}.lp-flow > svg{transform:rotate(90deg)}.lp-flow .lp-s{width:100%}
@@ -234,7 +220,6 @@ footer .lp-wrap{display:flex;justify-content:space-between;align-items:center}
  .lp-cta h2{font-size:26px}
  .lp-cta-btns{flex-direction:column;width:100%}.lp-cta-btns .lp-btn{justify-content:center}
  footer .lp-wrap{flex-direction:column;gap:12px}
- .lp-pilot-img{height:260px}
  .lp-ann{display:none}
 }
 
