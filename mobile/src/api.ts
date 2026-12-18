@@ -81,7 +81,7 @@ export async function login(username: string, password: string) {
     throw new Error('Trop de tentatives. Patientez quelques minutes.');
   }
   if (!res.ok) throw new Error('Serveur indisponible. Réessayez dans un instant.');
-  return res.json() as Promise<LoginResult>;
+  return res.json() as Promise<LoginResult | TwoFactorChallenge>;
 }
 
 export type LoginResult = {
@@ -89,6 +89,51 @@ export type LoginResult = {
   refresh: string;
   must_change_password?: boolean;
 };
+
+/** Connexion protégée : un code a été envoyé par SMS ou WhatsApp. */
+export type TwoFactorChallenge = {
+  two_factor_required: true;
+  challenge: string;
+  channel: 'SMS' | 'WHATSAPP';
+  phone_hint: string;
+  sent: boolean;
+  expires_in: number;
+};
+
+export function isTwoFactorChallenge(
+  res: LoginResult | TwoFactorChallenge
+): res is TwoFactorChallenge {
+  return (res as TwoFactorChallenge).two_factor_required === true;
+}
+
+async function errorDetail(res: Response, fallback: string) {
+  try {
+    const body = await res.json();
+    const d = body?.detail ?? body?.code?.[0] ?? body?.non_field_errors?.[0];
+    return typeof d === 'string' && d ? d : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export async function verifyTwoFactor(challenge: string, code: string) {
+  const res = await apiFetch('/auth/login/verify/', {
+    method: 'POST',
+    body: JSON.stringify({ challenge, code }),
+  });
+  if (res.status === 429) throw new Error('Trop de tentatives. Patientez quelques minutes.');
+  if (!res.ok) throw new Error(await errorDetail(res, 'Code incorrect.'));
+  return res.json() as Promise<LoginResult>;
+}
+
+export async function resendTwoFactor(challenge: string) {
+  const res = await apiFetch('/auth/login/resend/', {
+    method: 'POST',
+    body: JSON.stringify({ challenge }),
+  });
+  if (!res.ok) throw new Error(await errorDetail(res, 'Renvoi impossible pour le moment.'));
+  return res.json() as Promise<TwoFactorChallenge>;
+}
 
 /** Remplace le mot de passe ; renvoie une session neuve. */
 export async function changePassword(
