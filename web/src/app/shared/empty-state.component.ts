@@ -20,7 +20,7 @@ import { NgIf } from '@angular/common';
         color: var(--muted);
         border: 1px dashed var(--line);
         border-radius: var(--radius);
-        background: #fafcfb;
+        background: var(--surface-2);
       }
       strong {
         display: block;

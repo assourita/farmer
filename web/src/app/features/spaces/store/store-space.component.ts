@@ -1,6 +1,7 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { NgFor, NgIf } from '@angular/common';
+import { DatePipe, DecimalPipe, NgFor, NgIf } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { AuthService } from '../../../core/auth.service';
@@ -12,10 +13,9 @@ import {
   StockMovement,
 } from '../../../core/models';
 import {
-  EmptyStateComponent,
+  IconComponent,
+  KpiComponent,
   LoadingStateComponent,
-  PageHeaderComponent,
-  StatCardComponent,
 } from '../../../shared';
 import { LabelPipe } from '../../../shared/label.pipe';
 
@@ -27,10 +27,12 @@ import { LabelPipe } from '../../../shared/label.pipe';
     NgIf,
     NgFor,
     ReactiveFormsModule,
-    PageHeaderComponent,
-    StatCardComponent,
+    DatePipe,
+    DecimalPipe,
+    RouterLink,
+    IconComponent,
+    KpiComponent,
     LoadingStateComponent,
-    EmptyStateComponent,
   ],
   templateUrl: './store-space.component.html',
   styleUrls: ['../shared/space-shell.scss', './store-space.component.scss'],
@@ -49,6 +51,38 @@ export class StoreSpaceComponent implements OnInit {
   readonly movements = signal<StockMovement[]>([]);
   readonly tasks = signal<FarmTask[]>([]);
   readonly busy = signal<string | null>(null);
+  readonly form = signal<'' | 'move' | 'item'>('');
+  readonly lowTotal = signal(0);
+  readonly firstName = computed(
+    () => this.auth.user()?.first_name || this.auth.user()?.username || ''
+  );
+  /** Valeur indicative du stock (quantité × prix d'achat indicatif). */
+  readonly stockValue = computed(() =>
+    this.items().reduce(
+      (n, i) =>
+        n + Number(i.quantity_on_hand || 0) * Number(i.indicative_purchase_price || 0),
+      0
+    )
+  );
+
+  isPartial(o: PurchaseOrder): boolean {
+    return o.status === 'PARTIALLY_RECEIVED';
+  }
+
+  openMove(type: 'IN' | 'OUT'): void {
+    this.moveForm.patchValue({ movement_type: type });
+    this.form.set('move');
+  }
+
+  orderLines(o: PurchaseOrder): string {
+    const items = o.items || [];
+    if (!items.length) return o.notes || '';
+    const first = items[0];
+    return (
+      `${first.description} · ${Number(first.quantity_ordered)} ${first.unit}` +
+      (items.length > 1 ? ` + ${items.length - 1} autre(s)` : '')
+    );
+  }
 
   readonly moveForm = this.fb.nonNullable.group({
     item: ['', Validators.required],
@@ -98,6 +132,7 @@ export class StoreSpaceComponent implements OnInit {
         this.items.set(list);
         this.itemsCount.set(res.inventory.count ?? list.length);
         this.lowStock.set((res.low.results || []).slice(0, 10));
+        this.lowTotal.set((res.low.results || []).length);
         this.orders.set(
           (res.orders.results || [])
             .filter((o) => ['CONFIRMED', 'PARTIALLY_RECEIVED'].includes(o.status))
@@ -148,6 +183,7 @@ export class StoreSpaceComponent implements OnInit {
         next: () => {
           this.msg.set(`Article ${v.code} créé.`);
           this.itemForm.patchValue({ code: '', name: '' });
+          this.form.set('');
           this.reload();
         },
         error: (err) =>
@@ -207,6 +243,7 @@ export class StoreSpaceComponent implements OnInit {
         next: () => {
           this.msg.set('Mouvement de stock enregistré.');
           this.moveForm.patchValue({ quantity: '1', reason: '' });
+          this.form.set('');
           this.reload();
         },
         error: (err) =>

@@ -1,31 +1,19 @@
-import {
-  AfterViewInit,
-  Component,
-  ElementRef,
-  OnDestroy,
-  OnInit,
-  ViewChild,
-  inject,
-  signal,
-} from '@angular/core';
-import { DecimalPipe, NgFor, NgIf } from '@angular/common';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { DatePipe, DecimalPipe, NgFor, NgIf } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { Chart, ArcElement, Tooltip, Legend, DoughnutController } from 'chart.js';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { AuthService } from '../../../core/auth.service';
 import { FarmApiService } from '../../../core/farm-api.service';
-import { EggKpi, Invoice, OwnerPeriodicReport } from '../../../core/models';
+import { EggKpi, Invoice, OwnerPeriodicReport, Payment } from '../../../core/models';
 import {
-  EmptyStateComponent,
   IconComponent,
+  KpiComponent,
   LoadingStateComponent,
-  PageHeaderComponent,
-  StatCardComponent,
+  WeekBarsComponent,
 } from '../../../shared';
 import { LabelPipe } from '../../../shared/label.pipe';
 
-Chart.register(ArcElement, Tooltip, Legend, DoughnutController);
 
 type ReportBundle = {
   livestock: {
@@ -74,21 +62,19 @@ type PeriodPreset = '7d' | 'month' | 'prev_month';
     NgFor,
     RouterLink,
     DecimalPipe,
-    PageHeaderComponent,
-    StatCardComponent,
+    DatePipe,
     LoadingStateComponent,
-    EmptyStateComponent,
     IconComponent,
+    KpiComponent,
+    WeekBarsComponent,
   ],
   templateUrl: './owner-space.component.html',
   styleUrls: ['../shared/space-shell.scss', './owner-space.component.scss'],
 })
-export class OwnerSpaceComponent implements OnInit, AfterViewInit, OnDestroy {
+export class OwnerSpaceComponent implements OnInit {
   private readonly api = inject(FarmApiService);
   readonly auth = inject(AuthService);
 
-  @ViewChild('speciesChart') chartRef?: ElementRef<HTMLCanvasElement>;
-  private chart?: Chart;
 
   readonly loading = signal(true);
   readonly error = signal('');
@@ -102,6 +88,21 @@ export class OwnerSpaceComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly overdueCount = signal(0);
   readonly openInvoices = signal<Invoice[]>([]);
   readonly updatedAt = signal('');
+  readonly payments = signal<Payment[]>([]);
+  readonly ownerReports = signal<OwnerPeriodicReport[]>([]);
+  readonly invoiceCount = signal(0);
+  readonly firstName = computed(
+    () => this.auth.user()?.first_name || this.auth.user()?.username || ''
+  );
+  readonly todayLabel = new Date().toLocaleDateString('fr-FR', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+  /** Résultat de la période = recettes − dépenses (snapshot propriétaire). */
+  readonly periodResult = computed(
+    () => Number(this.periodFinance('recettes_xof')) - Number(this.periodFinance('depenses_xof'))
+  );
 
   ngOnInit(): void {
     if (!this.auth.activeFarmId()) {
@@ -163,6 +164,9 @@ export class OwnerSpaceComponent implements OnInit, AfterViewInit, OnDestroy {
       ownerReports: this.api.listOwnerReports().pipe(
         catchError(() => of({ results: [] as OwnerPeriodicReport[] }))
       ),
+      payments: this.api
+        .listPayments()
+        .pipe(catchError(() => of({ results: [] as Payment[] }))),
     }).subscribe({
       next: (res) => {
         if (!res.report) {
@@ -177,11 +181,14 @@ export class OwnerSpaceComponent implements OnInit, AfterViewInit, OnDestroy {
         this.overdueCount.set(
           res.overdue.count ?? res.overdue.results?.length ?? 0
         );
-        this.openInvoices.set(
-          (res.invoices.results || [])
-            .filter((i) => ['ISSUED', 'PARTIALLY_PAID'].includes(i.status))
-            .slice(0, 8)
+        const open = (res.invoices.results || []).filter((i) =>
+          ['ISSUED', 'PARTIALLY_PAID'].includes(i.status)
         );
+        this.invoiceCount.set(
+          open.filter((i) => i.invoice_type === 'CUSTOMER').length
+        );
+        this.openInvoices.set(open.slice(0, 8));
+        this.payments.set(res.payments.results || []);
         const reports = Array.isArray(res.ownerReports)
           ? res.ownerReports
           : res.ownerReports.results || [];
@@ -191,10 +198,14 @@ export class OwnerSpaceComponent implements OnInit, AfterViewInit, OnDestroy {
             String(b.period_end).localeCompare(String(a.period_end))
           );
         this.lastReport.set(submitted[0] || null);
+        this.ownerReports.set(
+          [...reports]
+            .sort((a, b) => String(b.period_end).localeCompare(String(a.period_end)))
+            .slice(0, 4)
+        );
         this.updatedAt.set(new Date().toLocaleString('fr-FR'));
         this.loading.set(false);
         this.loadPeriod();
-        queueMicrotask(() => this.renderChart());
       },
       error: () => {
         this.error.set('Impossible de charger la vue propriétaire.');
@@ -243,49 +254,6 @@ export class OwnerSpaceComponent implements OnInit, AfterViewInit, OnDestroy {
         URL.revokeObjectURL(url);
       },
       error: () => this.error.set('Export PDF impossible.'),
-    });
-  }
-
-  ngAfterViewInit(): void {
-    this.renderChart();
-  }
-
-  ngOnDestroy(): void {
-    this.chart?.destroy();
-  }
-
-  private renderChart(): void {
-    const r = this.report();
-    const canvas = this.chartRef?.nativeElement;
-    if (!r || !canvas || !r.livestock.by_species.length) return;
-    this.chart?.destroy();
-    const labels = r.livestock.by_species.map((s) => s.species__name);
-    const data = r.livestock.by_species.map((s) => s.count);
-    const colors = ['#166534', '#22a06b', '#86efac', '#f59e0b', '#2563eb', '#a3a3a3'];
-    this.chart = new Chart(canvas, {
-      type: 'doughnut',
-      data: {
-        labels,
-        datasets: [
-          {
-            data,
-            backgroundColor: labels.map((_, i) => colors[i % colors.length]),
-            borderWidth: 0,
-            hoverOffset: 4,
-          },
-        ],
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        cutout: '68%',
-        plugins: {
-          legend: { display: false },
-          tooltip: {
-            callbacks: { label: (ctx) => ` ${ctx.label}: ${ctx.parsed}` },
-          },
-        },
-      },
     });
   }
 

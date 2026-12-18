@@ -47,7 +47,7 @@
 
   &:hover,
   &.active {
-    border-color: #22a06b;
+    border-color: var(--accent-line);
   }
 
   small {
@@ -82,7 +82,7 @@
     padding: 0.55rem 0.65rem;
     border: 1px solid var(--line);
     border-radius: 0.55rem;
-    background: #f8faf9;
+    background: var(--surface-2);
     display: flex;
     flex-direction: column;
     gap: 0.15rem;

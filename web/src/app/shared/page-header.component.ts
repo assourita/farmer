@@ -24,11 +24,9 @@ import { NgIf } from '@angular/common';
     `
       .crumb {
         margin: 0 0 0.2rem;
-        font-size: 0.75rem;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
+        font-size: 0.8rem;
         color: var(--muted);
-        font-weight: 600;
+        font-weight: 500;
       }
     `,
   ],

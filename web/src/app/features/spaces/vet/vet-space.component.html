@@ -1,29 +1,31 @@
-<section class="page role-space vet-space">
-  <app-page-header
-    title="Espace vétérinaire"
-    [subtitle]="'Actes cliniques, validations et rappels sanitaires'"
-  ></app-page-header>
+<section class="page dash vet-space">
+  <header class="dash-head">
+    <div>
+      <p class="eyebrow">Sanitaire</p>
+      <h1>Bonjour {{ firstName() }}</h1>
+      <p class="sub">Actes du jour, validations et rappels.</p>
+    </div>
+    <div class="acts">
+      <button type="button" class="btn-o" (click)="showNeed.set(!showNeed())">
+        <app-icon name="package" [size]="16"></app-icon> Besoin médical
+      </button>
+      <a class="btn-o" routerLink="/app/health" [queryParams]="{ tab: 'rappels' }">
+        <app-icon name="message-circle" [size]="16"></app-icon> Rappel WhatsApp
+      </a>
+      <button type="button" class="btn-p" (click)="showForm.set(!showForm())">
+        <app-icon name="plus" [size]="16"></app-icon> Nouvel acte
+      </button>
+    </div>
+  </header>
 
   <p class="ok" *ngIf="msg()">{{ msg() }}</p>
   <p class="error" *ngIf="error()">{{ error() }}</p>
   <app-loading-state *ngIf="loading()" message="Chargement…"></app-loading-state>
 
   <ng-container *ngIf="!loading() && !error()">
-    <div class="kpi-grid">
-      <app-stat-card
-        label="À valider"
-        [value]="pending().length"
-        icon="alert-triangle"
-        [tone]="pending().length ? 'warn' : 'default'"
-      ></app-stat-card>
-      <app-stat-card label="Rappels" [value]="reminders().length" icon="bell"></app-stat-card>
-      <app-stat-card label="À risque" [value]="atRisk().length" icon="paw-print"></app-stat-card>
-      <app-stat-card label="Actes récents" [value]="recent().length" icon="heart-pulse"></app-stat-card>
-    </div>
-
-    <form class="panel" [formGroup]="form" (ngSubmit)="createAct()">
-      <h2>Acte clinique</h2>
-      <div class="grid-form">
+    <form class="card quick-form" *ngIf="showForm()" [formGroup]="form" (ngSubmit)="createAct()">
+      <div class="card-h"><h2>Acte clinique</h2><button type="button" class="ghost" (click)="showForm.set(false)">Fermer</button></div>
+      <div class="qt-grid cols-4">
         <label>
           Animal
           <select formControlName="animal">
@@ -49,133 +51,141 @@
         <label>Prochain suivi <input type="date" formControlName="next_action_at" /></label>
         <label>Notes <input formControlName="observations" /></label>
       </div>
-      <button type="submit" [disabled]="form.invalid">Enregistrer</button>
+      <button type="submit" class="btn-p qt-submit" [disabled]="form.invalid">Enregistrer</button>
     </form>
 
-    <div class="dash-row">
-      <section class="panel">
-        <h2>Signalements à valider</h2>
-        <ul class="item-list" *ngIf="pending().length; else emptyP">
-          <li *ngFor="let h of pending()">
-            <div>
-              <strong>{{ h.record_type | label }}</strong>
-              <small>
-                {{ h.animal_label || '—' }} · {{ h.recorded_at | date: 'dd/MM/yyyy' }}
-                <span *ngIf="h.observations"> · {{ h.observations }}</span>
-              </small>
-            </div>
-            <div class="row-actions">
-              <button type="button" [disabled]="busy() === h.id" (click)="validate(h)">
-                Valider
-              </button>
-              <button
-                type="button"
-                class="ghost"
-                [disabled]="busy() === h.id"
-                (click)="reject(h)"
-              >
-                Rejeter
-              </button>
-            </div>
-          </li>
-        </ul>
-        <ng-template #emptyP>
-          <app-empty-state message="Aucun signalement en attente."></app-empty-state>
-        </ng-template>
-      </section>
-
-      <section class="panel">
-        <h2>Rappels sanitaires</h2>
-        <ul class="item-list" *ngIf="reminders().length; else emptyR">
-          <li *ngFor="let r of reminders()">
-            <div>
-              <strong>{{ r.animal_label || (r.record_type ? (r.record_type | label) : 'Rappel') }}</strong>
-              <small>
-                {{ r.next_action_at | date: 'dd/MM/yyyy' }}
-                <span *ngIf="r.diagnosis"> · {{ r.diagnosis }}</span>
-              </small>
-            </div>
-            <button type="button" class="ghost" (click)="prefillFromReminder(r)">
-              Traiter
-            </button>
-          </li>
-        </ul>
-        <ng-template #emptyR>
-          <app-empty-state message="Aucun rappel."></app-empty-state>
-        </ng-template>
-      </section>
-    </div>
-
-    <div class="dash-row">
-      <section class="panel">
-        <h2>Animaux à risque</h2>
-        <ul class="item-list" *ngIf="atRisk().length; else emptyA">
-          <li *ngFor="let a of atRisk()">
-            <div>
-              <strong>{{ a.internal_id }}{{ a.name ? ' · ' + a.name : '' }}</strong>
-              <small>{{ a.status | label }} · {{ a.species_name || '—' }}</small>
-            </div>
-            <div class="row-actions">
-              <button type="button" class="ghost" (click)="prefillFromAnimal(a)">
-                Acte
-              </button>
-              <a [routerLink]="['/app/animals', a.id]">Fiche</a>
-            </div>
-          </li>
-        </ul>
-        <ng-template #emptyA>
-          <app-empty-state message="Aucun animal malade / quarantaine."></app-empty-state>
-        </ng-template>
-      </section>
-
-      <section class="panel">
-        <h2>Tâches sanitaires</h2>
-        <ul class="item-list" *ngIf="tasks().length; else emptyT">
-          <li *ngFor="let t of tasks()">
-            <div>
-              <strong>{{ t.title }}</strong>
-              <small>{{ t.description || (t.priority | label) }}</small>
-            </div>
-            <button
-              type="button"
-              [disabled]="busy() === t.id"
-              (click)="completeTask(t)"
-            >
-              Terminer
-            </button>
-          </li>
-        </ul>
-        <ng-template #emptyT>
-          <app-empty-state message="Aucune tâche."></app-empty-state>
-        </ng-template>
-      </section>
-    </div>
-
-    <div class="dash-row">
-      <section class="panel">
-        <h2>Actes récents</h2>
-        <ul class="item-list" *ngIf="recent().length; else emptyRecent">
-          <li *ngFor="let h of recent()">
-            <div>
-              <strong>{{ h.record_type | label }}</strong>
-              <small>
-                {{ h.animal_label || '—' }} · {{ h.recorded_at | date: 'dd/MM/yyyy' }}
-              </small>
-            </div>
-            <span class="pill">{{ h.validation_status | label }}</span>
-          </li>
-        </ul>
-        <ng-template #emptyRecent>
-          <app-empty-state message="Aucun acte récent."></app-empty-state>
-        </ng-template>
-      </section>
-
-      <form class="panel" [formGroup]="needForm" (ngSubmit)="requestMaterial()">
-        <h2>Besoin matériel sanitaire</h2>
+    <form class="card quick-form" *ngIf="showNeed()" [formGroup]="needForm" (ngSubmit)="requestMaterial()">
+      <div class="card-h"><h2>Besoin matériel sanitaire</h2><button type="button" class="ghost" (click)="showNeed.set(false)">Fermer</button></div>
+      <div class="qt-grid">
         <label>Description <input formControlName="description" placeholder="Vaccin, antibiotique…" /></label>
         <label>Quantité <input formControlName="quantity" /></label>
-        <button type="submit" [disabled]="needForm.invalid">Soumettre au gérant</button>
-      </form>
+      </div>
+      <button type="submit" class="btn-p qt-submit" [disabled]="needForm.invalid">Soumettre au gérant</button>
+    </form>
+
+    <div class="kpi-row">
+      <app-kpi
+        label="À valider"
+        [value]="pendingTotal()"
+        hint="signalements"
+        icon="check"
+        tone="amber"
+        link="/app/health"
+        [query]="{ tab: 'actes' }"
+      ></app-kpi>
+      <app-kpi
+        label="Rappels 7 j"
+        [value]="reminders7()"
+        hint="vaccins et traitements"
+        icon="calendar"
+        tone="red"
+        link="/app/health"
+        [query]="{ tab: 'rappels' }"
+      ></app-kpi>
+      <app-kpi
+        label="En traitement"
+        [value]="atRisk().length"
+        hint="animaux"
+        icon="heart-pulse"
+        tone="blue"
+        link="/app/animals"
+      ></app-kpi>
+      <app-kpi
+        label="Coût santé mois"
+        [value]="monthCost() | number: '1.0-0'"
+        hint="FCFA"
+        icon="wallet"
+      ></app-kpi>
+    </div>
+
+    <div class="g-3-2">
+      <section class="card">
+        <div class="card-h">
+          <h2>À valider en priorité</h2>
+          <a routerLink="/app/health" [queryParams]="{ tab: 'actes' }">Tout voir</a>
+        </div>
+        <table class="dt" *ngIf="pending().length; else noPending">
+          <thead>
+            <tr><th>Acte</th><th>Concerne</th><th>Date</th><th class="act"></th></tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let h of pending().slice(0, 6)">
+              <td class="wrap">
+                {{ h.diagnosis || (h.record_type | label) }}
+                <small class="muted" *ngIf="h.observations"><br />{{ h.observations }}</small>
+              </td>
+              <td>{{ h.animal_label || h.batch_label || '—' }}</td>
+              <td>{{ h.recorded_at | date: 'dd/MM' }}</td>
+              <td class="act">
+                <button type="button" class="btn-reject" [disabled]="busy() === h.id" (click)="reject(h)">Rejeter</button>
+                <button type="button" class="btn-approve" [disabled]="busy() === h.id" (click)="validate(h)">Valider</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <ng-template #noPending><p class="empty-line">Aucun signalement en attente.</p></ng-template>
+      </section>
+
+      <section class="card">
+        <div class="card-h">
+          <h2>Rappels à venir</h2>
+          <a routerLink="/app/health" [queryParams]="{ tab: 'rappels' }">Tout voir</a>
+        </div>
+        <a class="rw" *ngFor="let r of reminders().slice(0, 5)" (click)="prefillFromReminder(r)" title="Préremplir un acte">
+          <span [class]="'tile sm ' + deltaTone(r.next_action_at)">
+            <app-icon name="calendar" [size]="16"></app-icon>
+          </span>
+          <span class="rw-main">
+            <strong>
+              {{ r.diagnosis || (r.record_type ? (r.record_type | label) : 'Rappel') }}
+              {{ r.animal_label ? '· ' + r.animal_label : '' }}
+            </strong>
+            <small>{{ r.next_action_at | date: 'EEE dd/MM' }}</small>
+          </span>
+          <span class="rw-end">
+            <span [class]="'badge ' + deltaTone(r.next_action_at)">{{ deltaLabel(r.next_action_at) }}</span>
+          </span>
+        </a>
+        <p class="empty-line" *ngIf="!reminders().length">Aucun rappel à venir.</p>
+      </section>
+    </div>
+
+    <div class="g-1-1">
+      <section class="card">
+        <div class="card-h">
+          <h2>Animaux en traitement</h2>
+          <a routerLink="/app/animals">Fiches animaux</a>
+        </div>
+        <div class="rw" *ngFor="let a of atRisk().slice(0, 5)">
+          <span class="tile sm red"><app-icon name="heart-pulse" [size]="16"></app-icon></span>
+          <span class="rw-main">
+            <strong>{{ a.internal_id }}{{ a.name ? ' · ' + a.name : '' }}</strong>
+            <small>{{ a.status | label }} · {{ a.species_name || '—' }}</small>
+          </span>
+          <span class="rw-end">
+            <button type="button" class="btn-o rw-act" (click)="prefillFromAnimal(a)">Acte</button>
+          </span>
+        </div>
+        <p class="empty-line" *ngIf="!atRisk().length">Aucun animal malade ou en quarantaine.</p>
+      </section>
+
+      <section class="card">
+        <div class="card-h">
+          <h2>Tâches sanitaires</h2>
+          <a routerLink="/app/tasks">Tâches</a>
+        </div>
+        <div class="rw" *ngFor="let t of tasks().slice(0, 5)">
+          <span class="tile sm blue"><app-icon name="list" [size]="16"></app-icon></span>
+          <span class="rw-main">
+            <strong>{{ t.title }}</strong>
+            <small>{{ t.description || (t.priority | label) }}</small>
+          </span>
+          <span class="rw-end">
+            <button type="button" class="btn-o rw-act" [disabled]="busy() === t.id" (click)="completeTask(t)">Terminer</button>
+          </span>
+        </div>
+        <p class="empty-line" *ngIf="!tasks().length">Aucune tâche.</p>
+      </section>
     </div>
   </ng-container>
 </section>

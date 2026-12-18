@@ -1,21 +1,16 @@
-.sales-space { --space-accent: #7c3aed; }
-.space-badge {
-  background: color-mix(in srgb, #7c3aed 12%, white);
-  color: #5b21b6;
+.pay-box {
+  margin-top: 0.85rem;
+  padding: 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
 }
-.grid-form {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-  gap: 0.75rem;
-  margin-bottom: 0.85rem;
-  label {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-    font-size: 0.85rem;
-    font-weight: 600;
-  }
-}
-@media (max-width: 800px) {
-  .grid-form { grid-template-columns: 1fr; }
+
+.pay-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
 }

@@ -1,301 +1,168 @@
-<section class="page owner-space">
-  <app-page-header
-    title="Espace propriétaire"
-    [subtitle]="
-      (auth.activeFarm()?.name || 'Ferme') +
-      ' · Orienter · Superviser · Contrôler · ' +
-      (updatedAt() || '')
-    "
-  >
-    <a class="link" routerLink="/app/consolidation">Multi-fermes</a>
-    <a class="link" routerLink="/app/owner-reports">Rapports du gérant</a>
-    <a class="link" routerLink="/app/team">Nommer le gérant</a>
-    <a class="link" routerLink="/app/support">Support</a>
-    <a class="link" routerLink="/app/audit">Audit</a>
-  </app-page-header>
-
-  <p class="space-note">
-    Rôle <strong>propriétaire</strong> : vision des résultats et gouvernance
-    (nommer / révoquer le gérant). Ce n’est pas la configuration quotidienne —
-    celle-ci est dans <em>Administration de la ferme</em> (gérant) ou l’espace
-    <em>Admin de ferme</em> si un compte dédié existe.
-  </p>
+<section class="page dash owner-space">
+  <header class="dash-head">
+    <div>
+      <p class="eyebrow">Supervision</p>
+      <h1>Bonjour {{ firstName() }}</h1>
+      <p class="sub">
+        Situation de la {{ auth.activeFarm()?.name || 'ferme' }} au {{ todayLabel }}.
+      </p>
+    </div>
+    <div class="acts">
+      <div class="seg">
+        <button type="button" [class.on]="periodPreset() === '7d'" (click)="setPreset('7d')">7 j</button>
+        <button type="button" [class.on]="periodPreset() === 'month'" (click)="setPreset('month')">Mois</button>
+        <button type="button" [class.on]="periodPreset() === 'prev_month'" (click)="setPreset('prev_month')">Mois préc.</button>
+      </div>
+      <a class="btn-o" routerLink="/app/consolidation">
+        <app-icon name="building" [size]="16"></app-icon> Changer de site
+      </a>
+      <a class="btn-p" routerLink="/app/owner-reports">
+        <app-icon name="file-text" [size]="16"></app-icon> Rapports
+      </a>
+    </div>
+  </header>
 
   <p class="error" *ngIf="error()">{{ error() }}</p>
-  <app-loading-state *ngIf="loading()" message="Chargement…"></app-loading-state>
+  <app-loading-state *ngIf="loading()" message="Chargement de la supervision…"></app-loading-state>
 
   <ng-container *ngIf="!loading() && report() as r">
-    <div class="period-bar">
-      <span class="period-label">Période : {{ periodLabel() }}</span>
-      <div class="period-presets">
-        <button
-          type="button"
-          [class.active]="periodPreset() === '7d'"
-          (click)="setPreset('7d')"
-        >
-          7 jours
-        </button>
-        <button
-          type="button"
-          [class.active]="periodPreset() === 'month'"
-          (click)="setPreset('month')"
-        >
-          Mois en cours
-        </button>
-        <button
-          type="button"
-          [class.active]="periodPreset() === 'prev_month'"
-          (click)="setPreset('prev_month')"
-        >
-          Mois précédent
-        </button>
-      </div>
-    </div>
-
-    <div class="kpi-grid">
-      <app-stat-card
-        label="Effectif"
-        [value]="r.livestock.total_animals"
-        icon="paw-print"
-        link="/app/animals"
-      ></app-stat-card>
-      <app-stat-card
-        label="Trésorerie"
-        [value]="(r.finance.treasury_total_xof | number: '1.0-0') + ' FCFA'"
-        icon="wallet"
-        link="/app/treasury"
-      ></app-stat-card>
-      <app-stat-card
-        label="Créances"
-        [value]="(r.commercial.customer_receivable_xof | number: '1.0-0') + ' FCFA'"
+    <div class="kpi-row">
+      <app-kpi
+        [label]="'Résultat · ' + periodLabel()"
+        [value]="(periodResult() > 0 ? '+' : '') + (periodResult() | number: '1.0-0')"
+        hint="FCFA"
+        [trend]="periodResult() >= 0 ? 'up' : 'down'"
         icon="trending-up"
-        link="/app/invoices"
-      ></app-stat-card>
-      <app-stat-card
-        label="Dettes"
-        [value]="(r.commercial.supplier_payable_xof | number: '1.0-0') + ' FCFA'"
+        link="/app/reports"
+      ></app-kpi>
+      <app-kpi
+        label="Animaux"
+        [value]="r.livestock.total_animals | number"
+        [hint]="r.livestock.by_species.length + ' espèce(s)'"
+        icon="leaf"
+        link="/app/animals"
+      ></app-kpi>
+      <app-kpi
+        label="Trésorerie"
+        [value]="r.finance.treasury_total_xof | number: '1.0-0'"
+        hint="FCFA"
+        icon="wallet"
+        tone="blue"
+        link="/app/treasury"
+      ></app-kpi>
+      <app-kpi
+        label="Créances clients"
+        [value]="r.commercial.customer_receivable_xof | number: '1.0-0'"
+        [hint]="invoiceCount() + ' facture(s)'"
         icon="file-text"
-        link="/app/purchasing"
-      ></app-stat-card>
+        tone="amber"
+        link="/app/invoices"
+      ></app-kpi>
     </div>
 
-    <div class="kpi-grid" *ngIf="eggKpi() as ek">
-      <app-stat-card
-        label="Œufs nets (période)"
-        [value]="ek.eggs_net"
-        icon="layers"
-        link="/app/eggs"
-      ></app-stat-card>
-      <app-stat-card
-        label="Œufs cassés"
-        [value]="ek.eggs_broken"
-        icon="alert-triangle"
-        link="/app/eggs"
-      ></app-stat-card>
-      <app-stat-card
-        label="Décès lots"
-        [value]="ek.deaths_count"
-        icon="alert-triangle"
-        [tone]="ek.deaths_count ? 'warn' : 'default'"
-      ></app-stat-card>
-      <app-stat-card
-        label="Taux de ponte"
-        [value]="ek.lay_rate_percent_avg != null ? ek.lay_rate_percent_avg + ' %' : '—'"
-        icon="bar-chart-3"
-        link="/app/eggs"
-      ></app-stat-card>
-    </div>
-
-    <section class="panel" *ngIf="lastReport() as lr">
-      <div class="section-head">
-        <h2>Dernier rapport du gérant</h2>
-        <a routerLink="/app/owner-reports">Tous les rapports</a>
-      </div>
-      <p>
-        <strong>{{ lr.title }}</strong>
-        <span class="muted">
-          · {{ lr.period_start }} → {{ lr.period_end }}
-        </span>
-      </p>
-      <p *ngIf="difficultiesExcerpt(); else noDiff">
-        <strong>Difficultés :</strong> {{ difficultiesExcerpt() }}
-      </p>
-      <ng-template #noDiff>
-        <p class="muted">Aucune difficulté signalée.</p>
-      </ng-template>
-    </section>
-
-    <div class="dash-row">
-      <section class="panel chart-panel">
-        <div class="section-head">
-          <h2>Population</h2>
-          <a routerLink="/app/animals">Consulter</a>
+    <div class="g-2-1">
+      <section class="card">
+        <div class="card-h">
+          <h2>Recettes et dépenses · 8 semaines</h2>
+          <a routerLink="/app/reports">Résultats</a>
         </div>
-        <div class="chart-body" *ngIf="r.livestock.by_species.length; else noSpecies">
-          <div class="chart-canvas"><canvas #speciesChart></canvas></div>
-          <ul class="species-list">
-            <li *ngFor="let s of r.livestock.by_species">
-              <span>{{ s.species__name }}</span>
-              <strong>{{ s.count }}</strong>
-            </li>
-          </ul>
-        </div>
-        <ng-template #noSpecies>
-          <app-empty-state message="Aucun animal."></app-empty-state>
-        </ng-template>
+        <app-week-bars [payments]="payments()" inLabel="Recettes" outLabel="Dépenses"></app-week-bars>
       </section>
 
-      <section class="panel">
-        <div class="section-head"><h2>Alertes</h2></div>
-        <ul class="timeline">
-          <li *ngIf="reminderCount() > 0">
-            <span class="dot warn"></span>
-            <div>
-              <strong>Santé</strong>
-              <small>{{ reminderCount() }} rappel(s)</small>
-            </div>
-            <a routerLink="/app/health">Voir</a>
-          </li>
-          <li *ngIf="r.inventory.low_stock_count > 0">
-            <span class="dot warn"></span>
-            <div>
-              <strong>Stocks bas</strong>
-              <small>{{ r.inventory.low_stock_count }} article(s)</small>
-            </div>
-            <a routerLink="/app/inventory">Voir</a>
-          </li>
-          <li *ngIf="overdueCount() > 0">
-            <span class="dot danger"></span>
-            <div>
-              <strong>Tâches en retard</strong>
-              <small>{{ overdueCount() }}</small>
-            </div>
-            <a routerLink="/app/tasks">Voir</a>
-          </li>
-          <li *ngIf="r.commercial.purchase_requests_pending > 0">
-            <span class="dot info"></span>
-            <div>
-              <strong>Achats en attente</strong>
-              <small>{{ r.commercial.purchase_requests_pending }} — décision du gérant</small>
-            </div>
-          </li>
-          <li
-            *ngIf="
-              !reminderCount() &&
-              !r.inventory.low_stock_count &&
-              !overdueCount() &&
-              !r.commercial.purchase_requests_pending
-            "
-          >
-            <span class="dot ok"></span>
-            <div><strong>RAS</strong><small>Pas d’alerte</small></div>
-          </li>
-        </ul>
+      <section class="card">
+        <div class="card-h">
+          <h2>Rapports du gérant</h2>
+          <a routerLink="/app/owner-reports">Tout voir</a>
+        </div>
+        <a class="rw" *ngFor="let rep of ownerReports()" routerLink="/app/owner-reports">
+          <span class="tile sm" [class.blue]="rep.status === 'SUBMITTED'">
+            <app-icon name="file-text" [size]="16"></app-icon>
+          </span>
+          <span class="rw-main">
+            <strong>{{ rep.title }}</strong>
+            <small>
+              {{ rep.status === 'SUBMITTED' ? 'Envoyé' : 'Brouillon' }}
+              {{ rep.submitted_at ? 'le ' + (rep.submitted_at | date: 'dd/MM') : '' }}
+              {{ rep.author_label ? 'par ' + rep.author_label : '' }}
+            </small>
+          </span>
+          <span class="rw-end">
+            <span class="badge blue" *ngIf="rep.status === 'SUBMITTED' && rep.id === lastReport()?.id">Nouveau</span>
+            <span class="badge grey" *ngIf="rep.status !== 'SUBMITTED'">Brouillon</span>
+          </span>
+        </a>
+        <p class="empty-line" *ngIf="!ownerReports().length">Aucun rapport reçu pour le moment.</p>
+        <div class="sp-box excerpt" *ngIf="difficultiesExcerpt()">
+          <small>Difficultés signalées</small>
+          {{ difficultiesExcerpt() }}
+        </div>
       </section>
     </div>
 
-    <div class="dash-row">
-      <section class="panel" *ngIf="r.inventory.low_stock?.length">
-        <div class="section-head">
-          <h2>Articles sous seuil</h2>
-          <a routerLink="/app/inventory">Stocks</a>
+    <div class="g-3">
+      <section class="card">
+        <div class="card-h"><h2>Période · {{ periodLabel() }}</h2></div>
+        <div class="rw">
+          <span class="tile sm"><app-icon name="trending-up" [size]="16"></app-icon></span>
+          <span class="rw-main"><strong>Recettes</strong><small>Encaissements</small></span>
+          <span class="rw-end">{{ periodFinance('recettes_xof') | number: '1.0-0' }}</span>
         </div>
-        <ul class="item-list">
-          <li *ngFor="let i of r.inventory.low_stock.slice(0, 6)">
-            <div>
-              <strong>{{ i.code }} · {{ i.name }}</strong>
-              <small>{{ i.quantity_on_hand }} {{ i.unit }} / seuil {{ i.alert_threshold }}</small>
-            </div>
-          </li>
-        </ul>
+        <div class="rw">
+          <span class="tile sm amber"><app-icon name="wallet" [size]="16"></app-icon></span>
+          <span class="rw-main"><strong>Dépenses</strong><small>Décaissements</small></span>
+          <span class="rw-end">{{ periodFinance('depenses_xof') | number: '1.0-0' }}</span>
+        </div>
+        <div class="rw">
+          <span class="tile sm blue"><app-icon name="truck" [size]="16"></app-icon></span>
+          <span class="rw-main"><strong>Ventes</strong><small>Commandes clients</small></span>
+          <span class="rw-end">{{ periodCommercial('ventes_total_xof') | number: '1.0-0' }}</span>
+        </div>
       </section>
-      <section class="panel" *ngIf="r.livestock.by_status?.length">
-        <div class="section-head">
-          <h2>Statuts animaux</h2>
-          <a routerLink="/app/animals">Effectifs</a>
+
+      <section class="card">
+        <div class="card-h">
+          <h2>Factures à suivre</h2>
+          <a routerLink="/app/invoices">Factures PDF</a>
         </div>
-        <ul class="item-list">
-          <li *ngFor="let s of r.livestock.by_status">
-            <div><strong>{{ s.status | label }}</strong></div>
-            <span>{{ s.count }}</span>
-          </li>
-        </ul>
+        <div class="rw" *ngFor="let inv of openInvoices().slice(0, 3)">
+          <span class="tile sm amber"><app-icon name="file-text" [size]="16"></app-icon></span>
+          <span class="rw-main">
+            <strong>{{ inv.number }}</strong>
+            <small>{{ inv.partner_name || (inv.invoice_type | label) }} · reste {{ inv.balance_due_xof | number: '1.0-0' }}</small>
+          </span>
+          <span class="rw-end">
+            <button type="button" class="ghost rw-act" (click)="downloadPdf(inv)">PDF</button>
+          </span>
+        </div>
+        <p class="empty-line" *ngIf="!openInvoices().length">Aucune facture ouverte.</p>
+      </section>
+
+      <section class="card">
+        <div class="card-h">
+          <h2>Points de vigilance</h2>
+          <a routerLink="/app/health">Santé</a>
+        </div>
+        <div class="rw">
+          <span class="tile sm red"><app-icon name="heart-pulse" [size]="16"></app-icon></span>
+          <span class="rw-main"><strong>Rappels sanitaires</strong><small>À réaliser</small></span>
+          <span class="rw-end">{{ reminderCount() }}</span>
+        </div>
+        <div class="rw">
+          <span class="tile sm amber"><app-icon name="list" [size]="16"></app-icon></span>
+          <span class="rw-main"><strong>Tâches en retard</strong><small>Équipe</small></span>
+          <span class="rw-end">{{ overdueCount() }}</span>
+        </div>
+        <div class="rw">
+          <span class="tile sm amber"><app-icon name="package" [size]="16"></app-icon></span>
+          <span class="rw-main"><strong>Stocks sous le seuil</strong><small>Magasin</small></span>
+          <span class="rw-end">{{ r.inventory.low_stock_count }}</span>
+        </div>
       </section>
     </div>
 
-    <div class="dash-row">
-      <section class="panel" *ngIf="r.finance.accounts?.length">
-        <div class="section-head">
-          <h2>Trésorerie par compte</h2>
-          <a routerLink="/app/treasury">Détail</a>
-        </div>
-        <ul class="item-list">
-          <li *ngFor="let a of r.finance.accounts">
-            <div>
-              <strong>{{ a.code }} · {{ a.name }}</strong>
-            </div>
-            <span>{{ a.balance_xof | number: '1.0-0' }} FCFA</span>
-          </li>
-        </ul>
-      </section>
-      <section class="panel">
-        <div class="section-head">
-          <h2>Factures ouvertes</h2>
-          <a routerLink="/app/invoices">Toutes</a>
-        </div>
-        <ul class="item-list" *ngIf="openInvoices().length; else noInv">
-          <li *ngFor="let inv of openInvoices()">
-            <div>
-              <strong>{{ inv.number }}</strong>
-              <small>
-                {{ inv.invoice_type === 'SUPPLIER' ? 'Fournisseur' : 'Client' }}
-                · reste {{ inv.balance_due_xof | number: '1.0-0' }} FCFA
-              </small>
-            </div>
-            <button type="button" class="ghost" (click)="downloadPdf(inv)">PDF</button>
-          </li>
-        </ul>
-        <ng-template #noInv>
-          <app-empty-state message="Aucune facture ouverte."></app-empty-state>
-        </ng-template>
-      </section>
-    </div>
-
-    <section class="panel">
-      <div class="section-head">
-        <h2>Résultats — {{ periodLabel() }}</h2>
-        <a routerLink="/app/reports">Rapports</a>
-      </div>
-      <div class="commerce-grid">
-        <div>
-          <span>Ventes (période)</span>
-          <strong>
-            {{ periodCommercial('ventes_total_xof') | number: '1.0-0' }}
-            <small>FCFA</small>
-          </strong>
-        </div>
-        <div>
-          <span>Encaissements</span>
-          <strong>
-            {{ periodFinance('recettes_xof') | number: '1.0-0' }}
-            <small>FCFA</small>
-          </strong>
-        </div>
-        <div>
-          <span>Décaissements</span>
-          <strong>
-            {{ periodFinance('depenses_xof') | number: '1.0-0' }}
-            <small>FCFA</small>
-          </strong>
-        </div>
-        <div>
-          <span>Valeur stock (actuel)</span>
-          <strong>
-            {{ r.inventory.estimated_stock_value_xof | number: '1.0-0' }}
-            <small>FCFA</small>
-          </strong>
-        </div>
-      </div>
-    </section>
+    <p class="readonly-banner">
+      <app-icon name="shield" [size]="18"></app-icon>
+      Espace en lecture seule : les approbations et paiements restent au gérant et au comptable.
+    </p>
   </ng-container>
 </section>

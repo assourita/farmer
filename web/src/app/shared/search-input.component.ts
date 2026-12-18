@@ -36,12 +36,12 @@ import { IconComponent } from './icon.component';
       input {
         width: 100%;
         padding-left: 2.35rem;
-        border-radius: 999px;
-        background: #f3f6f3;
+        border-radius: 0.65rem;
+        background: var(--surface-3);
         border-color: transparent;
       }
       input:focus {
-        background: #fff;
+        background: var(--surface);
         border-color: var(--line);
       }
     `,

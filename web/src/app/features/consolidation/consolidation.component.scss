@@ -32,7 +32,7 @@
 }
 
 .active-row {
-  background: color-mix(in srgb, var(--accent, #166534) 8%, white);
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
 }
 
 .pill {
@@ -42,17 +42,17 @@
   font-weight: 700;
   padding: 0.1rem 0.4rem;
   border-radius: 999px;
-  background: #e5e7eb;
-  color: #374151;
+  background: var(--surface-3);
+  color: var(--ink);
 
   &.active {
-    background: color-mix(in srgb, var(--accent, #166534) 18%, white);
-    color: var(--accent, #166534);
+    background: color-mix(in srgb, var(--accent) 18%, var(--surface));
+    color: var(--accent);
   }
 }
 
 .warn-txt {
-  color: #b45309;
+  color: var(--warn-ink);
 }
 
 small {

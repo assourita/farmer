@@ -1,0 +1,62 @@
+<section class="page dash">
+  <app-page-header
+    eyebrow="Pilotage / Alertes"
+    title="Alertes"
+    [subtitle]="loading() ? 'Chargement…' : counts().all + ' alerte(s) active(s) sur la ferme.'"
+  >
+    <button type="button" class="btn-o" (click)="markAllRead()">Tout marquer comme lu</button>
+  </app-page-header>
+
+  <p class="ok" *ngIf="message()">{{ message() }}</p>
+
+  <nav class="utabs">
+    <button type="button" [class.active]="filter() === ''" (click)="filter.set('')">
+      Toutes <span class="count">{{ counts().all }}</span>
+    </button>
+    <button type="button" [class.active]="filter() === 'sante'" (click)="filter.set('sante')">
+      Santé <span class="count">{{ counts().sante }}</span>
+    </button>
+    <button type="button" [class.active]="filter() === 'stocks'" (click)="filter.set('stocks')">
+      Stocks <span class="count">{{ counts().stocks }}</span>
+    </button>
+    <button type="button" [class.active]="filter() === 'taches'" (click)="filter.set('taches')">
+      Tâches <span class="count">{{ counts().taches }}</span>
+    </button>
+    <button type="button" [class.active]="filter() === 'finances'" (click)="filter.set('finances')">
+      Finances <span class="count">{{ counts().finances }}</span>
+    </button>
+  </nav>
+
+  <div class="table-wrap">
+    <table class="dt">
+      <thead>
+        <tr>
+          <th>Niveau</th>
+          <th>Alerte</th>
+          <th>Détail</th>
+          <th>Responsable</th>
+          <th>Depuis</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let a of rows()">
+          <td><span [class]="'badge ' + levelTone(a.level)">{{ levelLabel(a.level) }}</span></td>
+          <td class="wrap">{{ a.title }}</td>
+          <td class="wrap">{{ a.detail }}</td>
+          <td>{{ a.owner }}</td>
+          <td>{{ a.since ? (a.since | date: 'dd/MM') : '—' }}</td>
+          <td>
+            <a class="act" [routerLink]="a.link" [queryParams]="a.queryParams || null">{{ a.action }}</a>
+          </td>
+        </tr>
+        <tr *ngIf="!loading() && !rows().length">
+          <td colspan="6" class="empty">Aucune alerte : tout est sous contrôle.</td>
+        </tr>
+        <tr *ngIf="loading()">
+          <td colspan="6" class="empty">Chargement…</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>

@@ -64,7 +64,7 @@ export class ReportsComponent implements OnInit {
   readonly exportBusy = signal(false);
 
   canExport(): boolean {
-    return this.auth.hasAnyPermission('finance.view', 'reports.view');
+    return this.auth.hasPermission('finance.view');
   }
 
   readonly exportForm = this.fb.nonNullable.group({

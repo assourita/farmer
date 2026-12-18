@@ -66,9 +66,22 @@ export class FarmApiService {
     return params;
   }
 
+  /** Liste entière (500 lignes au plus) pour les menus déroulants et tableaux de bord. */
+  private all<T>(url: string, options: { params?: HttpParams } = {}) {
+    const params = options.params ?? new HttpParams();
+    return this.http.get<Paginated<T>>(url, {
+      params: params.has('page_size') ? params : params.set('page_size', 500),
+    });
+  }
+
+  /** Liste paginée avec recherche et filtres, pour ListStore et les listes de choix. */
+  list<T>(path: string, query: Record<string, string | number> = {}) {
+    return this.http.get<Paginated<T>>(`${this.api}/${path}/`, { params: query });
+  }
+
   // Livestock
   listAnimals(search = '') {
-    return this.http.get<Paginated<Animal>>(`${this.api}/animals/`, {
+    return this.all<Animal>(`${this.api}/animals/`, {
       params: this.pageParams(search),
     });
   }
@@ -90,7 +103,7 @@ export class FarmApiService {
   }
 
   listWeights(animalId: string) {
-    return this.http.get<Paginated<WeightRecord>>(`${this.api}/animals/weights/`, {
+    return this.all<WeightRecord>(`${this.api}/animals/weights/`, {
       params: new HttpParams().set('animal', animalId),
     });
   }
@@ -105,7 +118,7 @@ export class FarmApiService {
   }
 
   listMovements(animalId: string) {
-    return this.http.get<Paginated<AnimalMovement>>(`${this.api}/movements/`, {
+    return this.all<AnimalMovement>(`${this.api}/movements/`, {
       params: new HttpParams().set('animal', animalId),
     });
   }
@@ -119,7 +132,7 @@ export class FarmApiService {
     if (animalId) {
       params = params.set('animal', animalId);
     }
-    return this.http.get<Paginated<HealthRecord>>(`${this.api}/health/`, {
+    return this.all<HealthRecord>(`${this.api}/health/`, {
       params,
     });
   }
@@ -151,7 +164,7 @@ export class FarmApiService {
   }
 
   listBatches() {
-    return this.http.get<Paginated<AnimalBatch>>(`${this.api}/batches/`);
+    return this.all<AnimalBatch>(`${this.api}/batches/`);
   }
 
   createBatch(payload: Record<string, unknown>) {
@@ -169,7 +182,7 @@ export class FarmApiService {
     if (batchId) {
       params = params.set('batch', batchId);
     }
-    return this.http.get<Paginated<BatchEvent>>(`${this.api}/batches/events/`, {
+    return this.all<BatchEvent>(`${this.api}/batches/events/`, {
       params,
     });
   }
@@ -187,7 +200,7 @@ export class FarmApiService {
     if (collectedAt) {
       params = params.set('collected_at', collectedAt);
     }
-    return this.http.get<Paginated<EggCollection>>(
+    return this.all<EggCollection>(
       `${this.api}/eggs/collections/`,
       { params }
     );
@@ -215,7 +228,7 @@ export class FarmApiService {
   }
 
   listFeedConsumptions() {
-    return this.http.get<Paginated<FeedConsumption>>(
+    return this.all<FeedConsumption>(
       `${this.api}/eggs/feed-consumptions/`
     );
   }
@@ -232,27 +245,27 @@ export class FarmApiService {
     if (buildingType) {
       params = params.set('building_type', buildingType);
     }
-    return this.http.get<Paginated<FacilityBuilding>>(
+    return this.all<FacilityBuilding>(
       `${this.api}/facilities/buildings/`,
       { params }
     );
   }
 
   listProducts() {
-    return this.http.get<Paginated<CatalogProduct>>(
+    return this.all<CatalogProduct>(
       `${this.api}/catalog/products/`
     );
   }
 
   // Inventory
   listInventory(search = '') {
-    return this.http.get<Paginated<InventoryItem>>(`${this.api}/inventory/items/`, {
+    return this.all<InventoryItem>(`${this.api}/inventory/items/`, {
       params: this.pageParams(search),
     });
   }
 
   lowStock() {
-    return this.http.get<Paginated<InventoryItem>>(`${this.api}/inventory/low-stock/`);
+    return this.all<InventoryItem>(`${this.api}/inventory/low-stock/`);
   }
 
   createInventoryItem(payload: Record<string, unknown>) {
@@ -271,7 +284,7 @@ export class FarmApiService {
     if (itemId) {
       params = params.set('item', itemId);
     }
-    return this.http.get<Paginated<StockMovement>>(
+    return this.all<StockMovement>(
       `${this.api}/inventory/movements/`,
       { params }
     );
@@ -291,7 +304,7 @@ export class FarmApiService {
 
   // Partners / commercial
   listPartners(search = '') {
-    return this.http.get<Paginated<Partner>>(`${this.api}/partners/`, {
+    return this.all<Partner>(`${this.api}/partners/`, {
       params: this.pageParams(search),
     });
   }
@@ -307,7 +320,7 @@ export class FarmApiService {
   }
 
   listPurchaseRequests() {
-    return this.http.get<Paginated<PurchaseRequest>>(`${this.api}/purchasing/requests/`);
+    return this.all<PurchaseRequest>(`${this.api}/purchasing/requests/`);
   }
 
   createPurchaseRequest(payload: Record<string, unknown>) {
@@ -347,7 +360,7 @@ export class FarmApiService {
     if (purchaseRequestId) {
       params = params.set('purchase_request', purchaseRequestId);
     }
-    return this.http.get<Paginated<PurchaseOrder>>(`${this.api}/purchasing/orders/`, {
+    return this.all<PurchaseOrder>(`${this.api}/purchasing/orders/`, {
       params,
     });
   }
@@ -367,7 +380,7 @@ export class FarmApiService {
   }
 
   listSalesQuotes() {
-    return this.http.get<Paginated<SalesQuote>>(`${this.api}/sales/quotes/`);
+    return this.all<SalesQuote>(`${this.api}/sales/quotes/`);
   }
 
   createSalesQuote(payload: Record<string, unknown>) {
@@ -375,7 +388,7 @@ export class FarmApiService {
   }
 
   listSalesOrders() {
-    return this.http.get<Paginated<SalesOrder>>(`${this.api}/sales/orders/`);
+    return this.all<SalesOrder>(`${this.api}/sales/orders/`);
   }
 
   createSalesOrderFromQuote(customerId: string, quoteId: string) {
@@ -405,13 +418,13 @@ export class FarmApiService {
     if (salesOrderId) {
       params = params.set('sales_order', salesOrderId);
     }
-    return this.http.get<Paginated<DeliveryNote>>(`${this.api}/deliveries/`, {
+    return this.all<DeliveryNote>(`${this.api}/deliveries/`, {
       params,
     });
   }
 
   listInvoices() {
-    return this.http.get<Paginated<Invoice>>(`${this.api}/invoices/`);
+    return this.all<Invoice>(`${this.api}/invoices/`);
   }
 
   authorizeInvoicePayment(id: string) {
@@ -442,11 +455,11 @@ export class FarmApiService {
   }
 
   listPayments() {
-    return this.http.get<Paginated<Payment>>(`${this.api}/payments/`);
+    return this.all<Payment>(`${this.api}/payments/`);
   }
 
   listCashAccounts() {
-    return this.http.get<Paginated<CashAccount>>(`${this.api}/treasury/accounts/`);
+    return this.all<CashAccount>(`${this.api}/treasury/accounts/`);
   }
 
   createCashAccount(payload: Record<string, unknown>) {
@@ -458,7 +471,7 @@ export class FarmApiService {
     if (accountId) {
       params = params.set('account', accountId);
     }
-    return this.http.get<Paginated<TreasuryTransaction>>(
+    return this.all<TreasuryTransaction>(
       `${this.api}/treasury/transactions/`,
       { params }
     );
@@ -498,7 +511,7 @@ export class FarmApiService {
     if (assignedEmployeeId) {
       params = params.set('assigned_employee', assignedEmployeeId);
     }
-    return this.http.get<Paginated<FarmTask>>(`${this.api}/tasks/`, { params });
+    return this.all<FarmTask>(`${this.api}/tasks/`, { params });
   }
 
   createTask(payload: Record<string, unknown>) {
@@ -513,7 +526,7 @@ export class FarmApiService {
   }
 
   listEmployees() {
-    return this.http.get<Paginated<Employee>>(`${this.api}/employees/`);
+    return this.all<Employee>(`${this.api}/employees/`);
   }
 
   getEmployee(id: string) {
@@ -618,7 +631,7 @@ export class FarmApiService {
   }
 
   listHealthReminders() {
-    return this.http.get<Paginated<HealthReminder>>(
+    return this.all<HealthReminder>(
       `${this.api}/health/reminders/`
     );
   }
@@ -656,7 +669,7 @@ export class FarmApiService {
   }
 
   listHealthNotifyLogs() {
-    return this.http.get<Paginated<HealthNotifyLog>>(
+    return this.all<HealthNotifyLog>(
       `${this.api}/health/notify/`
     );
   }
@@ -871,7 +884,7 @@ export class FarmApiService {
     if (params?.entity_type) {
       httpParams = httpParams.set('entity_type', params.entity_type);
     }
-    return this.http.get<Paginated<AuditLogEntry>>(`${this.api}/audit/logs/`, {
+    return this.all<AuditLogEntry>(`${this.api}/audit/logs/`, {
       params: httpParams,
     });
   }

@@ -1,6 +1,8 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DatePipe, NgFor, NgIf } from '@angular/common';
+import { ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { FarmApiService } from '../../core/farm-api.service';
 import {
@@ -37,6 +39,8 @@ export class SupportComponent implements OnInit {
   private readonly api = inject(FarmApiService);
   private readonly auth = inject(AuthService);
   private readonly fb = inject(FormBuilder);
+  private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly canManage = computed(() =>
     this.auth.hasAnyPermission('farm.settings', 'users.manage')
@@ -62,6 +66,13 @@ export class SupportComponent implements OnInit {
 
   ngOnInit(): void {
     this.reload();
+    // Onglet piloté par l’URL (?tab=…) — utilisé par les menus des rôles.
+    this.route.queryParamMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((q) => {
+        const t = q.get('tab') as TabId | null;
+        if (t && (['backups','tickets','notifications'] as string[]).includes(t) && t !== this.tab()) this.setTab(t);
+      });
   }
 
   setTab(t: TabId): void {

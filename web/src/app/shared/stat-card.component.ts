@@ -41,16 +41,14 @@ import { IconComponent } from './icon.component';
         transition: border-color 0.15s ease, transform 0.15s ease;
       }
       .stat-card:hover {
-        border-color: #c9d5c9;
+        border-color: var(--line-strong);
         transform: translateY(-1px);
       }
       .stat-card.warn {
-        background: linear-gradient(180deg, #fffaf3 0%, #fff 70%);
-        border-color: #fde68a;
+        border-color: var(--warn-line);
       }
       .stat-card.danger {
-        background: linear-gradient(180deg, #fef5f5 0%, #fff 70%);
-        border-color: #fecaca;
+        border-color: var(--danger-line);
       }
       .stat-top {
         display: flex;
@@ -68,7 +66,7 @@ import { IconComponent } from './icon.component';
       }
       .stat-card.warn .stat-icon {
         background: var(--warn-soft);
-        color: #b45309;
+        color: var(--warn-ink);
       }
       .stat-card.danger .stat-icon {
         background: var(--danger-soft);

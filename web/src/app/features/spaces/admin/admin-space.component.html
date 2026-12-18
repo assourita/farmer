@@ -1,185 +1,127 @@
-<section class="page role-space admin-space">
-  <app-page-header
-    title="Administration de la ferme"
-    [subtitle]="
-      'Configuration, comptes et référentiels — sans pouvoir financier'
-    "
-  >
-    <a class="link" routerLink="/app/team">Comptes &amp; rôles</a>
-    <a class="link" routerLink="/app/settings/regional">Paramètres régionaux</a>
-    <a class="link" routerLink="/app/support">Support &amp; sauvegardes</a>
-    <a class="link" routerLink="/app/audit">Audit</a>
-  </app-page-header>
-
-  <p class="space-note warn-banner">
-    Espace <strong>admin de ferme</strong> (pas propriétaire, pas gérant) :
-    comptes, rôles ops et référentiels uniquement — aucune approbation finance.
-    Ferme : <strong>{{ auth.activeFarm()?.name || '—' }}</strong>.
-  </p>
+<section class="page dash admin-space">
+  <header class="dash-head">
+    <div>
+      <p class="eyebrow">Configuration</p>
+      <h1>Bonjour {{ firstName() }}</h1>
+      <p class="sub">Comptes, rôles et réglages de la {{ auth.activeFarm()?.name || 'ferme' }}.</p>
+    </div>
+    <div class="acts">
+      <a class="btn-o" routerLink="/app/settings/regional">
+        <app-icon name="settings" [size]="16"></app-icon> Paramètres
+      </a>
+      <button type="button" class="btn-p" (click)="showInvite.set(!showInvite())">
+        <app-icon name="plus" [size]="16"></app-icon> Inviter un membre
+      </button>
+    </div>
+  </header>
 
   <p class="ok" *ngIf="msg()">{{ msg() }}</p>
   <p class="error" *ngIf="error()">{{ error() }}</p>
   <app-loading-state *ngIf="loading()" message="Chargement…"></app-loading-state>
 
   <ng-container *ngIf="!loading() && !error()">
-    <div class="kpi-grid">
-      <app-stat-card
-        label="Comptes"
-        [value]="members().length"
-        icon="users"
-        link="/app/team"
-      ></app-stat-card>
-      <app-stat-card
-        label="Actifs"
-        [value]="activeCount()"
-        icon="check-circle"
-      ></app-stat-card>
-      <app-stat-card
-        label="Sans fiche RH"
-        [value]="unlinkedMembers().length"
-        icon="alert-triangle"
-        [tone]="unlinkedMembers().length ? 'warn' : 'default'"
-        link="/app/employees"
-      ></app-stat-card>
-      <app-stat-card
-        label="Rôles ops"
-        [value]="roles().length"
-        icon="shield"
-      ></app-stat-card>
-    </div>
-
-    <p class="space-note" *ngIf="saasInfo()">Accès SaaS : {{ saasInfo() }}</p>
-
-    <div class="dash-row">
-      <section class="panel">
-        <div class="section-head"><h2>Raccourcis configuration</h2></div>
-        <ul class="item-list">
-          <li>
-            <div>
-              <strong>Utilisateurs &amp; rôles</strong>
-              <small>Comptes de la ferme (hors gérant / propriétaire)</small>
-            </div>
-            <a routerLink="/app/team">Ouvrir</a>
-          </li>
-          <li>
-            <div>
-              <strong>Personnel</strong>
-              <small>Fiches RH et équipes</small>
-            </div>
-            <a routerLink="/app/employees">Ouvrir</a>
-          </li>
-          <li>
-            <div>
-              <strong>Stocks / articles</strong>
-              <small>Référentiel inventaire</small>
-            </div>
-            <a routerLink="/app/inventory">Ouvrir</a>
-          </li>
-          <li>
-            <div>
-              <strong>Partenaires</strong>
-              <small>Clients et fournisseurs</small>
-            </div>
-            <a routerLink="/app/partners">Ouvrir</a>
-          </li>
-          <li>
-            <div>
-              <strong>Journal d’audit</strong>
-              <small>Traçabilité des actions sensibles</small>
-            </div>
-            <a routerLink="/app/audit">Ouvrir</a>
-          </li>
-          <li>
-            <div>
-              <strong>Paramètres régionaux</strong>
-              <small>Devise, plateaux, paiements, numérotation</small>
-            </div>
-            <a routerLink="/app/settings/regional">Ouvrir</a>
-          </li>
-          <li>
-            <div>
-              <strong>Support &amp; sauvegardes</strong>
-              <small>Tickets, notifications, export JSON</small>
-            </div>
-            <a routerLink="/app/support">Ouvrir</a>
-          </li>
-        </ul>
-      </section>
-
-      <section class="panel" *ngIf="unlinkedMembers().length">
-        <h2>Comptes sans fiche employé</h2>
-        <ul class="item-list">
-          <li *ngFor="let m of unlinkedMembers()">
-            <div>
-              <strong>{{ m.user_label || m.username }}</strong>
-              <small>{{ m.role_name }} · {{ m.username }}</small>
-            </div>
-            <button type="button" (click)="createEmployeeForMember(m)">
-              Créer fiche
-            </button>
-          </li>
-        </ul>
-      </section>
-    </div>
-
-    <form class="panel" [formGroup]="inviteForm" (ngSubmit)="invite()">
-      <h2>Rattacher un utilisateur (rôles opérationnels)</h2>
-      <p class="muted">
-        Pour nommer le gérant ou un propriétaire, passez par le compte
-        <strong>Propriétaire</strong>.
-      </p>
-      <div class="grid-form">
-        <label>Identifiant <input formControlName="username" /></label>
+    <form class="card invite-card" *ngIf="showInvite()" [formGroup]="inviteForm" (ngSubmit)="invite()">
+      <div class="card-h">
+        <h2>Inviter un membre (rôles opérationnels)</h2>
+        <button type="button" class="ghost" (click)="showInvite.set(false)">Fermer</button>
+      </div>
+      <div class="invite-grid">
+        <label>Identifiant du compte <input formControlName="username" placeholder="ex. awa.konate" /></label>
         <label>
           Rôle
           <select formControlName="role_code">
             <option *ngFor="let r of roles()" [value]="r.code">{{ r.name }}</option>
           </select>
         </label>
+        <button type="submit" class="btn-p" [disabled]="inviteForm.invalid">Attribuer</button>
       </div>
-      <button type="submit" [disabled]="inviteForm.invalid">Attribuer</button>
+      <small class="muted">Le gérant et les propriétaires sont nommés depuis l'espace Propriétaire.</small>
     </form>
 
-    <section class="panel">
-      <div class="section-head"><h2>Membres (suivi rapide)</h2></div>
-      <div class="filters" style="margin-bottom: 0.75rem; display: flex; gap: 0.5rem; flex-wrap: wrap">
-        <button
-          type="button"
-          [class.active]="filterStatus() === 'all'"
-          (click)="filterStatus.set('all')"
-        >
-          Tous
-        </button>
-        <button
-          type="button"
-          [class.active]="filterStatus() === 'active'"
-          (click)="filterStatus.set('active')"
-        >
-          Actifs
-        </button>
-        <button
-          type="button"
-          [class.active]="filterStatus() === 'inactive'"
-          (click)="filterStatus.set('inactive')"
-        >
-          Inactifs
-        </button>
+    <div class="kpi-row">
+      <app-kpi label="Comptes actifs" [value]="activeCount()" icon="users" link="/app/team"></app-kpi>
+      <app-kpi label="Inactifs" [value]="inactiveCount()" icon="users" tone="grey" link="/app/team"></app-kpi>
+      <app-kpi
+        label="Sans fiche RH"
+        [value]="unlinkedMembers().length"
+        hint="à rattacher"
+        icon="arrow-right"
+        tone="amber"
+        link="/app/employees"
+      ></app-kpi>
+      <app-kpi
+        label="Dernière sauvegarde"
+        [value]="lastBackup() ? (lastBackup()!.created_at | date: 'dd/MM HH:mm') : 'Aucune'"
+        icon="refresh-cw"
+        tone="blue"
+        link="/app/support"
+        [query]="{ tab: 'backups' }"
+      ></app-kpi>
+    </div>
+
+    <div class="g-3-2">
+      <section class="card">
+        <div class="card-h">
+          <h2>Membres récents</h2>
+          <a routerLink="/app/team">Tous</a>
+        </div>
+        <table class="dt" *ngIf="recentMembers().length; else noMembers">
+          <thead>
+            <tr><th>Membre</th><th>Rôles</th><th>Statut</th></tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let m of recentMembers()">
+              <td>{{ m.user_label || m.username }}</td>
+              <td class="wrap">{{ memberRoles(m) }}</td>
+              <td>
+                <span [class]="'badge ' + (m.is_active ? 'green' : 'grey')">
+                  {{ m.is_active ? 'Actif' : 'Inactif' }}
+                </span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <ng-template #noMembers><p class="empty-line">Aucun membre.</p></ng-template>
+      </section>
+
+      <section class="card">
+        <div class="card-h">
+          <h2>Journal d'audit</h2>
+          <a routerLink="/app/audit">Tout voir</a>
+        </div>
+        <div class="rw" *ngFor="let a of audit()">
+          <span [class]="'tile sm ' + auditIcon(a).tone">
+            <app-icon [name]="auditIcon(a).icon" [size]="16"></app-icon>
+          </span>
+          <span class="rw-main">
+            <strong>{{ a.action }} · {{ a.entity_type }}</strong>
+            <small>{{ a.username || 'Système' }} · {{ a.created_at | date: 'dd/MM HH:mm' }}</small>
+          </span>
+        </div>
+        <p class="empty-line" *ngIf="!audit().length">Aucune action récente.</p>
+      </section>
+    </div>
+
+    <section class="card" *ngIf="unlinkedMembers().length">
+      <div class="card-h">
+        <h2>Comptes sans fiche employé</h2>
+        <a routerLink="/app/employees">Fiches RH</a>
       </div>
-      <ul class="item-list" *ngIf="filteredMembers().length; else empty">
-        <li *ngFor="let m of filteredMembers()">
-          <div>
-            <strong>{{ m.user_label || m.username }}</strong>
-            <small>
-              {{ m.username }} · {{ m.role_name }}
-              <span *ngIf="!m.is_active"> · inactif</span>
-            </small>
-          </div>
-          <a class="link" routerLink="/app/team">Gérer</a>
-        </li>
-      </ul>
-      <ng-template #empty>
-        <app-empty-state message="Aucun membre pour ce filtre."></app-empty-state>
-      </ng-template>
+      <div class="rw" *ngFor="let m of unlinkedMembers()">
+        <span class="tile sm amber"><app-icon name="users" [size]="16"></app-icon></span>
+        <span class="rw-main">
+          <strong>{{ m.user_label || m.username }}</strong>
+          <small>{{ m.role_name }} · {{ m.username }}</small>
+        </span>
+        <span class="rw-end">
+          <button type="button" class="btn-o rw-act" (click)="createEmployeeForMember(m)">Créer la fiche</button>
+        </span>
+      </div>
     </section>
+
+    <p class="info-banner">
+      <app-icon name="shield" [size]="18"></app-icon>
+      Aucun accès aux données financières pour ce rôle.
+    </p>
   </ng-container>
 </section>

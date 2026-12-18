@@ -1,183 +1,198 @@
-<section class="page role-space accountant-space">
-  <app-page-header
-    title="Espace comptable"
-    [subtitle]="(auth.activeFarm()?.name || 'Ferme') + ' · Paiements &amp; trésorerie'"
-  >
-    <div class="header-actions">
-      <span class="space-badge">Finance</span>
-      <a class="link" routerLink="/app/reports">Rapports</a>
-      <a class="link" routerLink="/app/treasury">Trésorerie</a>
+<section class="page dash accountant-space">
+  <header class="dash-head">
+    <div>
+      <p class="eyebrow">Finance</p>
+      <h1>Bonjour {{ firstName() }}</h1>
+      <p class="sub">Trésorerie, créances et paiements à enregistrer.</p>
     </div>
-  </app-page-header>
-
-  <p class="space-note">
-    <strong>Clients</strong> : encaisser librement.
-    <strong>Fournisseurs</strong> : payer seulement si le gérant a autorisé
-    (sinon la facture reste bloquée).
-  </p>
+    <div class="acts">
+      <button type="button" class="btn-o" (click)="showExport.set(!showExport())">
+        <app-icon name="download" [size]="16"></app-icon> Export compta
+      </button>
+      <a class="btn-o" routerLink="/app/treasury">
+        <app-icon name="refresh-cw" [size]="16"></app-icon> Transfert
+      </a>
+      <a class="btn-p" routerLink="/app/invoices">
+        <app-icon name="plus" [size]="16"></app-icon> Encaisser
+      </a>
+    </div>
+  </header>
 
   <p class="ok" *ngIf="msg()">{{ msg() }}</p>
   <p class="error" *ngIf="error()">{{ error() }}</p>
   <app-loading-state *ngIf="loading()" message="Chargement…"></app-loading-state>
 
   <ng-container *ngIf="!loading() && !error()">
-    <div class="kpi-grid">
-      <app-stat-card label="Trésorerie" [value]="(treasury() | number: '1.0-0') + ' FCFA'" icon="wallet" link="/app/treasury"></app-stat-card>
-      <app-stat-card label="Créances" [value]="(receivable() | number: '1.0-0') + ' FCFA'" icon="trending-up"></app-stat-card>
-      <app-stat-card label="Dettes" [value]="(payable() | number: '1.0-0') + ' FCFA'" icon="file-text"></app-stat-card>
-      <app-stat-card label="Autorisés à payer" [value]="authorizedPayables().length" icon="file-text" link="/app/invoices"></app-stat-card>
-    </div>
-
-    <form class="panel" [formGroup]="exportForm" (ngSubmit)="downloadAccountingExport()">
-      <div class="section-head">
-        <h2>Export compta (CSV)</h2>
-      </div>
-      <p class="muted">
-        Journal dérivé : encaissements / décaissements, mouvements de caisse et
-        factures de la période — séparateur «&nbsp;;&nbsp;», montants selon devise
-        ferme, Excel FR.
-      </p>
-      <div class="grid-form">
+    <form class="card quick-form" *ngIf="showExport()" [formGroup]="exportForm" (ngSubmit)="downloadAccountingExport()">
+      <div class="card-h"><h2>Export compta (CSV)</h2><button type="button" class="ghost" (click)="showExport.set(false)">Fermer</button></div>
+      <small class="muted">
+        Encaissements, décaissements, mouvements de caisse et factures de la période (séparateur « ; », Excel FR).
+      </small>
+      <div class="qt-grid">
         <label>Du <input type="date" formControlName="from" /></label>
         <label>Au <input type="date" formControlName="to" /></label>
       </div>
-      <button type="submit" [disabled]="exportBusy()">
-        {{ exportBusy() ? 'Export…' : 'Télécharger CSV' }}
+      <button type="submit" class="btn-p qt-submit" [disabled]="exportBusy()">
+        {{ exportBusy() ? 'Export…' : 'Télécharger le CSV' }}
       </button>
     </form>
 
-    <section class="panel" *ngIf="accounts().length">
-      <div class="section-head"><h2>Comptes de trésorerie</h2><a routerLink="/app/treasury">Détail</a></div>
-      <ul class="item-list">
-        <li *ngFor="let a of accounts()">
-          <div>
-            <strong>{{ a.code }} · {{ a.name }}</strong>
-            <small>{{ a.account_type | label }}</small>
-          </div>
-          <span>{{ a.balance_xof | number: '1.0-0' }} FCFA</span>
-        </li>
-      </ul>
-    </section>
+    <div class="kpi-row">
+      <app-kpi
+        label="Trésorerie"
+        [value]="treasury() | number: '1.0-0'"
+        hint="FCFA"
+        icon="wallet"
+        link="/app/treasury"
+      ></app-kpi>
+      <app-kpi
+        label="Créances"
+        [value]="receivable() | number: '1.0-0'"
+        [hint]="clientOpenCount() + ' facture(s)'"
+        icon="file-text"
+        tone="amber"
+        link="/app/partners"
+      ></app-kpi>
+      <app-kpi
+        label="Dettes"
+        [value]="payable() | number: '1.0-0'"
+        [hint]="supplierOpenCount() + ' facture(s)'"
+        icon="file-text"
+        tone="red"
+        link="/app/partners"
+      ></app-kpi>
+      <app-kpi
+        label="Paiements autorisés"
+        [value]="authorizedPayables().length"
+        hint="à enregistrer"
+        icon="shield-check"
+        tone="blue"
+        link="/app/invoices"
+      ></app-kpi>
+    </div>
 
-    <div class="dash-row">
-      <section class="panel">
-        <div class="section-head"><h2>À régler (autorisés)</h2><a routerLink="/app/invoices">Factures</a></div>
-        <ul class="item-list" *ngIf="authorizedPayables().length || receivableClients().length; else emptyO">
-          <li *ngFor="let inv of authorizedPayables()">
-            <div>
-              <strong>{{ inv.number }}</strong>
-              <small>Fournisseur · reste {{ inv.balance_due_xof | number: '1.0-0' }} FCFA</small>
-            </div>
-            <div class="row-actions">
-              <button type="button" class="ghost" (click)="downloadPdf(inv)">PDF</button>
-              <button type="button" (click)="openPay(inv)">Payer</button>
-            </div>
-          </li>
-          <li *ngFor="let inv of receivableClients()">
-            <div>
-              <strong>{{ inv.number }}</strong>
-              <small>Client · reste {{ inv.balance_due_xof | number: '1.0-0' }} FCFA</small>
-            </div>
-            <div class="row-actions">
-              <button type="button" class="ghost" (click)="downloadPdf(inv)">PDF</button>
-              <button type="button" (click)="openPay(inv)">Encaisser</button>
-            </div>
-          </li>
-        </ul>
-        <ng-template #emptyO><app-empty-state message="Rien à encaisser / régler."></app-empty-state></ng-template>
+    <div class="g-3-2">
+      <section class="card">
+        <div class="card-h">
+          <h2>Paiements fournisseurs</h2>
+          <a routerLink="/app/invoices">Tout voir</a>
+        </div>
+        <table class="dt" *ngIf="supplierRows().length; else noSupplier">
+          <thead>
+            <tr><th>Bénéficiaire</th><th>Pièce</th><th class="num">Montant</th><th>Statut</th><th class="act"></th></tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let inv of supplierRows()" [class.sel]="payingId() === inv.id">
+              <td class="wrap">{{ inv.partner_name || 'Fournisseur' }}</td>
+              <td>{{ inv.number }}</td>
+              <td class="num">{{ inv.balance_due_xof | number: '1.0-0' }}</td>
+              <td>
+                <span class="badge green" *ngIf="inv.payment_authorized_at">Autorisé</span>
+                <span class="badge amber" *ngIf="!inv.payment_authorized_at">Chez le gérant</span>
+              </td>
+              <td class="act">
+                <button type="button" class="btn-o" (click)="downloadPdf(inv)">PDF</button>
+                <button type="button" class="btn-approve" *ngIf="inv.payment_authorized_at" (click)="openPay(inv)">Payer</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <ng-template #noSupplier><p class="empty-line">Aucune facture fournisseur ouverte.</p></ng-template>
 
         <form
-          class="pay-form panel"
+          class="pay-box quick-form"
           *ngIf="payingId() as pid"
           [formGroup]="payForm"
           (ngSubmit)="confirmPay(findInvoice(pid)!)"
-          style="margin-top: 1rem"
         >
-          <h3>Enregistrer le paiement</h3>
-          <label>Montant <input formControlName="amount_xof" /></label>
-          <label>
-            Méthode
-            <select formControlName="method">
-              <option value="CASH">Espèces</option>
-              <option value="MOBILE_MONEY">Mobile Money</option>
-              <option value="BANK_TRANSFER">Virement</option>
-              <option value="CHECK">Chèque</option>
-            </select>
-          </label>
-          <label>
-            Compte
-            <select formControlName="cash_account_id">
-              <option value="">—</option>
-              <option *ngFor="let a of accounts()" [value]="a.id">
-                {{ a.code }} — {{ a.name }}
-              </option>
-            </select>
-          </label>
-          <label>Notes <input formControlName="notes" /></label>
-          <div class="row-actions">
-            <button type="submit" [disabled]="payForm.invalid || busy() === pid">
-              Confirmer
-            </button>
+          <strong>Enregistrer le paiement · {{ findInvoice(pid)?.number }}</strong>
+          <div class="qt-grid cols-4">
+            <label>Montant <input formControlName="amount_xof" inputmode="decimal" /></label>
+            <label>
+              Méthode
+              <select formControlName="method">
+                <option value="CASH">Espèces</option>
+                <option value="MOBILE_MONEY">Mobile Money</option>
+                <option value="BANK_TRANSFER">Virement</option>
+                <option value="CHECK">Chèque</option>
+              </select>
+            </label>
+            <label>
+              Compte
+              <select formControlName="cash_account_id">
+                <option value="">—</option>
+                <option *ngFor="let a of accounts()" [value]="a.id">{{ a.code }} · {{ a.name }}</option>
+              </select>
+            </label>
+            <label>Notes <input formControlName="notes" /></label>
+          </div>
+          <div class="pay-actions">
             <button type="button" class="ghost" (click)="cancelPay()">Annuler</button>
+            <button type="submit" class="btn-p" [disabled]="payForm.invalid || busy() === pid">Confirmer</button>
           </div>
         </form>
       </section>
 
-      <section class="panel">
-        <div class="section-head"><h2>En attente d’autorisation gérant</h2></div>
-        <ul class="item-list" *ngIf="waitingAuth().length; else emptyW">
-          <li *ngFor="let inv of waitingAuth()">
-            <div>
-              <strong>{{ inv.number }}</strong>
-              <small>reste {{ inv.balance_due_xof | number: '1.0-0' }} FCFA</small>
-            </div>
-            <span class="pill">Bloqué</span>
-          </li>
-        </ul>
-        <ng-template #emptyW><app-empty-state message="Aucune facture bloquée."></app-empty-state></ng-template>
-
-        <div class="section-head" style="margin-top: 1rem"><h2>Derniers paiements</h2></div>
-        <ul class="item-list" *ngIf="payments().length; else emptyP">
-          <li *ngFor="let p of payments()">
-            <div>
-              <strong>{{ p.reference }}</strong>
-              <small>{{ p.direction | label }} · {{ p.method | label }}</small>
-            </div>
-            <span>{{ p.amount_xof | number: '1.0-0' }} FCFA</span>
-          </li>
-        </ul>
-        <ng-template #emptyP><app-empty-state message="Aucun paiement."></app-empty-state></ng-template>
+      <section class="card">
+        <div class="card-h">
+          <h2>Soldes</h2>
+          <a routerLink="/app/treasury">Trésorerie</a>
+        </div>
+        <div class="rw" *ngFor="let a of accounts()">
+          <span [class]="'tile sm ' + accountIcon(a).tone">
+            <app-icon [name]="accountIcon(a).icon" [size]="16"></app-icon>
+          </span>
+          <span class="rw-main">
+            <strong>{{ a.name }}</strong>
+            <small>{{ a.account_type | label }} · {{ a.code }}</small>
+          </span>
+          <span class="rw-end">{{ a.balance_xof | number: '1.0-0' }}</span>
+        </div>
+        <p class="empty-line" *ngIf="!accounts().length">Aucun compte de trésorerie.</p>
       </section>
     </div>
 
-    <div class="dash-row">
-      <section class="panel" *ngIf="partnerRisks().length">
-        <div class="section-head"><h2>Soldes partenaires</h2><a routerLink="/app/partners">Tous</a></div>
-        <ul class="item-list">
-          <li *ngFor="let r of partnerRisks()">
-            <div>
-              <strong>{{ r.name }}</strong>
-              <small>
-                Créance {{ r.receivable | number: '1.0-0' }} · Dette
-                {{ r.payable | number: '1.0-0' }} FCFA
-              </small>
-            </div>
-          </li>
-        </ul>
+    <div class="g-1-1">
+      <section class="card">
+        <div class="card-h">
+          <h2>Créances clients à encaisser</h2>
+          <a routerLink="/app/partners">Créances &amp; dettes</a>
+        </div>
+        <div class="rw" *ngFor="let inv of receivableClients()">
+          <span class="tile sm amber"><app-icon name="file-text" [size]="16"></app-icon></span>
+          <span class="rw-main">
+            <strong>{{ inv.number }}{{ inv.partner_name ? ' · ' + inv.partner_name : '' }}</strong>
+            <small>Reste {{ inv.balance_due_xof | number: '1.0-0' }} FCFA{{ inv.due_at ? ' · échéance ' + (inv.due_at | date: 'dd/MM') : '' }}</small>
+          </span>
+          <span class="rw-end">
+            <button type="button" class="btn-o rw-act" (click)="openPay(inv)">Encaisser</button>
+          </span>
+        </div>
+        <p class="empty-line" *ngIf="!receivableClients().length">Aucune créance ouverte.</p>
       </section>
-      <section class="panel">
-        <div class="section-head"><h2>Mouvements trésorerie</h2><a routerLink="/app/treasury">Tous</a></div>
-        <ul class="item-list" *ngIf="treasuryTx().length; else emptyTx">
-          <li *ngFor="let t of treasuryTx()">
-            <div>
-              <strong>{{ t.tx_type | label }}</strong>
-              <small>{{ t.category || t.reference || '—' }}</small>
-            </div>
-            <span>{{ t.amount_xof | number: '1.0-0' }} FCFA</span>
-          </li>
-        </ul>
-        <ng-template #emptyTx><app-empty-state message="Aucun mouvement."></app-empty-state></ng-template>
+
+      <section class="card">
+        <div class="card-h">
+          <h2>Derniers paiements</h2>
+          <a routerLink="/app/treasury">Mouvements</a>
+        </div>
+        <div class="rw" *ngFor="let p of payments().slice(0, 5)">
+          <span class="tile sm" [class.amber]="p.direction === 'OUTBOUND'">
+            <app-icon [name]="p.direction === 'OUTBOUND' ? 'arrow-right' : 'trending-up'" [size]="16"></app-icon>
+          </span>
+          <span class="rw-main">
+            <strong>{{ p.reference }}</strong>
+            <small>{{ p.direction | label }} · {{ p.method | label }}</small>
+          </span>
+          <span class="rw-end">{{ p.direction === 'OUTBOUND' ? '−' : '+' }}{{ p.amount_xof | number: '1.0-0' }}</span>
+        </div>
+        <p class="empty-line" *ngIf="!payments().length">Aucun paiement.</p>
       </section>
     </div>
+
+    <p class="info-banner">
+      <app-icon name="shield" [size]="18"></app-icon>
+      Clients : encaissement libre. Fournisseurs : décaissement seulement après autorisation du gérant.
+    </p>
   </ng-container>
 </section>

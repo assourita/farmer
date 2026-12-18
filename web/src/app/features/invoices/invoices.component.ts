@@ -1,15 +1,32 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { DecimalPipe, NgFor, NgIf } from '@angular/common';
+import { DatePipe, DecimalPipe, NgFor, NgIf } from '@angular/common';
 import { AuthService } from '../../core/auth.service';
+import { CsvColumn } from '../../core/csv';
 import { FarmApiService } from '../../core/farm-api.service';
+import { ListStore } from '../../core/list-store';
 import { CashAccount, Invoice } from '../../core/models';
+import { toastSignals } from '../../core/toast.service';
+import { DrawerComponent } from '../../shared/drawer.component';
 import { LabelPipe, TonePipe } from '../../shared/label.pipe';
+import { ListToolsComponent } from '../../shared/list-tools.component';
+import { PagerComponent } from '../../shared/pager.component';
 
 @Component({
   selector: 'app-invoices',
   standalone: true,
-  imports: [LabelPipe, TonePipe, NgFor, NgIf, DecimalPipe, ReactiveFormsModule],
+  imports: [
+    LabelPipe,
+    TonePipe,
+    NgFor,
+    NgIf,
+    DatePipe,
+    DecimalPipe,
+    ReactiveFormsModule,
+    DrawerComponent,
+    ListToolsComponent,
+    PagerComponent,
+  ],
   templateUrl: './invoices.component.html',
   styleUrl: './invoices.component.scss',
 })
@@ -17,12 +34,29 @@ export class InvoicesComponent implements OnInit {
   private readonly api = inject(FarmApiService);
   private readonly auth = inject(AuthService);
   private readonly fb = inject(FormBuilder);
+  private readonly label = new LabelPipe();
 
-  readonly invoices = signal<Invoice[]>([]);
+  readonly invoices = new ListStore<Invoice>((q) => this.api.list('invoices', q));
   readonly accounts = signal<CashAccount[]>([]);
   readonly error = signal('');
   readonly message = signal('');
-  readonly payingId = signal<string | null>(null);
+  private readonly toasts = toastSignals(this.message, this.error);
+  readonly paying = signal<Invoice | null>(null);
+  readonly saving = signal(false);
+  readonly statuses = ['DRAFT', 'ISSUED', 'PARTIALLY_PAID', 'PAID', 'CANCELLED'];
+
+  readonly columns: CsvColumn<Invoice>[] = [
+    { title: 'N°', value: (i) => i.number },
+    { title: 'Type', value: (i) => this.label.transform(i.invoice_type) },
+    { title: 'Partenaire', value: (i) => i.partner_name },
+    { title: 'Date', value: (i) => i.issued_at },
+    { title: 'Échéance', value: (i) => i.due_at },
+    { title: 'Statut', value: (i) => this.label.transform(i.status, 'f') },
+    { title: 'Total (FCFA)', value: (i) => i.total_xof },
+    { title: 'Payé (FCFA)', value: (i) => i.amount_paid_xof },
+    { title: 'Reste (FCFA)', value: (i) => i.balance_due_xof },
+  ];
+
   readonly canPayOut = computed(() => this.auth.canApproveFinancial());
   readonly canRecordPayment = computed(() =>
     this.auth.hasPermission('payments.record')
@@ -37,16 +71,9 @@ export class InvoicesComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    this.reload();
+    this.invoices.reload();
     this.api.listCashAccounts().subscribe({
       next: (res) => this.accounts.set(res.results),
-    });
-  }
-
-  reload(): void {
-    this.api.listInvoices().subscribe({
-      next: (res) => this.invoices.set(res.results),
-      error: () => this.error.set('Chargement factures impossible.'),
     });
   }
 
@@ -83,7 +110,7 @@ export class InvoicesComponent implements OnInit {
     this.api.authorizeInvoicePayment(invoice.id).subscribe({
       next: () => {
         this.message.set(`Paiement autorisé pour ${invoice.number}.`);
-        this.reload();
+        this.invoices.reload();
       },
       error: (e) =>
         this.error.set(e?.error?.detail || 'Autorisation refusée.'),
@@ -91,7 +118,7 @@ export class InvoicesComponent implements OnInit {
   }
 
   openPay(invoice: Invoice): void {
-    this.payingId.set(invoice.id);
+    this.paying.set(invoice);
     this.payForm.reset({
       amount_xof: String(invoice.balance_due_xof),
       method: 'CASH',
@@ -100,12 +127,9 @@ export class InvoicesComponent implements OnInit {
     });
   }
 
-  cancelPay(): void {
-    this.payingId.set(null);
-  }
-
   confirmPay(invoice: Invoice): void {
-    if (this.payForm.invalid) return;
+    if (this.payForm.invalid || this.saving()) return;
+    this.saving.set(true);
     const v = this.payForm.getRawValue();
     this.api
       .payInvoice(invoice.id, {
@@ -117,11 +141,14 @@ export class InvoicesComponent implements OnInit {
       .subscribe({
         next: () => {
           this.message.set(`Paiement enregistré sur ${invoice.number}.`);
-          this.payingId.set(null);
-          this.reload();
+          this.saving.set(false);
+          this.paying.set(null);
+          this.invoices.reload();
         },
-        error: (e) =>
-          this.error.set(e?.error?.detail || 'Paiement refusé.'),
+        error: (e) => {
+          this.saving.set(false);
+          this.error.set(e?.error?.detail || 'Paiement refusé.');
+        },
       });
   }
 
@@ -137,9 +164,5 @@ export class InvoicesComponent implements OnInit {
       },
       error: () => this.error.set('Export PDF impossible.'),
     });
-  }
-
-  typeLabel(type: string): string {
-    return type === 'SUPPLIER' ? 'Fournisseur' : 'Client';
   }
 }

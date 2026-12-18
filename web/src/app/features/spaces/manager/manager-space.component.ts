@@ -1,39 +1,28 @@
-import {
-  AfterViewInit,
-  Component,
-  ElementRef,
-  OnDestroy,
-  OnInit,
-  ViewChild,
-  computed,
-  inject,
-  signal,
-} from '@angular/core';
-import { DecimalPipe, NgFor, NgIf } from '@angular/common';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { DatePipe, DecimalPipe, NgFor, NgIf } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { Chart, ArcElement, Tooltip, Legend, DoughnutController } from 'chart.js';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { AuthService } from '../../../core/auth.service';
+import { toastSignals } from '../../../core/toast.service';
 import { FarmApiService } from '../../../core/farm-api.service';
 import {
+  EggTodaySummary,
   Employee,
   FarmTask,
   Invoice,
+  Payment,
   PurchaseOrder,
   PurchaseRequest,
 } from '../../../core/models';
 import {
-  EmptyStateComponent,
   IconComponent,
-  LoadingStateComponent,
-  PageHeaderComponent,
-  StatCardComponent,
+  KpiComponent,
+  LoadingStateComponent, DrawerComponent,
+  WeekBarsComponent,
 } from '../../../shared';
 import { LabelPipe } from '../../../shared/label.pipe';
-
-Chart.register(ArcElement, Tooltip, Legend, DoughnutController);
 
 type ReportBundle = {
   livestock: {
@@ -74,23 +63,21 @@ type ReportBundle = {
     NgFor,
     RouterLink,
     DecimalPipe,
+    DatePipe,
     ReactiveFormsModule,
-    PageHeaderComponent,
-    StatCardComponent,
     LoadingStateComponent,
-    EmptyStateComponent,
+    DrawerComponent,
     IconComponent,
+    KpiComponent,
+    WeekBarsComponent,
   ],
   templateUrl: './manager-space.component.html',
   styleUrls: ['../shared/space-shell.scss', './manager-space.component.scss'],
 })
-export class ManagerSpaceComponent implements OnInit, AfterViewInit, OnDestroy {
+export class ManagerSpaceComponent implements OnInit {
   private readonly api = inject(FarmApiService);
   private readonly fb = inject(FormBuilder);
   readonly auth = inject(AuthService);
-
-  @ViewChild('speciesChart') chartRef?: ElementRef<HTMLCanvasElement>;
-  private chart?: Chart;
 
   readonly loading = signal(true);
   readonly error = signal('');
@@ -107,15 +94,38 @@ export class ManagerSpaceComponent implements OnInit, AfterViewInit, OnDestroy {
     Array<{ code: string; name: string; quantity_on_hand: string; unit: string }>
   >([]);
   readonly opsOpen = signal(false);
+  readonly eggs = signal<EggTodaySummary | null>(null);
+  readonly payments = signal<Payment[]>([]);
+  readonly pendingTotal = computed(() =>
+    this.pendingApprovals().reduce((t, r) => t + Number(r.total_estimated_xof || 0), 0)
+  );
+  readonly firstName = computed(
+    () => this.auth.user()?.first_name || this.auth.user()?.username || ''
+  );
+  readonly todayLabel = new Date().toLocaleDateString('fr-FR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
   readonly updatedAt = signal('');
   readonly canApprove = computed(() => this.auth.canApproveFinancial());
   readonly actionBusy = signal<string | null>(null);
   readonly actionMsg = signal('');
+  readonly actionError = signal('');
+  readonly addingTask = signal(false);
+  private readonly toasts = toastSignals(this.actionMsg, this.actionError);
+  private readonly loadToasts = toastSignals(this.actionMsg, this.error);
+  /** Trésorerie restante si les demandes en attente sont approuvées puis payées. */
+  readonly cashAfter = computed(
+    () => Number(this.report()?.finance.treasury_total_xof || 0) - this.pendingTotal()
+  );
 
   readonly taskForm = this.fb.nonNullable.group({
     title: ['', Validators.required],
     assigned_employee: [''],
     priority: ['MEDIUM'],
+    due_at: [''],
     description: [''],
   });
 
@@ -129,7 +139,7 @@ export class ManagerSpaceComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   reload(): void {
-    this.loading.set(true);
+    this.loading.set(!this.report());
     forkJoin({
       report: this.api.reportsDashboard().pipe(catchError(() => of(null))),
       requests: this.api
@@ -153,6 +163,10 @@ export class ManagerSpaceComponent implements OnInit, AfterViewInit, OnDestroy {
       employees: this.api
         .listEmployees()
         .pipe(catchError(() => of({ results: [] as Employee[] }))),
+      eggs: this.api.eggTodaySummary().pipe(catchError(() => of(null))),
+      payments: this.api
+        .listPayments()
+        .pipe(catchError(() => of({ results: [] as Payment[] }))),
     }).subscribe({
       next: (res) => {
         if (!res.report) {
@@ -196,9 +210,10 @@ export class ManagerSpaceComponent implements OnInit, AfterViewInit, OnDestroy {
         this.reminderCount.set(
           res.reminders.count ?? res.reminders.results?.length ?? 0
         );
+        this.eggs.set(res.eggs as EggTodaySummary | null);
+        this.payments.set(res.payments.results || []);
         this.updatedAt.set(new Date().toLocaleString('fr-FR'));
         this.loading.set(false);
-        queueMicrotask(() => this.renderChart());
       },
       error: () => {
         this.error.set('Impossible de charger l’espace gérant.');
@@ -217,7 +232,7 @@ export class ManagerSpaceComponent implements OnInit, AfterViewInit, OnDestroy {
         this.reload();
       },
       error: (err) => {
-        this.actionMsg.set(err?.error?.detail || 'Approbation impossible.');
+        this.actionError.set(err?.error?.detail || 'Approbation impossible.');
         this.actionBusy.set(null);
       },
     });
@@ -233,7 +248,7 @@ export class ManagerSpaceComponent implements OnInit, AfterViewInit, OnDestroy {
         this.reload();
       },
       error: (err) => {
-        this.actionMsg.set(err?.error?.detail || 'Rejet impossible.');
+        this.actionError.set(err?.error?.detail || 'Rejet impossible.');
         this.actionBusy.set(null);
       },
     });
@@ -248,7 +263,7 @@ export class ManagerSpaceComponent implements OnInit, AfterViewInit, OnDestroy {
         this.reload();
       },
       error: (err) => {
-        this.actionMsg.set(err?.error?.detail || 'Création commande impossible.');
+        this.actionError.set(err?.error?.detail || 'Création commande impossible.');
         this.actionBusy.set(null);
       },
     });
@@ -264,7 +279,7 @@ export class ManagerSpaceComponent implements OnInit, AfterViewInit, OnDestroy {
         this.reload();
       },
       error: (err) => {
-        this.actionMsg.set(err?.error?.detail || 'Autorisation impossible.');
+        this.actionError.set(err?.error?.detail || 'Autorisation impossible.');
         this.actionBusy.set(null);
       },
     });
@@ -279,7 +294,7 @@ export class ManagerSpaceComponent implements OnInit, AfterViewInit, OnDestroy {
         this.reload();
       },
       error: () => {
-        this.actionMsg.set('Mise à jour tâche impossible.');
+        this.actionError.set('Mise à jour tâche impossible.');
         this.actionBusy.set(null);
       },
     });
@@ -288,66 +303,29 @@ export class ManagerSpaceComponent implements OnInit, AfterViewInit, OnDestroy {
   createTask(): void {
     if (this.taskForm.invalid) return;
     const v = this.taskForm.getRawValue();
+    this.actionBusy.set('task');
     this.api
       .createTask({
         title: v.title,
         description: v.description,
         priority: v.priority,
+        due_at: v.due_at ? new Date(v.due_at).toISOString() : null,
         assigned_employee: v.assigned_employee || null,
         status: 'TODO',
       })
       .subscribe({
         next: () => {
           this.actionMsg.set('Tâche créée.');
-          this.taskForm.patchValue({ title: '', description: '' });
+          this.actionBusy.set(null);
+          this.addingTask.set(false);
+          this.taskForm.reset();
           this.reload();
         },
-        error: (err) =>
-          this.actionMsg.set(err?.error?.detail || 'Création tâche impossible.'),
-      });
-  }
-
-  ngAfterViewInit(): void {
-    this.renderChart();
-  }
-
-  ngOnDestroy(): void {
-    this.chart?.destroy();
-  }
-
-  private renderChart(): void {
-    const r = this.report();
-    const canvas = this.chartRef?.nativeElement;
-    if (!r || !canvas || !r.livestock.by_species.length) return;
-    this.chart?.destroy();
-    const labels = r.livestock.by_species.map((s) => s.species__name);
-    const data = r.livestock.by_species.map((s) => s.count);
-    const colors = ['#166534', '#22a06b', '#86efac', '#f59e0b', '#2563eb', '#a3a3a3'];
-    this.chart = new Chart(canvas, {
-      type: 'doughnut',
-      data: {
-        labels,
-        datasets: [
-          {
-            data,
-            backgroundColor: labels.map((_, i) => colors[i % colors.length]),
-            borderWidth: 0,
-            hoverOffset: 4,
-          },
-        ],
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        cutout: '68%',
-        plugins: {
-          legend: { display: false },
-          tooltip: {
-            callbacks: { label: (ctx) => ` ${ctx.label}: ${ctx.parsed}` },
-          },
+        error: (err) => {
+          this.actionBusy.set(null);
+          this.actionError.set(err?.error?.detail || 'Création de la tâche impossible.');
         },
-      },
-    });
+      });
   }
 
   priorityLabel(p: string): string {

@@ -2,20 +2,41 @@
   <div class="backdrop" *ngIf="mobileOpen()" (click)="closeOverlays()"></div>
 
   <aside class="sidebar" [attr.aria-expanded]="!collapsed()">
-    <div class="brand">
-      <span class="brand-mark" aria-hidden="true">FM</span>
-      <div class="brand-text" *ngIf="!collapsed()">
-        <strong>FARM MANAGER</strong>
-        <small>Gestion d'élevage</small>
+    <a class="brand" [routerLink]="homePath()" (click)="mobileOpen.set(false)">
+      <span class="brand-mark" aria-hidden="true">
+        <app-icon name="leaf" [size]="18"></app-icon>
+      </span>
+      <strong class="brand-text" *ngIf="!collapsed()">FARM MANAGER</strong>
+    </a>
+
+    <div class="space-card-wrap" *ngIf="!collapsed()">
+      <button
+        type="button"
+        class="space-card"
+        [class.switchable]="isMultiRole()"
+        (click)="isMultiRole() && spaceMenuOpen.set(!spaceMenuOpen())"
+        [attr.aria-expanded]="spaceMenuOpen()"
+      >
+        <span class="space-card-text">
+          <small>Espace</small>
+          <strong>{{ roleLabel() }}</strong>
+        </span>
+        <app-icon *ngIf="isMultiRole()" name="chevron-down" [size]="16"></app-icon>
+      </button>
+      <div class="space-menu" *ngIf="spaceMenuOpen()">
+        <button
+          type="button"
+          *ngFor="let m of navModes()"
+          [class.active]="activeNavMode() === m.code"
+          (click)="setNavMode(m.code); spaceMenuOpen.set(false)"
+        >
+          <span>{{ m.label }}</span>
+          <small *ngIf="m.hint">{{ m.hint }}</small>
+        </button>
       </div>
     </div>
 
     <nav>
-      <p class="mode-banner" *ngIf="!collapsed()">
-        {{ roleLabel() }}
-        <span *ngIf="modeHint()"> · {{ modeHint() }}</span>
-      </p>
-
       <div class="nav-group" *ngFor="let group of navGroups()">
         <p class="nav-title" *ngIf="!collapsed() && group.title">
           {{ group.title }}
@@ -23,28 +44,41 @@
         <a
           *ngFor="let item of group.items"
           [routerLink]="item.path"
+          [queryParams]="item.query || null"
           routerLinkActive="active"
-          [routerLinkActiveOptions]="{ exact: item.path.startsWith('/app/spaces') }"
+          [routerLinkActiveOptions]="activeOptions(item)"
           [title]="item.label"
           (click)="mobileOpen.set(false)"
         >
           <app-icon [name]="item.icon" [size]="18"></app-icon>
-          <span *ngIf="!collapsed()">{{ item.label }}</span>
+          <span class="nav-label" *ngIf="!collapsed()">{{ item.label }}</span>
+          <span
+            class="nav-badge"
+            [class.mini]="collapsed()"
+            *ngIf="badgeCount(item.badge) > 0"
+          >{{ badgeCount(item.badge) }}</span>
         </a>
       </div>
     </nav>
 
     <div class="sidebar-foot">
-      <span class="badge" *ngIf="canApprove() && activeNavMode() === 'FARM_MANAGER' && !collapsed()">
-        Approbation finance
-      </span>
+      <a
+        class="foot-link"
+        routerLink="/app/support"
+        routerLinkActive="active"
+        title="Support"
+        (click)="mobileOpen.set(false)"
+      >
+        <app-icon name="life-buoy" [size]="18"></app-icon>
+        <span *ngIf="!collapsed()">Support</span>
+      </a>
       <button
         type="button"
-        class="collapse-btn"
+        class="foot-link collapse-btn"
         (click)="toggleCollapse()"
-        [title]="collapsed() ? 'Développer' : 'Réduire le menu'"
+        [title]="collapsed() ? 'Développer le menu' : 'Réduire le menu'"
       >
-        <app-icon [name]="collapsed() ? 'chevrons-right' : 'chevrons-left'" [size]="16"></app-icon>
+        <app-icon [name]="collapsed() ? 'chevrons-right' : 'chevrons-left'" [size]="18"></app-icon>
         <span *ngIf="!collapsed()">Réduire le menu</span>
       </button>
     </div>
@@ -52,37 +86,9 @@
 
   <div class="main">
     <header class="topbar">
-      <button type="button" class="icon-btn mobile-only" (click)="toggleMobile()" aria-label="Menu">
-        <app-icon name="menu" [size]="20"></app-icon>
-      </button>
-
-      <div class="farm-switch" *ngIf="memberships().length">
-        <app-icon name="home" [size]="16"></app-icon>
-        <select
-          [value]="farm() ? farm()!.id : ''"
-          (change)="onFarmChange($event)"
-          [attr.aria-label]="'Ferme active'"
-        >
-          <option *ngFor="let m of memberships()" [value]="m.farm.id">
-            {{ m.farm.name }}
-          </option>
-        </select>
-        <span class="farm-count" *ngIf="memberships().length > 1">
-          {{ memberships().length }} sites
-        </span>
-        <a
-          class="farm-consol-link"
-          *ngIf="memberships().length > 1 && auth.hasPermission('reports.view')"
-          routerLink="/app/consolidation"
-          title="Consolidation multi-fermes"
-        >
-          Consolider
-        </a>
-      </div>
-
       <div class="search-wrap">
         <app-search-input
-          placeholder="Rechercher (animaux, lots, tâches…)"
+          placeholder="Rechercher un animal, un partenaire, un article…"
           [value]="searchQuery()"
           (valueChange)="onSearch($event)"
         ></app-search-input>
@@ -105,13 +111,33 @@
       </div>
 
       <div class="top-actions">
-        <div
-          class="sync-pill"
-          [class.off]="!apiOnline()"
-          [title]="apiOnline() ? 'API connectée' : 'API injoignable'"
-        >
-          <app-icon [name]="apiOnline() ? 'wifi' : 'wifi-off'" [size]="14"></app-icon>
-          <span>{{ apiOnline() ? 'Connecté' : 'Hors ligne' }}</span>
+        <div class="farm-switch" *ngIf="memberships().length">
+          <app-icon name="home" [size]="16"></app-icon>
+          <select (change)="onFarmChange($event)" [attr.aria-label]="'Ferme active'">
+            <option
+              *ngFor="let m of memberships()"
+              [value]="m.farm.id"
+              [selected]="farm()?.id === m.farm.id"
+            >
+              {{ m.farm.name }}
+            </option>
+          </select>
+          <span class="farm-count" *ngIf="memberships().length > 1">
+            {{ memberships().length }} sites
+          </span>
+          <a
+            class="farm-consol-link"
+            *ngIf="memberships().length > 1 && auth.hasPermission('reports.view')"
+            routerLink="/app/consolidation"
+            title="Consolidation multi-fermes"
+          >
+            Consolider
+          </a>
+        </div>
+
+        <div class="sync-pill off" *ngIf="!apiOnline()" title="API injoignable">
+          <app-icon name="wifi-off" [size]="14"></app-icon>
+          <span>Hors ligne</span>
         </div>
 
         <div class="notif-wrap">
@@ -186,6 +212,10 @@
               <app-icon name="shield" [size]="16"></app-icon>
               Admin plateforme
             </button>
+            <button type="button" class="drop-action" (click)="theme.toggle()">
+              <app-icon [name]="theme.theme() === 'dark' ? 'sun' : 'moon'" [size]="16"></app-icon>
+              {{ theme.theme() === 'dark' ? 'Mode clair' : 'Mode sombre' }}
+            </button>
             <button type="button" class="drop-action" (click)="goPublicSite()">
               <app-icon name="home" [size]="16"></app-icon>
               Site public
@@ -203,4 +233,17 @@
       <router-outlet />
     </main>
   </div>
+
+  <nav class="tabbar" aria-label="Navigation principale">
+    <a *ngFor="let t of tabs()" [routerLink]="t.path" routerLinkActive="active">
+      <app-icon [name]="t.icon" [size]="22"></app-icon>
+      <span>{{ t.label }}</span>
+    </a>
+    <button type="button" (click)="toggleMobile()" [attr.aria-expanded]="mobileOpen()">
+      <app-icon name="menu" [size]="22"></app-icon>
+      <span>Menu</span>
+    </button>
+  </nav>
 </div>
+
+<app-toasts></app-toasts>

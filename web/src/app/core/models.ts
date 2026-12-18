@@ -288,6 +288,10 @@ export interface PurchaseRequest {
   supplier: string | null;
   rejection_reason?: string;
   items?: PurchaseRequestItem[];
+  supplier_name?: string | null;
+  requested_by_name?: string | null;
+  approved_at?: string | null;
+  created_at?: string;
 }
 
 export interface PurchaseOrderItem {
@@ -305,6 +309,7 @@ export interface PurchaseOrder {
   number: string;
   purchase_request: string | null;
   supplier: string;
+  supplier_name?: string | null;
   status: string;
   ordered_at: string;
   total_xof: string;
@@ -330,6 +335,9 @@ export interface Partner {
   email?: string;
   address?: string;
   is_active?: boolean;
+  receivable_xof?: string | null;
+  payable_xof?: string | null;
+  /** Présents si l'utilisateur a accès à la finance. */
 }
 
 export interface PartnerBalance {
@@ -366,6 +374,9 @@ export interface Invoice {
   purchase_order?: string | null;
   sales_order?: string | null;
   payment_authorized_at?: string | null;
+  partner_name?: string;
+  issued_at?: string | null;
+  due_at?: string | null;
 }
 
 export interface Payment {
@@ -489,6 +500,7 @@ export interface SalesQuote {
   id: string;
   number: string;
   customer: string;
+  customer_name?: string;
   status: string;
   quoted_at: string;
   total_xof: string;
@@ -511,6 +523,8 @@ export interface SalesOrder {
   number: string;
   quote: string | null;
   customer: string;
+  customer_name?: string;
+  is_invoiced?: boolean;
   status: string;
   ordered_at: string;
   total_xof: string;
@@ -521,6 +535,8 @@ export interface DeliveryNote {
   id: string;
   number: string;
   sales_order: string;
+  order_number?: string;
+  customer_name?: string;
   status: string;
   delivered_at: string;
   notes: string;
@@ -718,6 +734,7 @@ export interface FarmTask {
   due_at: string | null;
   assigned_employee: string | null;
   assigned_employee_name: string | null;
+  assigned_user?: string | null;
   animal: string | null;
   completed_at: string | null;
 }

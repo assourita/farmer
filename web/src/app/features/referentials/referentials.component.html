@@ -1,0 +1,66 @@
+<section class="page dash">
+  <app-page-header
+    [eyebrow]="'Configuration / ' + (tab() === 'species' ? 'Espèces & races' : 'Installations')"
+    [title]="tab() === 'species' ? 'Espèces & races' : 'Installations'"
+    [subtitle]="
+      tab() === 'species'
+        ? 'Espèces élevées sur la ferme : elles pilotent les fiches, lots et protocoles.'
+        : 'Bâtiments, parcs et magasins de la ferme.'
+    "
+  >
+    <button type="button" class="btn-o" *ngIf="tab() === 'species'" (click)="seedSpecies()">
+      <app-icon name="refresh-cw" [size]="16"></app-icon> Charger les espèces standard
+    </button>
+  </app-page-header>
+
+  <p class="ok" *ngIf="message()">{{ message() }}</p>
+
+  <nav class="utabs">
+    <button type="button" [class.active]="tab() === 'buildings'" (click)="setTab('buildings')">
+      Installations <span class="count">{{ buildings().length }}</span>
+    </button>
+    <button type="button" [class.active]="tab() === 'species'" (click)="setTab('species')">
+      Espèces <span class="count">{{ species().length }}</span>
+    </button>
+  </nav>
+
+  <div class="table-wrap" *ngIf="tab() === 'buildings'">
+    <table class="dt">
+      <thead>
+        <tr><th>Code</th><th>Nom</th><th>Type</th><th>Statut</th></tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let b of buildings()">
+          <td>{{ b.code }}</td>
+          <td>{{ b.name }}</td>
+          <td>{{ b.building_type | label }}</td>
+          <td>
+            <span [class]="'badge ' + (b.is_active === false ? 'grey' : '')">
+              {{ b.is_active === false ? 'Inactif' : 'Actif' }}
+            </span>
+          </td>
+        </tr>
+        <tr *ngIf="!loading() && !buildings().length">
+          <td colspan="4" class="empty">Aucune installation enregistrée.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="table-wrap" *ngIf="tab() === 'species'">
+    <table class="dt">
+      <thead>
+        <tr><th>Code</th><th>Espèce</th></tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let s of species()">
+          <td>{{ s.code }}</td>
+          <td>{{ s.name }}</td>
+        </tr>
+        <tr *ngIf="!loading() && !species().length">
+          <td colspan="2" class="empty">Aucune espèce : chargez les espèces standard.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>

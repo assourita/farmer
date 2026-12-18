@@ -2,14 +2,32 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DecimalPipe, NgFor, NgIf } from '@angular/common';
 import { AuthService } from '../../core/auth.service';
+import { CsvColumn } from '../../core/csv';
 import { FarmApiService } from '../../core/farm-api.service';
+import { ListStore } from '../../core/list-store';
 import { Partner, PurchaseOrder, PurchaseRequest } from '../../core/models';
+import { toastSignals } from '../../core/toast.service';
+import { DrawerComponent } from '../../shared/drawer.component';
+import { IconComponent } from '../../shared/icon.component';
 import { LabelPipe, TonePipe } from '../../shared/label.pipe';
+import { ListToolsComponent } from '../../shared/list-tools.component';
+import { PagerComponent } from '../../shared/pager.component';
 
 @Component({
   selector: 'app-purchasing',
   standalone: true,
-  imports: [LabelPipe, TonePipe, NgFor, NgIf, ReactiveFormsModule, DecimalPipe],
+  imports: [
+    LabelPipe,
+    TonePipe,
+    NgFor,
+    NgIf,
+    ReactiveFormsModule,
+    DecimalPipe,
+    DrawerComponent,
+    IconComponent,
+    ListToolsComponent,
+    PagerComponent,
+  ],
   templateUrl: './purchasing.component.html',
   styleUrl: './purchasing.component.scss',
 })
@@ -17,12 +35,53 @@ export class PurchasingComponent implements OnInit {
   private readonly api = inject(FarmApiService);
   private readonly auth = inject(AuthService);
   private readonly fb = inject(FormBuilder);
+  private readonly label = new LabelPipe();
 
-  readonly requests = signal<PurchaseRequest[]>([]);
-  readonly orders = signal<PurchaseOrder[]>([]);
+  readonly requests = new ListStore<PurchaseRequest>((q) =>
+    this.api.list('purchasing/requests', q)
+  );
+  readonly orders = new ListStore<PurchaseOrder>((q) =>
+    this.api.list('purchasing/orders', q)
+  );
+  readonly tab = signal<'requests' | 'orders'>('requests');
   readonly partners = signal<Partner[]>([]);
   readonly error = signal('');
   readonly message = signal('');
+  private readonly toasts = toastSignals(this.message, this.error);
+  readonly adding = signal(false);
+  readonly saving = signal(false);
+
+  readonly requestStatuses = [
+    'DRAFT',
+    'PENDING_APPROVAL',
+    'APPROVED',
+    'ORDERED',
+    'REJECTED',
+    'CANCELLED',
+  ];
+  readonly orderStatuses = ['CONFIRMED', 'PARTIALLY_RECEIVED', 'RECEIVED', 'CANCELLED'];
+
+  readonly requestColumns: CsvColumn<PurchaseRequest>[] = [
+    { title: 'N°', value: (r) => r.number },
+    { title: 'Date', value: (r) => r.created_at?.slice(0, 10) },
+    { title: 'Demandé par', value: (r) => r.requested_by_name },
+    { title: 'Besoin', value: (r) => this.summary(r) },
+    { title: 'Catégorie', value: (r) => this.label.transform(r.category) },
+    { title: 'Fournisseur', value: (r) => r.supplier_name },
+    { title: 'Statut', value: (r) => this.label.transform(r.status, 'f') },
+    { title: 'Total estimé (FCFA)', value: (r) => r.total_estimated_xof },
+  ];
+  readonly orderColumns: CsvColumn<PurchaseOrder>[] = [
+    { title: 'N°', value: (o) => o.number },
+    { title: 'Date', value: (o) => o.ordered_at?.slice(0, 10) },
+    { title: 'Fournisseur', value: (o) => o.supplier_name },
+    {
+      title: 'Articles',
+      value: (o) => o.items.map((i) => `${i.description} (${+i.quantity_ordered})`).join(', '),
+    },
+    { title: 'Statut', value: (o) => this.label.transform(o.status, 'f') },
+    { title: 'Total (FCFA)', value: (o) => o.total_xof },
+  ];
 
   readonly canApprove = computed(() => this.auth.canApproveFinancial());
   readonly canRequest = computed(() =>
@@ -35,6 +94,7 @@ export class PurchasingComponent implements OnInit {
       'purchases.receive'
     )
   );
+  readonly canSeeOrders = computed(() => this.canViewPurchases() || this.canDoReceive());
   readonly canDoReceive = computed(() =>
     this.auth.hasAnyPermission('purchases.receive', 'inventory.receive')
   );
@@ -57,7 +117,7 @@ export class PurchasingComponent implements OnInit {
       this.form.patchValue({ category: 'MEDICINE', supplier: '', unit_price_xof: '0' });
     } else {
       this.form.patchValue({ category: 'FEED' });
-      this.api.listPartners().subscribe({
+      this.api.list<Partner>('partners', { page_size: 500 }).subscribe({
         next: (res) =>
           this.partners.set(
             res.results.filter((p) =>
@@ -71,28 +131,17 @@ export class PurchasingComponent implements OnInit {
   }
 
   reload(): void {
-    this.error.set('');
-    this.api.listPurchaseRequests().subscribe({
-      next: (res) => this.requests.set(res.results),
-      error: () => this.error.set('Chargement des demandes impossible.'),
-    });
-    if (this.canViewPurchases() || this.canDoReceive()) {
-      this.api.listPurchaseOrders().subscribe({
-        next: (res) => this.orders.set(res.results),
-        error: () => this.error.set('Chargement des commandes impossible.'),
-      });
-    } else {
-      this.orders.set([]);
-    }
+    this.requests.reload();
+    if (!this.needOnly() && this.canSeeOrders()) this.orders.reload();
   }
 
-  supplierName(id: string | null | undefined): string {
-    if (!id) return '—';
-    return this.partners().find((p) => p.id === id)?.name || id.slice(0, 8);
+  summary(request: PurchaseRequest): string {
+    return (request.items ?? []).map((i) => i.description).join(', ') || request.notes || '—';
   }
 
   create(): void {
-    if (this.form.invalid) return;
+    if (this.form.invalid || this.saving()) return;
+    this.saving.set(true);
     const v = this.form.getRawValue();
     const notes = this.needOnly()
       ? `[Besoin matériel] ${v.notes || v.description}`.trim()
@@ -113,25 +162,29 @@ export class PurchasingComponent implements OnInit {
       })
       .subscribe({
         next: (pr) => {
+          this.saving.set(false);
+          this.adding.set(false);
+          this.form.patchValue({ description: '', notes: '', quantity: '1' });
           if (this.needOnly()) {
             this.api.submitPurchaseRequest(pr.id).subscribe({
               next: () => {
                 this.message.set('Besoin soumis au gérant.');
-                this.form.patchValue({ description: '', notes: '', quantity: '1' });
                 this.reload();
               },
               error: () => {
-                this.message.set('Brouillon créé — soumission manuelle requise.');
+                this.message.set('Brouillon créé. Utilisez « Soumettre » pour l’envoyer au gérant.');
                 this.reload();
               },
             });
           } else {
             this.message.set('Demande créée (brouillon).');
-            this.form.patchValue({ description: '', notes: '' });
             this.reload();
           }
         },
-        error: () => this.error.set('Création demande impossible.'),
+        error: () => {
+          this.saving.set(false);
+          this.error.set('Création de la demande impossible.');
+        },
       });
   }
 
@@ -210,16 +263,5 @@ export class PurchasingComponent implements OnInit {
 
   canCreateOrder(): boolean {
     return this.canApprove() || this.auth.hasPermission('purchases.approve');
-  }
-
-  statusLabel(s: string): string {
-    const map: Record<string, string> = {
-      DRAFT: 'Brouillon',
-      PENDING_APPROVAL: 'Chez le gérant',
-      APPROVED: 'Approuvée',
-      REJECTED: 'Rejetée',
-      CANCELLED: 'Annulée',
-    };
-    return map[s] || s;
   }
 }

@@ -30,7 +30,7 @@
 
   small {
     margin-left: 0.25rem;
-    color: #b45309;
+    color: var(--warn-ink);
     font-size: 0.75rem;
     font-weight: 600;
   }
@@ -45,10 +45,10 @@
   padding: 0.35rem 0.55rem;
   border-radius: 0.5rem;
   border: 1px solid var(--line);
-  background: #fafcfb;
+  background: var(--surface-2);
 
   &:hover {
-    border-color: #86efac;
+    border-color: var(--accent-line);
   }
 }
 
@@ -115,11 +115,11 @@
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 
   &:hover {
-    border-color: #86efac;
+    border-color: var(--accent-line);
   }
 
   &.active {
-    border-color: #22a06b;
+    border-color: var(--accent-line);
     box-shadow: 0 0 0 2px rgba(34, 160, 107, 0.15);
   }
 
@@ -134,8 +134,8 @@
   border-radius: 999px;
   display: grid;
   place-items: center;
-  background: #14532d;
-  color: #ecfdf5;
+  background: var(--accent);
+  color: var(--on-accent);
   font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -174,14 +174,14 @@
   font-weight: 600;
   padding: 0.15rem 0.45rem;
   border-radius: 999px;
-  background: #f0fdf4;
-  color: #166534;
-  border: 1px solid #bbf7d0;
+  background: var(--green-soft);
+  color: var(--accent);
+  border: 1px solid var(--accent-line);
 
   &.finance {
-    background: #fff7ed;
-    color: #c2410c;
-    border-color: #fed7aa;
+    background: var(--warn-soft);
+    color: var(--warn-ink);
+    border-color: var(--warn-line);
   }
 }
 
@@ -215,7 +215,7 @@
   div {
     padding: 0.65rem 0.75rem;
     border-radius: 0.65rem;
-    background: #f8faf9;
+    background: var(--surface-2);
     border: 1px solid var(--line);
     display: flex;
     flex-direction: column;
@@ -259,7 +259,7 @@
   margin: 0;
   font-size: 0.85rem;
   font-weight: 600;
-  color: #b45309;
+  color: var(--warn-ink);
 }
 
 @media (max-width: 700px) {

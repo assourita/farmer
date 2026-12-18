@@ -1,5 +1,5 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
-import { DecimalPipe, NgFor, NgIf } from '@angular/common';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { DatePipe, DecimalPipe, NgFor, NgIf } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
@@ -15,10 +15,9 @@ import {
   TreasuryTransaction,
 } from '../../../core/models';
 import {
-  EmptyStateComponent,
+  IconComponent,
+  KpiComponent,
   LoadingStateComponent,
-  PageHeaderComponent,
-  StatCardComponent,
 } from '../../../shared';
 import { LabelPipe } from '../../../shared/label.pipe';
 
@@ -32,10 +31,10 @@ import { LabelPipe } from '../../../shared/label.pipe';
     DecimalPipe,
     RouterLink,
     ReactiveFormsModule,
-    PageHeaderComponent,
-    StatCardComponent,
+    DatePipe,
+    IconComponent,
+    KpiComponent,
     LoadingStateComponent,
-    EmptyStateComponent,
   ],
   templateUrl: './accountant-space.component.html',
   styleUrls: ['../shared/space-shell.scss', './accountant-space.component.scss'],
@@ -63,6 +62,24 @@ export class AccountantSpaceComponent implements OnInit {
   readonly busy = signal<string | null>(null);
   readonly payingId = signal<string | null>(null);
   readonly exportBusy = signal(false);
+  readonly showExport = signal(false);
+  readonly clientOpenCount = signal(0);
+  readonly supplierOpenCount = signal(0);
+  readonly firstName = computed(
+    () => this.auth.user()?.first_name || this.auth.user()?.username || ''
+  );
+  /** Factures fournisseurs : autorisées d'abord, puis bloquées chez le gérant. */
+  readonly supplierRows = computed(() => [
+    ...this.authorizedPayables(),
+    ...this.waitingAuth(),
+  ]);
+
+  accountIcon(a: CashAccount): { icon: string; tone: string } {
+    const t = (a.account_type || '').toUpperCase();
+    if (t.includes('BANK')) return { icon: 'building', tone: 'blue' };
+    if (t.includes('MOBILE')) return { icon: 'wallet', tone: 'amber' };
+    return { icon: 'wallet', tone: '' };
+  }
 
   readonly payForm = this.fb.nonNullable.group({
     amount_xof: ['', Validators.required],
@@ -153,6 +170,12 @@ export class AccountantSpaceComponent implements OnInit {
             ['ISSUED', 'PARTIALLY_PAID'].includes(i.status)
           );
           this.openInvoices.set(open.slice(0, 8));
+          this.clientOpenCount.set(
+            open.filter((i) => i.invoice_type !== 'SUPPLIER').length
+          );
+          this.supplierOpenCount.set(
+            open.filter((i) => i.invoice_type === 'SUPPLIER').length
+          );
           this.authorizedPayables.set(
             open
               .filter(
@@ -275,6 +298,7 @@ export class AccountantSpaceComponent implements OnInit {
         a.click();
         URL.revokeObjectURL(url);
         this.msg.set('Export compta CSV téléchargé.');
+        this.showExport.set(false);
         this.exportBusy.set(false);
       },
       error: () => {
@@ -296,6 +320,6 @@ export class AccountantSpaceComponent implements OnInit {
   }
 
   findInvoice(id: string): Invoice | undefined {
-    return this.openInvoices().find((i) => i.id === id);
+    return [...this.supplierRows(), ...this.openInvoices()].find((i) => i.id === id);
   }
 }

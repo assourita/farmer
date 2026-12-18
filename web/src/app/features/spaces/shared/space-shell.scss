@@ -14,8 +14,8 @@
 .space-note {
   margin: 0;
   padding: 0.75rem 1rem;
-  border-left: 3px solid var(--space-accent, var(--accent, #166534));
-  background: color-mix(in srgb, var(--space-accent, var(--accent)) 7%, white);
+  border-left: 3px solid var(--space-accent, var(--accent));
+  background: color-mix(in srgb, var(--space-accent, var(--accent)) 7%, var(--surface));
   border-radius: 0 var(--radius-sm, 8px) var(--radius-sm, 8px) 0;
   font-size: 0.92rem;
 }
@@ -55,7 +55,7 @@
 
     small {
       display: block;
-      color: var(--text-muted, #6b7280);
+      color: var(--muted);
       margin-top: 0.1rem;
     }
   }
@@ -82,8 +82,8 @@
   border-radius: 999px;
   font-size: 0.75rem;
   font-weight: 650;
-  background: color-mix(in srgb, var(--accent, #166534) 12%, white);
-  color: var(--ink, #111);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  color: var(--ink);
 }
 
 .shortcut-grid {
@@ -96,7 +96,7 @@
     align-items: center;
     gap: 0.5rem;
     padding: 0.75rem 0.85rem;
-    border: 1px solid var(--line, #e5e7eb);
+    border: 1px solid var(--line);
     border-radius: var(--radius-sm, 8px);
     text-decoration: none;
     color: var(--ink);
@@ -105,7 +105,7 @@
 
     &:hover {
       border-color: var(--space-accent, var(--accent));
-      background: color-mix(in srgb, var(--space-accent, var(--accent)) 6%, white);
+      background: color-mix(in srgb, var(--space-accent, var(--accent)) 6%, var(--surface));
     }
   }
 }

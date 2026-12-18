@@ -1,155 +1,183 @@
 <section class="page">
   <header class="page-header">
     <div>
-      <p class="crumb">Exploitation</p>
-      <h1>{{ selfOnly() ? 'Mes tâches' : 'Tâches' }}</h1>
-      <p *ngIf="!selfOnly()">
-        Création, assignation, suivi des statuts — les retards sont recalculés à l’ouverture
-      </p>
-      <p *ngIf="selfOnly()">Vos tâches assignées — démarrer et terminer uniquement</p>
+      <p class="crumb">{{ selfOnly() ? 'Mon travail' : 'Opérations' }}</p>
+      <h1>{{ selfOnly() ? 'Mes tâches' : 'Équipe et tâches' }}</h1>
+      <p>{{ selfOnly() ? 'Vos tâches et celles qui restent à prendre.' : 'Qui fait quoi, et pour quand.' }}</p>
+    </div>
+    <div class="header-actions" *ngIf="canManage()">
+      <a class="btn-o" routerLink="/app/employees" *ngIf="canSeeEmployees()">Employés</a>
+      <button type="button" class="with-icon" (click)="adding.set(true)">
+        <app-icon name="plus" [size]="16"></app-icon> Nouvelle tâche
+      </button>
     </div>
   </header>
 
-  <p class="error" *ngIf="error()">{{ error() }}</p>
-  <p class="ok" *ngIf="message()">{{ message() }}</p>
+  <div class="segmented" *ngIf="canManage()" role="group" aria-label="Affichage">
+    <button type="button" [class.active]="view() === 'list'" (click)="show('list')">Liste</button>
+    <button type="button" [class.active]="view() === 'week'" (click)="show('week')">Semaine</button>
+  </div>
 
-  <div class="split-forms" *ngIf="canManage() || canManageEmployees()">
-    <form
-      class="panel"
-      *ngIf="canManage()"
-      [formGroup]="form"
-      (ngSubmit)="create()"
+  <ng-container *ngIf="view() === 'list'">
+    <nav class="utabs" aria-label="Statut">
+      <button
+        type="button"
+        *ngFor="let s of statuses"
+        [class.active]="(tasks.filters()['status'] || '') === s.code"
+        (click)="tasks.setFilter('status', s.code)"
+      >
+        {{ s.label }}
+      </button>
+    </nav>
+
+    <app-list-tools
+      [store]="tasks"
+      placeholder="Rechercher une tâche"
+      [columns]="canManage() ? columns : []"
+      fileName="taches"
     >
-      <h2>Nouvelle tâche</h2>
-      <label>Titre <input formControlName="title" /></label>
-      <label>Description <input formControlName="description" /></label>
+      <select
+        *ngIf="canManage()"
+        aria-label="Personne"
+        [value]="tasks.filters()['assigned_employee'] || ''"
+        (change)="tasks.setFilter('assigned_employee', $any($event.target).value)"
+      >
+        <option value="">Toute l’équipe</option>
+        <option *ngFor="let e of employees()" [value]="e.id">{{ e.full_name }}</option>
+      </select>
+    </app-list-tools>
+
+    <section class="card">
+      <div class="task-cards" *ngIf="!tasks.failed()">
+        <article
+          *ngFor="let t of tasks.items()"
+          [class.overdue]="t.status === 'OVERDUE'"
+          [class.progress]="t.status === 'IN_PROGRESS'"
+          [class.done]="t.status === 'COMPLETED' || t.status === 'CANCELLED'"
+        >
+          <div class="grow">
+            <strong>{{ t.title }}</strong>
+            <small *ngIf="t.description">{{ t.description }}</small>
+            <small class="meta">
+              <span class="pill" [class]="t.status | tone">{{
+                t.status === 'TODO' ? 'À faire' : (t.status | label: 'f')
+              }}</span>
+              <span *ngIf="t.due_at">{{ t.due_at | date: 'EEE d MMM, HH:mm' }}</span>
+              <span>{{ t.assigned_employee_name || (t.assigned_user ? '' : 'À prendre') }}</span>
+              <span *ngIf="t.priority === 'HIGH' || t.priority === 'URGENT'" class="prio">
+                Priorité {{ priorityLabel(t.priority).toLowerCase() }}
+              </span>
+              <a *ngIf="t.animal" class="link" [routerLink]="['/app/animals', t.animal]">Voir l’animal</a>
+            </small>
+          </div>
+          <button
+            type="button"
+            class="ghost"
+            *ngIf="canManage() && t.status !== 'COMPLETED' && t.status !== 'CANCELLED'"
+            [disabled]="busy() === t.id"
+            (click)="setStatus(t, 'CANCELLED')"
+          >
+            Annuler
+          </button>
+          <button
+            type="button"
+            class="btn-o"
+            *ngIf="t.status === 'TODO'"
+            [disabled]="busy() === t.id"
+            (click)="setStatus(t, 'IN_PROGRESS')"
+          >
+            Commencer
+          </button>
+          <button
+            type="button"
+            *ngIf="t.status === 'IN_PROGRESS' || t.status === 'OVERDUE'"
+            [disabled]="busy() === t.id"
+            (click)="setStatus(t, 'COMPLETED')"
+          >
+            C’est fait
+          </button>
+        </article>
+      </div>
+      <app-pager [store]="tasks" empty="Aucune tâche."></app-pager>
+    </section>
+  </ng-container>
+
+  <section class="card" *ngIf="view() === 'week'">
+    <div class="week-head">
+      <button type="button" class="ghost" aria-label="Semaine précédente" (click)="moveWeek(-1)">
+        <app-icon name="chevrons-left" [size]="16"></app-icon>
+      </button>
+      <strong>
+        Semaine du {{ days()[0] | date: 'd MMMM' }} au {{ days()[6] | date: 'd MMMM y' }}
+      </strong>
+      <button type="button" class="ghost" aria-label="Semaine suivante" (click)="moveWeek(1)">
+        <app-icon name="chevrons-right" [size]="16"></app-icon>
+      </button>
+      <button type="button" class="ghost" (click)="moveWeek(0)">Cette semaine</button>
+    </div>
+    <div class="week-wrap">
+      <table class="week" [class.loading]="weekLoading()">
+        <thead>
+          <tr>
+            <th>Personne</th>
+            <th *ngFor="let d of days()" [class.today]="d.toDateString() === todayKey">
+              {{ d | date: 'EEE d' }}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let p of planning()">
+            <th scope="row">
+              {{ p.name }}
+              <small>{{ p.total }} tâche{{ p.total > 1 ? 's' : '' }}</small>
+            </th>
+            <td
+              *ngFor="let list of p.days; let i = index"
+              [class.today]="days()[i].toDateString() === todayKey"
+            >
+              <span
+                class="slot"
+                *ngFor="let t of list"
+                [class.late]="t.status === 'OVERDUE'"
+                [class.done]="t.status === 'COMPLETED'"
+                [title]="t.description || t.title"
+              >
+                <b>{{ t.due_at | date: 'HH:mm' }}</b> {{ t.title }}
+              </span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="hint">Seules les tâches avec une échéance apparaissent dans le planning.</p>
+  </section>
+
+  <app-drawer title="Nouvelle tâche" [open]="adding()" (closed)="adding.set(false)">
+    <form class="drawer-form" [formGroup]="form" (ngSubmit)="create()">
+      <label>Titre <input formControlName="title" placeholder="Ex. Nettoyer les abreuvoirs" /></label>
       <label>
-        Priorité
-        <select formControlName="priority">
-          <option value="LOW">Basse</option>
-          <option value="MEDIUM">Moyenne</option>
-          <option value="HIGH">Haute</option>
-          <option value="URGENT">Urgente</option>
-        </select>
-      </label>
-      <label>Échéance <input type="datetime-local" formControlName="due_at" /></label>
-      <label>
-        Assigné à
+        Assigner à
         <select formControlName="assigned_employee">
-          <option value="">— non assigné —</option>
+          <option value="">Personne pour l’instant</option>
           <option *ngFor="let e of employees()" [value]="e.id">
-            {{ e.full_name }} ({{ e.job_title }})
+            {{ e.full_name }}{{ e.job_title ? ' (' + e.job_title + ')' : '' }}
           </option>
         </select>
       </label>
-      <button type="submit" [disabled]="form.invalid">Créer</button>
+      <div class="two">
+        <label>Échéance <input type="datetime-local" formControlName="due_at" /></label>
+        <label>
+          Priorité
+          <select formControlName="priority">
+            <option value="LOW">Basse</option>
+            <option value="MEDIUM">Moyenne</option>
+            <option value="HIGH">Haute</option>
+            <option value="URGENT">Urgente</option>
+          </select>
+        </label>
+      </div>
+      <label>Consignes <textarea rows="4" formControlName="description"></textarea></label>
+      <button type="submit" [disabled]="form.invalid || busy() === 'create'">Créer la tâche</button>
     </form>
-
-    <form
-      class="panel"
-      *ngIf="canManageEmployees()"
-      [formGroup]="employeeForm"
-      (ngSubmit)="createEmployee()"
-    >
-      <h2>Nouvel employé (rapide)</h2>
-      <label>Prénom <input formControlName="first_name" /></label>
-      <label>Nom <input formControlName="last_name" /></label>
-      <label>Poste <input formControlName="job_title" /></label>
-      <label>Téléphone <input formControlName="phone" /></label>
-      <button type="submit" [disabled]="employeeForm.invalid">Ajouter employé</button>
-    </form>
-  </div>
-
-  <div class="filters">
-    <button type="button" [class.active]="statusFilter() === ''" (click)="setFilter('')">
-      Toutes
-    </button>
-    <button type="button" [class.active]="statusFilter() === 'TODO'" (click)="setFilter('TODO')">
-      À faire
-    </button>
-    <button
-      type="button"
-      [class.active]="statusFilter() === 'IN_PROGRESS'"
-      (click)="setFilter('IN_PROGRESS')"
-    >
-      En cours
-    </button>
-    <button
-      type="button"
-      [class.active]="statusFilter() === 'OVERDUE'"
-      (click)="setFilter('OVERDUE')"
-    >
-      En retard
-    </button>
-    <button
-      type="button"
-      [class.active]="statusFilter() === 'COMPLETED'"
-      (click)="setFilter('COMPLETED')"
-    >
-      Terminées
-    </button>
-  </div>
-
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th>Titre</th>
-          <th>Statut</th>
-          <th>Priorité</th>
-          <th>Assigné</th>
-          <th>Échéance</th>
-          <th>Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let t of tasks()" [class.warn]="t.status === 'OVERDUE'">
-          <td>
-            <strong>{{ t.title }}</strong>
-            <div class="desc" *ngIf="t.description">{{ t.description }}</div>
-            <a
-              *ngIf="t.animal"
-              class="link"
-              [routerLink]="['/app/animals', t.animal]"
-            >
-              Voir l’animal
-            </a>
-          </td>
-          <td><span class="pill">{{ statusLabel(t.status) }}</span></td>
-          <td>{{ priorityLabel(t.priority) }}</td>
-          <td>{{ t.assigned_employee_name || '—' }}</td>
-          <td>{{ t.due_at ? (t.due_at | date: 'short') : '—' }}</td>
-          <td class="actions">
-            <button
-              type="button"
-              *ngIf="t.status === 'TODO' || t.status === 'OVERDUE'"
-              (click)="setStatus(t, 'IN_PROGRESS')"
-            >
-              Démarrer
-            </button>
-            <button
-              type="button"
-              *ngIf="t.status === 'IN_PROGRESS' || t.status === 'OVERDUE'"
-              (click)="setStatus(t, 'COMPLETED')"
-            >
-              Terminer
-            </button>
-            <button
-              type="button"
-              class="danger"
-              *ngIf="
-                canManage() &&
-                t.status !== 'COMPLETED' &&
-                t.status !== 'CANCELLED'
-              "
-              (click)="setStatus(t, 'CANCELLED')"
-            >
-              Annuler
-            </button>
-          </td>
-        </tr>
-      </tbody>
-    </table>
-    <p class="empty" *ngIf="!tasks().length">Aucune tâche.</p>
-  </div>
+  </app-drawer>
 </section>

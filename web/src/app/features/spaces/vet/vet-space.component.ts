@@ -1,5 +1,5 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
-import { DatePipe, NgFor, NgIf } from '@angular/common';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { DatePipe, DecimalPipe, NgFor, NgIf } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
@@ -13,10 +13,9 @@ import {
   HealthReminder,
 } from '../../../core/models';
 import {
-  EmptyStateComponent,
+  IconComponent,
+  KpiComponent,
   LoadingStateComponent,
-  PageHeaderComponent,
-  StatCardComponent,
 } from '../../../shared';
 import { LabelPipe } from '../../../shared/label.pipe';
 
@@ -30,10 +29,10 @@ import { LabelPipe } from '../../../shared/label.pipe';
     DatePipe,
     RouterLink,
     ReactiveFormsModule,
-    PageHeaderComponent,
-    StatCardComponent,
+    DecimalPipe,
+    IconComponent,
+    KpiComponent,
     LoadingStateComponent,
-    EmptyStateComponent,
   ],
   templateUrl: './vet-space.component.html',
   styleUrls: ['../shared/space-shell.scss', './vet-space.component.scss'],
@@ -52,6 +51,38 @@ export class VetSpaceComponent implements OnInit {
   readonly atRisk = signal<Animal[]>([]);
   readonly tasks = signal<FarmTask[]>([]);
   readonly busy = signal<string | null>(null);
+  readonly showForm = signal(false);
+  readonly showNeed = signal(false);
+  readonly pendingTotal = signal(0);
+  readonly reminders7 = signal(0);
+  readonly monthCost = signal(0);
+  readonly firstName = computed(
+    () => this.auth.user()?.first_name || this.auth.user()?.username || ''
+  );
+
+  /** Écart en jours entre aujourd'hui et l'échéance (négatif = en retard). */
+  dayDelta(date: string | null): number | null {
+    if (!date) return null;
+    const d = new Date(date + (date.length === 10 ? 'T00:00:00' : ''));
+    const t = new Date();
+    t.setHours(0, 0, 0, 0);
+    return Math.round((d.getTime() - t.getTime()) / 86400000);
+  }
+
+  deltaLabel(date: string | null): string {
+    const n = this.dayDelta(date);
+    if (n == null) return '';
+    if (n === 0) return 'Aujourd’hui';
+    return n > 0 ? `J-${n}` : `J+${-n}`;
+  }
+
+  deltaTone(date: string | null): string {
+    const n = this.dayDelta(date);
+    if (n == null) return 'grey';
+    if (n < 0) return 'red';
+    if (n <= 3) return 'amber';
+    return 'green';
+  }
 
   readonly form = this.fb.nonNullable.group({
     animal: ['', Validators.required],
@@ -98,8 +129,26 @@ export class VetSpaceComponent implements OnInit {
         this.pending.set(
           all.filter((h) => h.validation_status === 'PENDING').slice(0, 10)
         );
+        this.pendingTotal.set(
+          all.filter((h) => h.validation_status === 'PENDING').length
+        );
         this.recent.set(all.slice(0, 8));
-        this.reminders.set((res.reminders.results || []).slice(0, 8));
+        const rem = [...(res.reminders.results || [])].sort((a, b) =>
+          (a.next_action_at || '').localeCompare(b.next_action_at || '')
+        );
+        this.reminders.set(rem.slice(0, 8));
+        this.reminders7.set(
+          rem.filter((r) => {
+            const n = this.dayDelta(r.next_action_at);
+            return n != null && n <= 7;
+          }).length
+        );
+        const ym = new Date().toISOString().slice(0, 7);
+        this.monthCost.set(
+          all
+            .filter((h) => (h.recorded_at || '').startsWith(ym))
+            .reduce((n, h) => n + Number(h.cost_xof || 0), 0)
+        );
         const animals = res.animals.results || [];
         this.animals.set(animals);
         this.atRisk.set(
@@ -164,6 +213,7 @@ export class VetSpaceComponent implements OnInit {
       .subscribe({
         next: () => {
           this.msg.set('Acte sanitaire enregistré.');
+          this.showForm.set(false);
           this.form.patchValue({
             diagnosis: '',
             medication: '',
@@ -184,6 +234,7 @@ export class VetSpaceComponent implements OnInit {
       observations: `Suivi ${a.status}`,
     });
     this.msg.set(`Acte prérempli pour ${a.internal_id}.`);
+    this.showForm.set(true);
   }
 
   prefillFromReminder(r: HealthReminder): void {
@@ -196,6 +247,7 @@ export class VetSpaceComponent implements OnInit {
         next_action_at: '',
       });
       this.msg.set('Acte prérempli depuis le rappel.');
+      this.showForm.set(true);
     }
   }
 
@@ -236,6 +288,7 @@ export class VetSpaceComponent implements OnInit {
             next: () => {
               this.msg.set('Besoin matériel soumis au gérant.');
               this.needForm.reset({ description: '', quantity: '1' });
+              this.showNeed.set(false);
             },
             error: () => this.msg.set('Demande créée mais non soumise.'),
           });

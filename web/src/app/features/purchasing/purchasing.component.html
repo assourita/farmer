@@ -3,180 +3,205 @@
     <div>
       <p class="crumb">{{ needOnly() ? 'Exploitation' : 'Commercial' }}</p>
       <h1>{{ needOnly() ? 'Besoins matériels' : 'Achats' }}</h1>
-      <p *ngIf="!needOnly()">
-        Demande → approbation gérant → commande → réception → facture
+      <p>
+        {{
+          needOnly()
+            ? 'Signalez un besoin : le gérant l’approuve, puis le magasinier le réceptionne.'
+            : 'De la demande à la réception, avec l’accord du gérant'
+        }}
       </p>
-      <p *ngIf="needOnly()">
-        Signalez un besoin — le gérant approuve, le magasinier réceptionne.
-      </p>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="with-icon" *ngIf="canRequest()" (click)="adding.set(true)">
+        <app-icon name="plus" [size]="16"></app-icon>
+        {{ needOnly() ? 'Signaler un besoin' : 'Nouvelle demande' }}
+      </button>
     </div>
   </header>
 
-  <p class="error" *ngIf="error()">{{ error() }}</p>
-  <p class="ok" *ngIf="message()">{{ message() }}</p>
-  <p class="hint" *ngIf="canApprove()">Vous êtes gérant : vous pouvez approuver / rejeter.</p>
-
-  <form
-    class="panel"
-    *ngIf="canRequest()"
-    [formGroup]="form"
-    (ngSubmit)="create()"
-  >
-    <h2>{{ needOnly() ? 'Nouveau besoin' : '1. Nouvelle demande' }}</h2>
-    <div class="grid">
-      <label>
-        Catégorie
-        <select formControlName="category">
-          <option *ngIf="needOnly()" value="MEDICINE">Médicaments</option>
-          <option *ngIf="needOnly()" value="VACCINE">Vaccins</option>
-          <option *ngIf="needOnly()" value="EQUIPMENT">Matériel</option>
-          <option *ngIf="needOnly()" value="OTHER">Autres</option>
-          <option *ngIf="!needOnly()" value="FEED">Aliments</option>
-          <option *ngIf="!needOnly()" value="MEDICINE">Médicaments</option>
-          <option *ngIf="!needOnly()" value="EQUIPMENT">Équipements</option>
-          <option *ngIf="!needOnly()" value="OTHER">Autres</option>
-        </select>
-      </label>
-      <label *ngIf="!needOnly()">
-        Fournisseur
-        <select formControlName="supplier">
-          <option value="">— optionnel au brouillon —</option>
-          <option *ngFor="let p of partners()" [value]="p.id">{{ p.name }}</option>
-        </select>
-      </label>
-      <label>Désignation <input formControlName="description" /></label>
-      <label>Quantité <input formControlName="quantity" /></label>
-      <label *ngIf="!needOnly()">
-        Prix unitaire (FCFA) <input formControlName="unit_price_xof" />
-      </label>
-      <label>Notes <input formControlName="notes" /></label>
-    </div>
-    <button type="submit" [disabled]="form.invalid">
-      {{ needOnly() ? 'Envoyer au gérant' : 'Créer brouillon' }}
+  <div class="utabs" *ngIf="!needOnly() && canSeeOrders()">
+    <button type="button" [class.active]="tab() === 'requests'" (click)="tab.set('requests')">
+      Demandes <span class="count">{{ requests.total() }}</span>
     </button>
-  </form>
+    <button type="button" [class.active]="tab() === 'orders'" (click)="tab.set('orders')">
+      Commandes <span class="count">{{ orders.total() }}</span>
+    </button>
+  </div>
 
-  <section class="panel">
-    <h2>{{ needOnly() ? 'Mes demandes' : '2. Demandes d’achat' }}</h2>
-    <div class="table-wrap flat">
-      <table>
+  <ng-container *ngIf="tab() === 'requests'">
+    <app-list-tools
+      [store]="requests"
+      placeholder="N°, article ou fournisseur"
+      [columns]="requestColumns"
+      fileName="demandes-achat"
+    >
+      <select
+        aria-label="Statut"
+        [value]="requests.filters()['status'] || ''"
+        (change)="requests.setFilter('status', $any($event.target).value)"
+      >
+        <option value="">Tous les statuts</option>
+        <option *ngFor="let s of requestStatuses" [value]="s">{{ s | label: 'f' }}</option>
+      </select>
+    </app-list-tools>
+
+    <div class="table-wrap">
+      <table class="stack" *ngIf="requests.items().length && !requests.failed()">
         <thead>
           <tr>
             <th>N°</th>
-            <th>Statut</th>
+            <th>Besoin</th>
             <th *ngIf="!needOnly()">Fournisseur</th>
-            <th>Catégorie</th>
-            <th *ngIf="!needOnly()">Total</th>
-            <th>Actions</th>
+            <th>Statut</th>
+            <th class="num" *ngIf="!needOnly()">Total estimé</th>
+            <th></th>
           </tr>
         </thead>
         <tbody>
-          <tr *ngFor="let r of requests()">
-            <td>{{ r.number }}</td>
-            <td><span class="pill">{{ statusLabel(r.status) }}</span></td>
-            <td *ngIf="!needOnly()">{{ supplierName(r.supplier) }}</td>
-            <td>{{ r.category | label }}</td>
-            <td *ngIf="!needOnly()">
+          <tr *ngFor="let r of requests.items()">
+            <td data-label="N°">
+              {{ r.number }} <small *ngIf="r.requested_by_name">{{ r.requested_by_name }}</small>
+            </td>
+            <td class="need" data-label="Besoin">
+              {{ summary(r) }} <small>{{ r.category | label }}</small>
+            </td>
+            <td data-label="Fournisseur" *ngIf="!needOnly()">{{ r.supplier_name || '—' }}</td>
+            <td data-label="Statut">
+              <span class="pill" [class]="r.status | tone">{{ r.status | label: 'f' }}</span>
+              <small *ngIf="r.status === 'REJECTED' && r.rejection_reason">
+                {{ r.rejection_reason }}
+              </small>
+            </td>
+            <td class="num" data-label="Total estimé" *ngIf="!needOnly()">
               {{ r.total_estimated_xof | number: '1.0-0' }} FCFA
             </td>
             <td class="actions">
               <button
                 type="button"
-                *ngIf="
-                  canRequest() &&
-                  (r.status === 'DRAFT' || r.status === 'REJECTED')
-                "
+                *ngIf="canRequest() && (r.status === 'DRAFT' || r.status === 'REJECTED')"
                 (click)="submit(r.id)"
               >
                 Soumettre
               </button>
-              <button
-                type="button"
-                *ngIf="r.status === 'PENDING_APPROVAL' && canApprove()"
-                (click)="approve(r.id)"
-              >
-                Approuver
-              </button>
-              <button
-                type="button"
-                class="danger"
-                *ngIf="r.status === 'PENDING_APPROVAL' && canApprove()"
-                (click)="reject(r.id)"
-              >
-                Rejeter
-              </button>
+              <ng-container *ngIf="r.status === 'PENDING_APPROVAL' && canApprove()">
+                <button type="button" (click)="approve(r.id)">Approuver</button>
+                <button type="button" class="danger" (click)="reject(r.id)">Rejeter</button>
+              </ng-container>
               <button
                 type="button"
                 *ngIf="r.status === 'APPROVED' && canCreateOrder()"
                 (click)="createOrder(r.id)"
               >
-                Créer commande
+                Créer la commande
               </button>
-              <span *ngIf="needOnly() && r.status === 'PENDING_APPROVAL'">
-                En attente
-              </span>
             </td>
           </tr>
         </tbody>
       </table>
-      <p class="empty" *ngIf="!requests().length">
-        {{ needOnly() ? 'Aucun besoin signalé.' : 'Aucune demande.' }}
-      </p>
+      <app-pager
+        [store]="requests"
+        [empty]="needOnly() ? 'Aucun besoin signalé.' : 'Aucune demande.'"
+      ></app-pager>
     </div>
-  </section>
+  </ng-container>
 
-  <section class="panel" *ngIf="!needOnly() && (canViewPurchases() || canDoReceive())">
-    <h2>3. Commandes · réception · facture</h2>
-    <div class="table-wrap flat">
-      <table>
+  <ng-container *ngIf="tab() === 'orders'">
+    <app-list-tools
+      [store]="orders"
+      placeholder="N° ou fournisseur"
+      [columns]="orderColumns"
+      fileName="commandes"
+    >
+      <select
+        aria-label="Statut"
+        [value]="orders.filters()['status'] || ''"
+        (change)="orders.setFilter('status', $any($event.target).value)"
+      >
+        <option value="">Tous les statuts</option>
+        <option *ngFor="let s of orderStatuses" [value]="s">{{ s | label: 'f' }}</option>
+      </select>
+    </app-list-tools>
+
+    <div class="table-wrap">
+      <table class="stack" *ngIf="orders.items().length && !orders.failed()">
         <thead>
           <tr>
             <th>N°</th>
-            <th>Statut</th>
             <th>Fournisseur</th>
-            <th>Total</th>
-            <th>Reçu</th>
-            <th>Actions</th>
+            <th>Articles</th>
+            <th>Statut</th>
+            <th class="num">Total</th>
+            <th></th>
           </tr>
         </thead>
         <tbody>
-          <ng-container *ngFor="let o of orders()">
-            <tr>
-              <td>{{ o.number }}</td>
-              <td><span class="pill" [class]="o.status | tone">{{ o.status | label: 'f' }}</span></td>
-              <td>{{ supplierName(o.supplier) }}</td>
-              <td>{{ o.total_xof | number: '1.0-0' }} FCFA</td>
-              <td>
-                <span *ngFor="let i of o.items; let last = last">
-                  {{ i.quantity_received }}/{{ i.quantity_ordered }}{{ last ? '' : ', ' }}
-                </span>
-              </td>
-              <td class="actions">
-                <button type="button" *ngIf="canReceive(o)" (click)="receive(o)">
-                  Réceptionner
-                </button>
-                <button type="button" *ngIf="canInvoice(o)" (click)="invoice(o)">
-                  Facturer
-                </button>
-              </td>
-            </tr>
-            <tr class="lines" *ngIf="o.items?.length">
-              <td colspan="6">
-                <ul>
-                  <li *ngFor="let i of o.items">
-                    {{ i.description }} — {{ i.quantity_ordered }} {{ i.unit }} ×
-                    {{ i.unit_price_xof | number: '1.0-0' }} FCFA
-                    (reçu {{ i.quantity_received }})
-                  </li>
-                </ul>
-              </td>
-            </tr>
-          </ng-container>
+          <tr *ngFor="let o of orders.items()">
+            <td data-label="N°">{{ o.number }}</td>
+            <td data-label="Fournisseur">{{ o.supplier_name || '—' }}</td>
+            <td class="need" data-label="Articles">
+              <div *ngFor="let i of o.items">
+                {{ i.description }}
+                <small>
+                  {{ i.quantity_received | number: '1.0-3' }} sur
+                  {{ i.quantity_ordered | number: '1.0-3' }} {{ i.unit }} reçus ·
+                  {{ i.unit_price_xof | number: '1.0-0' }} FCFA l’unité
+                </small>
+              </div>
+            </td>
+            <td data-label="Statut">
+              <span class="pill" [class]="o.status | tone">{{ o.status | label: 'f' }}</span>
+            </td>
+            <td class="num" data-label="Total">{{ o.total_xof | number: '1.0-0' }} FCFA</td>
+            <td class="actions">
+              <button type="button" *ngIf="canReceive(o)" (click)="receive(o)">Réceptionner</button>
+              <button type="button" class="ghost" *ngIf="canInvoice(o)" (click)="invoice(o)">
+                Facturer
+              </button>
+            </td>
+          </tr>
         </tbody>
       </table>
-      <p class="empty" *ngIf="!orders().length">
-        Aucune commande. Approuvez une demande puis créez la commande.
-      </p>
+      <app-pager
+        [store]="orders"
+        empty="Aucune commande. Elles se créent depuis une demande approuvée."
+      ></app-pager>
     </div>
-  </section>
+  </ng-container>
+
+  <app-drawer
+    [title]="needOnly() ? 'Signaler un besoin' : 'Nouvelle demande d’achat'"
+    [open]="adding()"
+    (closed)="adding.set(false)"
+  >
+    <form class="drawer-form" [formGroup]="form" (ngSubmit)="create()">
+      <label>Désignation <input formControlName="description" /></label>
+      <label>
+        Catégorie
+        <select formControlName="category">
+          <option value="FEED" *ngIf="!needOnly()">Aliments</option>
+          <option value="MEDICINE">Médicaments</option>
+          <option value="VACCINE">Vaccins</option>
+          <option value="EQUIPMENT">Équipements</option>
+          <option value="OTHER">Autre</option>
+        </select>
+      </label>
+      <label>Quantité <input inputmode="decimal" formControlName="quantity" /></label>
+      <ng-container *ngIf="!needOnly()">
+        <label>
+          Prix unitaire (FCFA) <input inputmode="numeric" formControlName="unit_price_xof" />
+        </label>
+        <label>
+          Fournisseur
+          <select formControlName="supplier">
+            <option value="">À choisir plus tard</option>
+            <option *ngFor="let p of partners()" [value]="p.id">{{ p.name }}</option>
+          </select>
+        </label>
+      </ng-container>
+      <label>Notes <input formControlName="notes" /></label>
+      <button type="submit" [disabled]="form.invalid || saving()">
+        {{ needOnly() ? 'Envoyer au gérant' : 'Créer le brouillon' }}
+      </button>
+    </form>
+  </app-drawer>
 </section>

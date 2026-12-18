@@ -21,16 +21,16 @@ label {
 
   button {
     border: 1px solid var(--line);
-    background: #fff;
+    background: var(--surface);
     border-radius: 8px;
     padding: 0.4rem 0.75rem;
     font-weight: 600;
     cursor: pointer;
 
     &.active {
-      border-color: var(--accent, #166534);
-      background: color-mix(in srgb, var(--accent, #166534) 12%, white);
-      color: var(--accent, #166534);
+      border-color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+      color: var(--accent);
     }
   }
 }

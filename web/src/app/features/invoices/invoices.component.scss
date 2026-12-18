@@ -1,34 +1,16 @@
-.actions {
-  display: flex;
-  gap: 0.35rem;
-  flex-wrap: wrap;
-
-  button {
-    padding: 0.4rem 0.65rem;
-    font-size: 0.85rem;
-  }
-}
-
-
-.pay-row td {
-  white-space: normal;
-  background: #f4faf6;
-}
-
-.pay-form {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 0.75rem;
-  align-items: end;
-}
-
-.pay-actions {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-}
-
-.empty {
-  margin: 0.75rem 1rem;
+td small {
+  display: block;
   color: var(--muted);
+}
+
+/* Sur ordinateur, la cellule reste une vraie cellule : lignes alignées. */
+@media (min-width: 701px) {
+  td.actions {
+    display: table-cell;
+    text-align: right;
+
+    button + button {
+      margin-left: 0.35rem;
+    }
+  }
 }

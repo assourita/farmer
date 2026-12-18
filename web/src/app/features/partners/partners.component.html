@@ -3,98 +3,115 @@
     <div>
       <p class="crumb">Commercial</p>
       <h1>Partenaires</h1>
-      <p>Clients / fournisseurs — soldes dérivés des factures (FCFA)</p>
+      <p>Clients, fournisseurs et prestataires de la ferme</p>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="with-icon" *ngIf="canManage()" (click)="adding.set(true)">
+        <app-icon name="plus" [size]="16"></app-icon> Ajouter un partenaire
+      </button>
     </div>
   </header>
 
-  <p class="error" *ngIf="error()">{{ error() }}</p>
-  <p class="ok" *ngIf="message()">{{ message() }}</p>
-
-  <form
-    class="panel"
-    *ngIf="canManage()"
-    [formGroup]="form"
-    (ngSubmit)="create()"
+  <app-list-tools
+    [store]="partners"
+    placeholder="Nom, téléphone ou ville"
+    [columns]="columns()"
+    fileName="partenaires"
   >
-    <div class="grid">
-      <label>Nom <input formControlName="name" /></label>
-      <label>
-        Type
-        <select formControlName="partner_type">
-          <option value="CLIENT">Client</option>
-          <option value="SUPPLIER">Fournisseur</option>
-          <option value="CLIENT_SUPPLIER">Client & fournisseur</option>
-          <option value="SERVICE_PROVIDER">Prestataire</option>
-          <option value="TRANSPORTER">Transporteur</option>
-        </select>
-      </label>
-      <label>Téléphone <input formControlName="phone" /></label>
-      <label>Ville <input formControlName="city" /></label>
-    </div>
-    <button type="submit" [disabled]="form.invalid">Enregistrer</button>
-  </form>
+    <select
+      aria-label="Type"
+      [value]="partners.filters()['partner_type'] || ''"
+      (change)="partners.setFilter('partner_type', $any($event.target).value)"
+    >
+      <option value="">Tous les types</option>
+      <option *ngFor="let t of types" [value]="t">{{ t | label }}</option>
+    </select>
+  </app-list-tools>
 
   <div class="table-wrap">
-    <table>
+    <table class="stack" *ngIf="partners.items().length && !partners.failed()">
       <thead>
         <tr>
           <th>Nom</th>
           <th>Type</th>
           <th>Téléphone</th>
           <th>Ville</th>
-          <th>Créances</th>
-          <th>Dettes</th>
-          <th></th>
+          <th class="num" *ngIf="canSeeBalances()">Nous doit</th>
+          <th class="num" *ngIf="canSeeBalances()">Nous devons</th>
         </tr>
       </thead>
       <tbody>
-        <tr *ngFor="let p of partners()">
-          <td>{{ p.name }}</td>
-          <td>{{ typeLabel(p.partner_type) }}</td>
-          <td>{{ p.phone || '—' }}</td>
-          <td>{{ p.city || '—' }}</td>
-          <td>{{ p.receivable_xof | number: '1.0-0' }}</td>
-          <td>{{ p.payable_xof | number: '1.0-0' }}</td>
-          <td><button type="button" class="ghost" (click)="open(p)">Détail</button></td>
+        <tr *ngFor="let p of partners.items()">
+          <td data-label="Nom">
+            <button type="button" class="link" (click)="open(p)">{{ p.name }}</button>
+          </td>
+          <td data-label="Type">{{ p.partner_type | label }}</td>
+          <td data-label="Téléphone">{{ p.phone || '—' }}</td>
+          <td data-label="Ville">{{ p.city || '—' }}</td>
+          <td class="num" data-label="Nous doit" *ngIf="canSeeBalances()">
+            {{ p.receivable_xof | number: '1.0-0' }} FCFA
+          </td>
+          <td class="num" data-label="Nous devons" *ngIf="canSeeBalances()">
+            {{ p.payable_xof | number: '1.0-0' }} FCFA
+          </td>
         </tr>
       </tbody>
     </table>
-    <p class="empty" *ngIf="!partners().length">Aucun partenaire.</p>
+    <app-pager [store]="partners" empty="Aucun partenaire."></app-pager>
   </div>
 
-  <aside class="panel detail" *ngIf="selected() as p">
-    <div class="section-head">
-      <h2>{{ p.name }}</h2>
-      <button type="button" class="ghost" (click)="closeDetail()">Fermer</button>
-    </div>
-    <p>{{ typeLabel(p.partner_type) }} · {{ p.phone || 'sans tél.' }} · {{ p.city || '—' }}</p>
-    <ng-container *ngIf="selectedBalance() as b">
-      <div class="balance-grid">
+  <app-drawer title="Nouveau partenaire" [open]="adding()" (closed)="adding.set(false)">
+    <form class="drawer-form" [formGroup]="form" (ngSubmit)="create()">
+      <label>Nom <input formControlName="name" /></label>
+      <label>
+        Type
+        <select formControlName="partner_type">
+          <option *ngFor="let t of types" [value]="t">{{ t | label }}</option>
+        </select>
+      </label>
+      <label>Téléphone <input type="tel" formControlName="phone" /></label>
+      <label>Ville <input formControlName="city" /></label>
+      <button type="submit" [disabled]="form.invalid || saving()">Enregistrer</button>
+    </form>
+  </app-drawer>
+
+  <app-drawer
+    [title]="selected()?.name || 'Partenaire'"
+    [subtitle]="(selected()?.partner_type | label) + ' · ' + (selected()?.city || 'ville non renseignée')"
+    [open]="!!selected()"
+    (closed)="selected.set(null)"
+  >
+    <ng-container *ngIf="selected() as p">
+      <p>
+        <a class="link" *ngIf="p.phone; else noPhone" [href]="'tel:' + p.phone">{{ p.phone }}</a>
+        <ng-template #noPhone>Téléphone non renseigné</ng-template>
+      </p>
+      <div class="balance-grid" *ngIf="selectedBalance() as b">
         <article>
-          <span>Créance client</span>
+          <span>Nous doit</span>
           <strong>{{ b.receivable_xof | number: '1.0-0' }} FCFA</strong>
         </article>
         <article>
-          <span>Dette fournisseur</span>
+          <span>Nous devons</span>
           <strong>{{ b.payable_xof | number: '1.0-0' }} FCFA</strong>
         </article>
         <article>
-          <span>Facturé client</span>
-          <strong>{{ b.customer_invoiced_xof | number: '1.0-0' }}</strong>
+          <span>Facturé au client</span>
+          <strong>{{ b.customer_invoiced_xof | number: '1.0-0' }} FCFA</strong>
         </article>
         <article>
-          <span>Payé client</span>
-          <strong>{{ b.customer_paid_xof | number: '1.0-0' }}</strong>
+          <span>Payé par le client</span>
+          <strong>{{ b.customer_paid_xof | number: '1.0-0' }} FCFA</strong>
         </article>
         <article>
-          <span>Facturé fournisseur</span>
-          <strong>{{ b.supplier_invoiced_xof | number: '1.0-0' }}</strong>
+          <span>Facturé par le fournisseur</span>
+          <strong>{{ b.supplier_invoiced_xof | number: '1.0-0' }} FCFA</strong>
         </article>
         <article>
-          <span>Payé fournisseur</span>
-          <strong>{{ b.supplier_paid_xof | number: '1.0-0' }}</strong>
+          <span>Payé au fournisseur</span>
+          <strong>{{ b.supplier_paid_xof | number: '1.0-0' }} FCFA</strong>
         </article>
       </div>
     </ng-container>
-  </aside>
+  </app-drawer>
 </section>

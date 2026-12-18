@@ -6,23 +6,23 @@
 
   button {
     border: 1px solid var(--line);
-    background: #fff;
+    background: var(--surface);
     border-radius: 8px;
     padding: 0.45rem 0.9rem;
     font-weight: 600;
     cursor: pointer;
 
     &.active {
-      border-color: var(--accent, #166534);
-      background: color-mix(in srgb, var(--accent, #166534) 12%, white);
-      color: var(--accent, #166534);
+      border-color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+      color: var(--accent);
     }
   }
 
   .badge {
     margin-left: 0.35rem;
-    background: #b45309;
-    color: #fff;
+    background: var(--warn-ink);
+    color: var(--on-accent);
     border-radius: 999px;
     padding: 0.05rem 0.4rem;
     font-size: 0.72rem;
@@ -60,7 +60,7 @@
   padding: 0.85rem 1rem;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: var(--surface, #fff);
+  background: var(--surface);
 }
 
 .ticket-head {
@@ -73,7 +73,7 @@
 .reply {
   margin-top: 0.5rem;
   padding: 0.5rem 0.65rem;
-  background: #f3f6f3;
+  background: var(--surface-2);
   border-radius: 6px;
 }
 
@@ -88,8 +88,8 @@
 }
 
 .notif-list li.unread {
-  border-color: color-mix(in srgb, var(--accent, #166534) 40%, white);
-  background: color-mix(in srgb, var(--accent, #166534) 6%, white);
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--surface));
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
 }
 
 .pill {
@@ -98,8 +98,8 @@
   font-weight: 700;
   padding: 0.15rem 0.45rem;
   border-radius: 999px;
-  background: #e5e7eb;
-  color: #374151;
+  background: var(--surface-3);
+  color: var(--ink);
   height: fit-content;
 }
 

@@ -1,5 +1,5 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
-import { DecimalPipe, NgFor, NgIf } from '@angular/common';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { DecimalPipe, LowerCasePipe, NgFor, NgIf } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
@@ -15,14 +15,15 @@ import {
   InventoryItem,
   Invoice,
   Partner,
+  Payment,
   SalesOrder,
   SalesQuote,
 } from '../../../core/models';
 import {
-  EmptyStateComponent,
+  IconComponent,
+  KpiComponent,
   LoadingStateComponent,
-  PageHeaderComponent,
-  StatCardComponent,
+  WeekBarsComponent,
 } from '../../../shared';
 import { LabelPipe } from '../../../shared/label.pipe';
 
@@ -34,12 +35,13 @@ import { LabelPipe } from '../../../shared/label.pipe';
     NgIf,
     NgFor,
     DecimalPipe,
+    LowerCasePipe,
     RouterLink,
     ReactiveFormsModule,
-    PageHeaderComponent,
-    StatCardComponent,
+    IconComponent,
+    KpiComponent,
     LoadingStateComponent,
-    EmptyStateComponent,
+    WeekBarsComponent,
   ],
   templateUrl: './sales-space.component.html',
   styleUrls: ['../shared/space-shell.scss', './sales-space.component.scss'],
@@ -68,6 +70,17 @@ export class SalesSpaceComponent implements OnInit {
   readonly busy = signal<string | null>(null);
   readonly payingInvoice = signal<Invoice | null>(null);
   private partnerById = new Map<string, string>();
+  readonly form = signal<'' | 'partner' | 'quote'>('');
+  readonly payments = signal<Payment[]>([]);
+  readonly ordersInProgress = signal(0);
+  readonly firstName = computed(
+    () => this.auth.user()?.first_name || this.auth.user()?.username || ''
+  );
+  /** Pipeline : devis ouverts puis commandes à livrer / facturer. */
+  readonly pipeline = computed(() => [
+    ...this.quotes().map((q) => ({ kind: 'quote' as const, quote: q, order: null, id: q.id, number: q.number, customer: q.customer, total: q.total_xof })),
+    ...this.deliverable().map((o) => ({ kind: 'order' as const, quote: null, order: o, id: o.id, number: o.number, customer: o.customer, total: o.total_xof })),
+  ]);
 
   readonly partnerForm = this.fb.nonNullable.group({
     name: ['', Validators.required],
@@ -136,6 +149,9 @@ export class SalesSpaceComponent implements OnInit {
         .listTasks('TODO')
         .pipe(catchError(() => of({ results: [] as FarmTask[] }))),
       report: this.api.reportsDashboard().pipe(catchError(() => of(null))),
+      payments: this.api
+        .listPayments()
+        .pipe(catchError(() => of({ results: [] as Payment[] }))),
     }).subscribe({
       next: (res) => {
         const partners = res.partners.results || [];
@@ -170,6 +186,12 @@ export class SalesSpaceComponent implements OnInit {
         this.tasks.set((res.tasks.results || []).slice(0, 5));
         const orders = res.orders.results || [];
         this.orders.set(orders.slice(0, 8));
+        this.ordersInProgress.set(
+          orders.filter((o) => !['DELIVERED', 'INVOICED', 'CANCELLED', 'CLOSED'].includes(o.status)).length
+        );
+        this.payments.set(
+          (res.payments.results || []).filter((p) => p.direction === 'INBOUND')
+        );
         this.deliverable.set(
           orders
             .filter((o) =>
@@ -241,6 +263,7 @@ export class SalesSpaceComponent implements OnInit {
       next: () => {
         this.msg.set(`Client « ${v.name} » créé.`);
         this.partnerForm.patchValue({ name: '', phone: '' });
+        this.form.set('');
         this.reload();
       },
       error: (err) =>
@@ -272,6 +295,7 @@ export class SalesSpaceComponent implements OnInit {
       .subscribe({
         next: (q) => {
           this.msg.set(`Devis ${q.number} créé.`);
+          this.form.set('');
           this.quoteForm.patchValue({
             description: '',
             unit_price_xof: '0',

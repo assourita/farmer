@@ -1,27 +1,61 @@
 import {
   Component,
+  OnDestroy,
   OnInit,
   computed,
   effect,
   inject,
   signal,
 } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import {
+  IsActiveMatchOptions,
+  NavigationEnd,
+  Router,
+  RouterLink,
+  RouterLinkActive,
+  RouterOutlet,
+} from '@angular/router';
 import { NgFor, NgIf } from '@angular/common';
-import { forkJoin, of } from 'rxjs';
-import { catchError, switchMap } from 'rxjs/operators';
+import { Subject, forkJoin, of } from 'rxjs';
+import { catchError, debounceTime, filter, switchMap } from 'rxjs/operators';
 import { AuthService } from '../core/auth.service';
 import { FarmApiService } from '../core/farm-api.service';
 import { InAppNotification } from '../core/models';
 import {
+  NavBadge,
+  NavItem,
   navGroupsForRoles,
   navModeOptions,
   primaryRoleCode,
   resolveHomeSpace,
   roleCodesFromMembership,
+  tabsForRole,
 } from '../core/role-space';
-import { IconComponent, SearchInputComponent } from '../shared';
+import { ThemeService } from '../core/theme.service';
+import { ToastService } from '../core/toast.service';
+import { IconComponent, SearchInputComponent, ToastsComponent } from '../shared';
 import { LabelPipe } from '../shared/label.pipe';
+
+/** Options stables (mêmes références) pour éviter des cycles de détection. */
+const ACTIVE_WITH_QUERY: IsActiveMatchOptions = {
+  paths: 'exact',
+  queryParams: 'subset',
+  fragment: 'ignored',
+  matrixParams: 'ignored',
+};
+const ACTIVE_EXACT: IsActiveMatchOptions = {
+  paths: 'exact',
+  queryParams: 'ignored',
+  fragment: 'ignored',
+  matrixParams: 'ignored',
+};
+const ACTIVE_SUBSET: IsActiveMatchOptions = {
+  paths: 'subset',
+  queryParams: 'ignored',
+  fragment: 'ignored',
+  matrixParams: 'ignored',
+};
 
 type SearchHit = {
   kind: 'animal' | 'partner' | 'stock';
@@ -43,14 +77,17 @@ type SearchHit = {
     NgIf,
     IconComponent,
     SearchInputComponent,
+    ToastsComponent,
   ],
   templateUrl: './shell.component.html',
   styleUrl: './shell.component.scss',
 })
-export class ShellComponent implements OnInit {
+export class ShellComponent implements OnInit, OnDestroy {
   private readonly api = inject(FarmApiService);
   private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
   readonly auth = inject(AuthService);
+  readonly theme = inject(ThemeService);
 
   readonly collapsed = signal(false);
   readonly mobileOpen = signal(false);
@@ -65,6 +102,10 @@ export class ShellComponent implements OnInit {
   readonly pendingPurchaseCount = signal(0);
   readonly inAppUnread = signal(0);
   readonly inAppNotifications = signal<InAppNotification[]>([]);
+  readonly spaceMenuOpen = signal(false);
+  readonly overdueCount = signal(0);
+  readonly lowStockCount = signal(0);
+  readonly paymentsCount = signal(0);
   /** Mode sidebar actif (un rôle à la fois si cumul). */
   readonly navMode = signal<string>('');
 
@@ -89,6 +130,7 @@ export class ShellComponent implements OnInit {
   readonly navGroups = computed(() =>
     navGroupsForRoles(this.roleCodes(), this.activeNavMode())
   );
+  readonly tabs = computed(() => tabsForRole(this.activeNavMode()));
   readonly roleLabel = computed(() => {
     const active = this.navModes().find((m) => m.code === this.activeNavMode());
     if (active) return active.label;
@@ -98,6 +140,17 @@ export class ShellComponent implements OnInit {
     () => this.navModes().find((m) => m.code === this.activeNavMode())?.hint || ''
   );
 
+  private readonly staleCounts = new Subject<void>();
+  private readonly countsAfterNavigation = this.router.events
+    .pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed())
+    .subscribe(() => this.staleCounts.next());
+  private readonly countsAfterAction = effect(() => {
+    if (this.toast.toasts().some((t) => t.kind === 'ok')) this.staleCounts.next();
+  });
+  private readonly countsLoader = this.staleCounts
+    .pipe(debounceTime(300), takeUntilDestroyed())
+    .subscribe(() => this.refreshCounts());
+
   private readonly syncNavMode = effect(() => {
     const primary = this.primaryRole();
     const current = this.navMode();
@@ -105,6 +158,12 @@ export class ShellComponent implements OnInit {
     if (!current || !codes.includes(current)) {
       this.navMode.set(primary);
     }
+  });
+  readonly fullName = computed(() => {
+    const u = this.user();
+    if (!u) return '';
+    const name = [u.first_name, u.last_name].filter(Boolean).join(' ').trim();
+    return name || u.username;
   });
   readonly initials = computed(() => {
     const u = this.user();
@@ -122,7 +181,12 @@ export class ShellComponent implements OnInit {
 
   ngOnInit(): void {
     // Session et droits déjà chargés par authGuard.
+    this.theme.apply();
     this.refreshChrome();
+  }
+
+  ngOnDestroy(): void {
+    this.theme.clear();
   }
 
   refreshChrome(): void {
@@ -132,20 +196,11 @@ export class ShellComponent implements OnInit {
       'health.manage',
       'health.report'
     );
-    const canPurchases = this.auth.hasAnyPermission(
-      'purchases.view',
-      'purchases.approve',
-      'purchases.request'
-    );
+    this.staleCounts.next();
     forkJoin({
       reminders: canHealth
         ? this.api.listHealthReminders().pipe(catchError(() => of({ count: 0, results: [] })))
         : of({ count: 0, results: [] }),
-      requests: canPurchases
-        ? this.api
-            .listPurchaseRequests()
-            .pipe(catchError(() => of({ count: 0, results: [] as any[] })))
-        : of({ count: 0, results: [] as any[] }),
       notifications: this.api.syncNotifications().pipe(
         catchError(() => of(null)),
         switchMap(() =>
@@ -159,15 +214,69 @@ export class ShellComponent implements OnInit {
       next: (res) => {
         this.apiOnline.set(res.ping != null);
         this.reminderCount.set(res.reminders.count ?? res.reminders.results?.length ?? 0);
-        this.pendingPurchaseCount.set(
-          (res.requests.results || []).filter((r: any) => r.status === 'PENDING_APPROVAL')
-            .length
-        );
         this.inAppNotifications.set((res.notifications.results || []).slice(0, 8));
         this.inAppUnread.set(res.notifications.unread_count || 0);
+        const ping = res.ping as { inventory?: { low_stock_count?: number } } | null;
+        this.lowStockCount.set(ping?.inventory?.low_stock_count || 0);
       },
       error: () => this.apiOnline.set(false),
     });
+  }
+
+  /** Compteurs du menu : relus à chaque page et après chaque action réussie. */
+  private refreshCounts(): void {
+    if (!this.auth.activeFarmId()) return;
+    const count = (path: string, query: Record<string, string | number>) =>
+      this.api.list<unknown>(path, { ...query, page_size: 1 });
+    if (this.auth.hasAnyPermission('tasks.manage', 'team.manage', 'tasks.view', 'tasks.self')) {
+      const mine: Record<string, number> = this.auth.hasAnyPermission('tasks.manage', 'team.manage')
+        ? {}
+        : { mine: 1 };
+      count('tasks', { status: 'OVERDUE', ...mine }).subscribe({
+        next: (res) => this.overdueCount.set(res.count),
+        error: () => undefined,
+      });
+    }
+    if (!this.canApprove()) return;
+    count('purchasing/requests', { status: 'PENDING_APPROVAL' }).subscribe({
+      next: (res) => this.pendingPurchaseCount.set(res.count),
+      error: () => undefined,
+    });
+    this.api.listInvoices().subscribe({
+      next: (res) =>
+        this.paymentsCount.set(
+          res.results.filter(
+            (i) =>
+              i.invoice_type === 'SUPPLIER' &&
+              !i.payment_authorized_at &&
+              Number(i.balance_due_xof || 0) > 0 &&
+              !['CANCELLED', 'PAID'].includes(i.status)
+          ).length
+        ),
+      error: () => undefined,
+    });
+  }
+
+  badgeCount(badge?: NavBadge): number {
+    switch (badge) {
+      case 'approvals':
+        return this.canApprove() ? this.pendingPurchaseCount() : 0;
+      case 'reminders':
+        return this.reminderCount();
+      case 'overdue':
+        return this.overdueCount();
+      case 'lowstock':
+        return this.lowStockCount();
+      case 'payments':
+        return this.canApprove() ? this.paymentsCount() : 0;
+      default:
+        return 0;
+    }
+  }
+
+  activeOptions(item: NavItem): IsActiveMatchOptions {
+    if (item.query) return ACTIVE_WITH_QUERY;
+    return item.path.startsWith('/app/spaces') ? ACTIVE_EXACT : ACTIVE_SUBSET;
   }
 
   toggleCollapse(): void {
@@ -179,6 +288,7 @@ export class ShellComponent implements OnInit {
   }
 
   closeOverlays(): void {
+    this.spaceMenuOpen.set(false);
     this.searchOpen.set(false);
     this.notifOpen.set(false);
     this.userMenuOpen.set(false);

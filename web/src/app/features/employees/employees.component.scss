@@ -25,11 +25,11 @@
   cursor: pointer;
   padding: 0.35rem 0.55rem;
   border-radius: 0.5rem;
-  border: 1px solid var(--line, #e5eae5);
-  background: #fafcfb;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
 
   &:hover {
-    border-color: #86efac;
+    border-color: var(--accent-line);
   }
 }
 
@@ -45,9 +45,9 @@
   font-weight: 600;
   padding: 0.15rem 0.45rem;
   border-radius: 999px;
-  background: #f0fdf4;
-  color: #166534;
-  border: 1px solid #bbf7d0;
+  background: var(--green-soft);
+  color: var(--accent);
+  border: 1px solid var(--accent-line);
 }
 
 .tabs {
@@ -57,18 +57,18 @@
   margin: 0.25rem 0 1rem;
 
   button {
-    border: 1px solid var(--line, #e5eae5);
-    background: #fff;
+    border: 1px solid var(--line);
+    background: var(--surface);
     border-radius: 8px;
     padding: 0.45rem 0.9rem;
     font-weight: 600;
     cursor: pointer;
-    color: var(--ink, #17251c);
+    color: var(--ink);
 
     &.active {
-      border-color: var(--accent, #166534);
-      background: color-mix(in srgb, var(--accent, #166534) 12%, white);
-      color: var(--accent, #166534);
+      border-color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+      color: var(--accent);
     }
   }
 }
@@ -91,7 +91,7 @@
 .pay-form {
   margin: 1rem 0;
   padding: 1rem 0;
-  border-top: 1px solid var(--line, #e5eae5);
+  border-top: 1px solid var(--line);
 }
 
 .table-wrap {
@@ -105,7 +105,7 @@
     td {
       text-align: left;
       padding: 0.55rem 0.65rem;
-      border-bottom: 1px solid var(--line, #e5eae5);
+      border-bottom: 1px solid var(--line);
       font-size: 0.92rem;
     }
 
@@ -113,7 +113,7 @@
       font-size: 0.8rem;
       text-transform: uppercase;
       letter-spacing: 0.02em;
-      color: var(--muted, #6b7280);
+      color: var(--muted);
     }
 
     select {
@@ -125,7 +125,7 @@
 .linkish {
   background: none;
   border: none;
-  color: var(--accent, #166534);
+  color: var(--accent);
   font-weight: 600;
   cursor: pointer;
   padding: 0;
@@ -194,11 +194,11 @@
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 
   &:hover {
-    border-color: #86efac;
+    border-color: var(--accent-line);
   }
 
   &.active {
-    border-color: #22a06b;
+    border-color: var(--accent-line);
     box-shadow: 0 0 0 2px rgba(34, 160, 107, 0.15);
   }
 }
@@ -209,8 +209,8 @@
   border-radius: 999px;
   display: grid;
   place-items: center;
-  background: #14532d;
-  color: #ecfdf5;
+  background: var(--accent);
+  color: var(--on-accent);
   font-size: 0.78rem;
   font-weight: 700;
 
@@ -266,7 +266,7 @@
   div {
     padding: 0.65rem 0.75rem;
     border-radius: 0.65rem;
-    background: #f8faf9;
+    background: var(--surface-2);
     border: 1px solid var(--line);
     display: flex;
     flex-direction: column;
@@ -319,7 +319,7 @@
     padding: 0.5rem 0.65rem;
     border-radius: 0.55rem;
     border: 1px solid var(--line);
-    background: #fafcfb;
+    background: var(--surface-2);
 
     small {
       color: var(--muted);

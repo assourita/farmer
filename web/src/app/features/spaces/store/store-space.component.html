@@ -1,51 +1,31 @@
-<section class="page role-space store-space">
-  <app-page-header
-    title="Espace magasinier"
-    [subtitle]="'Stocks, mouvements et réceptions — pas d’approbation financière'"
-  ></app-page-header>
+<section class="page dash store-space">
+  <header class="dash-head">
+    <div>
+      <p class="eyebrow">Magasin</p>
+      <h1>Bonjour {{ firstName() }}</h1>
+      <p class="sub">Stocks bas, réceptions attendues et sorties du jour.</p>
+    </div>
+    <div class="acts">
+      <button type="button" class="btn-o" (click)="form.set(form() === 'item' ? '' : 'item')">
+        <app-icon name="package" [size]="16"></app-icon> Nouvel article
+      </button>
+      <button type="button" class="btn-o" (click)="openMove('OUT')">
+        <app-icon name="truck" [size]="16"></app-icon> Sortie
+      </button>
+      <button type="button" class="btn-p" (click)="openMove('IN')">
+        <app-icon name="plus" [size]="16"></app-icon> Entrée
+      </button>
+    </div>
+  </header>
 
   <p class="ok" *ngIf="msg()">{{ msg() }}</p>
   <p class="error" *ngIf="error()">{{ error() }}</p>
   <app-loading-state *ngIf="loading()" message="Chargement…"></app-loading-state>
 
   <ng-container *ngIf="!loading() && !error()">
-    <div class="kpi-grid">
-      <app-stat-card label="Articles" [value]="itemsCount()" icon="package"></app-stat-card>
-      <app-stat-card
-        label="Sous seuil"
-        [value]="lowStock().length"
-        icon="alert-triangle"
-        [tone]="lowStock().length ? 'warn' : 'default'"
-      ></app-stat-card>
-      <app-stat-card label="À réceptionner" [value]="orders().length" icon="shopping-cart"></app-stat-card>
-      <app-stat-card label="Tâches" [value]="tasks().length" icon="clipboard-list"></app-stat-card>
-    </div>
-
-    <div class="dash-row">
-      <form class="panel" [formGroup]="itemForm" (ngSubmit)="createItem()">
-        <h2>Nouvel article</h2>
-        <div class="grid-form">
-          <label>Code <input formControlName="code" /></label>
-          <label>Nom <input formControlName="name" /></label>
-          <label>
-            Catégorie
-            <select formControlName="category">
-              <option value="FEED">Aliments</option>
-              <option value="MEDICINE">Médicaments</option>
-              <option value="VACCINE">Vaccins</option>
-              <option value="EQUIPMENT">Équipements</option>
-              <option value="OTHER">Autres</option>
-            </select>
-          </label>
-          <label>Unité <input formControlName="unit" /></label>
-          <label>Seuil alerte <input formControlName="alert_threshold" /></label>
-        </div>
-        <button type="submit" [disabled]="itemForm.invalid">Créer</button>
-      </form>
-
-    <form class="panel" [formGroup]="moveForm" (ngSubmit)="moveStock()">
-      <h2>Mouvement de stock</h2>
-      <div class="grid-form">
+    <form class="card quick-form" *ngIf="form() === 'move'" [formGroup]="moveForm" (ngSubmit)="moveStock()">
+      <div class="card-h"><h2>Mouvement de stock</h2><button type="button" class="ghost" (click)="form.set('')">Fermer</button></div>
+      <div class="qt-grid cols-4">
         <label>
           Article
           <select formControlName="item">
@@ -63,91 +43,144 @@
             <option value="ADJUSTMENT">Ajustement</option>
           </select>
         </label>
-        <label>Quantité <input formControlName="quantity" /></label>
+        <label>Quantité <input formControlName="quantity" inputmode="decimal" /></label>
         <label>Motif <input formControlName="reason" /></label>
       </div>
-      <button type="submit" [disabled]="moveForm.invalid">Enregistrer</button>
+      <button type="submit" class="btn-p qt-submit" [disabled]="moveForm.invalid">Enregistrer</button>
     </form>
+
+    <form class="card quick-form" *ngIf="form() === 'item'" [formGroup]="itemForm" (ngSubmit)="createItem()">
+      <div class="card-h"><h2>Nouvel article</h2><button type="button" class="ghost" (click)="form.set('')">Fermer</button></div>
+      <div class="qt-grid cols-4">
+        <label>Code <input formControlName="code" /></label>
+        <label>Nom <input formControlName="name" /></label>
+        <label>
+          Catégorie
+          <select formControlName="category">
+            <option value="FEED">Aliments</option>
+            <option value="MEDICINE">Médicaments</option>
+            <option value="VACCINE">Vaccins</option>
+            <option value="EQUIPMENT">Équipements</option>
+            <option value="OTHER">Autres</option>
+          </select>
+        </label>
+        <label>Unité <input formControlName="unit" /></label>
+        <label>Seuil d’alerte <input formControlName="alert_threshold" /></label>
+      </div>
+      <button type="submit" class="btn-p qt-submit" [disabled]="itemForm.invalid">Créer</button>
+    </form>
+
+    <div class="kpi-row">
+      <app-kpi label="Articles" [value]="itemsCount()" icon="package" link="/app/inventory"></app-kpi>
+      <app-kpi
+        label="Sous le seuil"
+        [value]="lowTotal()"
+        hint="à réapprovisionner"
+        icon="alert-triangle"
+        tone="red"
+        link="/app/inventory"
+        [query]="{ filtre: 'bas' }"
+      ></app-kpi>
+      <app-kpi
+        label="Réceptions attendues"
+        [value]="orders().length"
+        icon="truck"
+        tone="amber"
+        link="/app/purchasing"
+      ></app-kpi>
+      <app-kpi
+        label="Valeur indicative"
+        [value]="stockValue() | number: '1.0-0'"
+        hint="FCFA"
+        icon="wallet"
+        tone="blue"
+      ></app-kpi>
     </div>
 
-    <div class="dash-row">
-      <section class="panel">
-        <h2>Réceptionner les commandes</h2>
-        <ul class="item-list" *ngIf="orders().length; else emptyO">
-          <li *ngFor="let o of orders()">
-            <div>
-              <strong>{{ o.number }}</strong>
-              <small>{{ o.status | label: 'f' }}</small>
-            </div>
-            <button type="button" [disabled]="busy() === o.id" (click)="receive(o)">
+    <div class="g-3-2">
+      <section class="card">
+        <div class="card-h">
+          <h2>Stocks bas</h2>
+          <a routerLink="/app/inventory" [queryParams]="{ filtre: 'bas' }">Tout voir</a>
+        </div>
+        <table class="dt" *ngIf="lowStock().length; else noLow">
+          <thead>
+            <tr><th>Article</th><th class="num">Stock</th><th class="num">Seuil</th><th class="act"></th></tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let i of lowStock().slice(0, 6)">
+              <td class="wrap">{{ i.name }} <small class="muted">· {{ i.code }}</small></td>
+              <td class="num">{{ i.quantity_on_hand | number: '1.0-2' }} {{ i.unit }}</td>
+              <td class="num">{{ i.alert_threshold | number: '1.0-2' }}</td>
+              <td class="act">
+                <button type="button" class="btn-o" [disabled]="busy() === i.id" (click)="requestRestock(i)">
+                  Réapprovisionner
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <ng-template #noLow><p class="empty-line">Aucun article sous le seuil.</p></ng-template>
+      </section>
+
+      <section class="card">
+        <div class="card-h">
+          <h2>Réceptions attendues</h2>
+          <a routerLink="/app/purchasing">Tout voir</a>
+        </div>
+        <div class="rw" *ngFor="let o of orders()">
+          <span class="tile sm" [class.amber]="isPartial(o)" [class.blue]="!isPartial(o)">
+            <app-icon name="truck" [size]="16"></app-icon>
+          </span>
+          <span class="rw-main">
+            <strong>{{ o.number }}{{ o.supplier_name ? ' · ' + o.supplier_name : '' }}</strong>
+            <small>{{ orderLines(o) }} · {{ o.ordered_at | date: 'dd/MM' }}</small>
+          </span>
+          <span class="rw-end">
+            <button type="button" class="btn-o rw-act" [disabled]="busy() === o.id" (click)="receive(o)">
               Réceptionner
             </button>
-          </li>
-        </ul>
-        <ng-template #emptyO>
-          <app-empty-state message="Aucune commande à réceptionner."></app-empty-state>
-        </ng-template>
-      </section>
-
-      <section class="panel">
-        <h2>Tâches magasin</h2>
-        <ul class="item-list" *ngIf="tasks().length; else emptyT">
-          <li *ngFor="let t of tasks()">
-            <div>
-              <strong>{{ t.title }}</strong>
-              <small>{{ t.priority | label }}</small>
-            </div>
-            <button
-              type="button"
-              class="ghost"
-              [disabled]="busy() === t.id"
-              (click)="completeTask(t)"
-            >
-              Terminer
-            </button>
-          </li>
-        </ul>
-        <ng-template #emptyT>
-          <app-empty-state message="Aucune tâche."></app-empty-state>
-        </ng-template>
+          </span>
+        </div>
+        <p class="empty-line" *ngIf="!orders().length">Aucune commande à réceptionner.</p>
       </section>
     </div>
 
-    <div class="dash-row">
-      <section class="panel" *ngIf="lowStock().length">
-        <h2>Stocks sous seuil</h2>
-        <ul class="item-list">
-          <li *ngFor="let i of lowStock()">
-            <div>
-              <strong>{{ i.code }} · {{ i.name }}</strong>
-              <small>{{ i.quantity_on_hand }} {{ i.unit }} / seuil {{ i.alert_threshold }}</small>
-            </div>
-            <button
-              type="button"
-              class="ghost"
-              [disabled]="busy() === i.id"
-              (click)="requestRestock(i)"
-            >
-              Demander
-            </button>
-          </li>
-        </ul>
+    <div class="g-1-1">
+      <section class="card">
+        <div class="card-h">
+          <h2>Derniers mouvements</h2>
+          <a routerLink="/app/inventory">Mouvements</a>
+        </div>
+        <div class="rw" *ngFor="let m of movements().slice(0, 5)">
+          <span class="tile sm" [class.amber]="m.movement_type === 'OUT'" [class.grey]="m.movement_type === 'ADJUSTMENT'">
+            <app-icon [name]="m.movement_type === 'OUT' ? 'truck' : m.movement_type === 'IN' ? 'plus' : 'refresh-cw'" [size]="16"></app-icon>
+          </span>
+          <span class="rw-main">
+            <strong>{{ m.item_name || m.item_code }}</strong>
+            <small>{{ m.movement_type | label }} · {{ m.reason || m.reference || '—' }}</small>
+          </span>
+          <span class="rw-end">{{ m.quantity_delta | number: '1.0-2' }} → {{ m.quantity_after | number: '1.0-2' }}</span>
+        </div>
+        <p class="empty-line" *ngIf="!movements().length">Aucun mouvement récent.</p>
       </section>
 
-      <section class="panel">
-        <h2>Derniers mouvements</h2>
-        <ul class="item-list" *ngIf="movements().length; else emptyM">
-          <li *ngFor="let m of movements()">
-            <div>
-              <strong>{{ m.item_code }} · {{ m.movement_type | label }}</strong>
-              <small>{{ m.quantity }} · {{ m.reason || m.reference || '—' }}</small>
-            </div>
-            <span>{{ m.quantity_after }}</span>
-          </li>
-        </ul>
-        <ng-template #emptyM>
-          <app-empty-state message="Aucun mouvement récent."></app-empty-state>
-        </ng-template>
+      <section class="card">
+        <div class="card-h">
+          <h2>Tâches magasin</h2>
+          <a routerLink="/app/tasks">Tâches</a>
+        </div>
+        <div class="rw" *ngFor="let t of tasks()">
+          <span class="tile sm blue"><app-icon name="list" [size]="16"></app-icon></span>
+          <span class="rw-main">
+            <strong>{{ t.title }}</strong>
+            <small>{{ t.priority | label }}</small>
+          </span>
+          <span class="rw-end">
+            <button type="button" class="btn-o rw-act" [disabled]="busy() === t.id" (click)="completeTask(t)">Terminer</button>
+          </span>
+        </div>
+        <p class="empty-line" *ngIf="!tasks().length">Aucune tâche.</p>
       </section>
     </div>
   </ng-container>

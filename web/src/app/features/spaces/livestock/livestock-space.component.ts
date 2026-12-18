@@ -1,6 +1,6 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { DatePipe, NgFor, NgIf } from '@angular/common';
+import { DatePipe, DecimalPipe, NgFor, NgIf } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
@@ -17,11 +17,9 @@ import {
 } from '../../../core/models';
 import { speciesOptionLabel } from '../../../core/species-glossary';
 import {
-  EmptyStateComponent,
   IconComponent,
+  KpiComponent,
   LoadingStateComponent,
-  PageHeaderComponent,
-  StatCardComponent,
 } from '../../../shared';
 import { LabelPipe } from '../../../shared/label.pipe';
 
@@ -33,12 +31,11 @@ import { LabelPipe } from '../../../shared/label.pipe';
     NgIf,
     NgFor,
     DatePipe,
+    DecimalPipe,
     RouterLink,
     ReactiveFormsModule,
-    PageHeaderComponent,
-    StatCardComponent,
+    KpiComponent,
     LoadingStateComponent,
-    EmptyStateComponent,
     IconComponent,
   ],
   templateUrl: './livestock-space.component.html',
@@ -65,6 +62,40 @@ export class LivestockSpaceComponent implements OnInit {
   readonly species = signal<Array<{ id: string; code?: string; name: string }>>([]);
 
   readonly speciesLabel = speciesOptionLabel;
+  readonly opsOpen = signal(false);
+  readonly form = signal<'' | 'weight' | 'event' | 'task' | 'purchase' | 'animal'>('');
+  readonly allAnimals = signal<Animal[]>([]);
+  readonly firstName = computed(
+    () => this.auth.user()?.first_name || this.auth.user()?.username || ''
+  );
+  readonly overdueTasks = computed(
+    () => this.tasks().filter((t) => this.isOverdue(t)).length
+  );
+  readonly batchHeads = computed(() =>
+    this.batches().reduce((n, b) => n + (b.current_count || 0), 0)
+  );
+
+  openForm(f: 'weight' | 'event' | 'task' | 'purchase' | 'animal'): void {
+    this.opsOpen.set(false);
+    this.form.set(this.form() === f ? '' : f);
+  }
+
+  isOverdue(t: FarmTask): boolean {
+    return !!t.due_at && new Date(t.due_at).getTime() < Date.now();
+  }
+
+  /** Pertes cumulées du lot (initial − actuel) en %. */
+  batchLoss(b: AnimalBatch): number {
+    if (!b.initial_count) return 0;
+    return Math.max(0, ((b.initial_count - b.current_count) / b.initial_count) * 100);
+  }
+
+  batchTone(b: AnimalBatch): { tone: string; label: string } {
+    const loss = this.batchLoss(b);
+    if (loss >= 10) return { tone: 'red', label: 'Pertes' };
+    if (loss >= 5) return { tone: 'amber', label: 'Surveiller' };
+    return { tone: 'green', label: 'OK' };
+  }
 
   readonly taskForm = this.fb.nonNullable.group({
     title: ['', Validators.required],
@@ -137,13 +168,13 @@ export class LivestockSpaceComponent implements OnInit {
       next: (res) => {
         const list = res.animals.results || [];
         this.animals.set(list.slice(0, 8));
+        this.allAnimals.set(list);
         this.total.set(res.animals.count ?? list.length);
         this.batches.set(
           (res.batches.results || [])
             .filter((b) => b.status !== 'CLOSED')
-            .slice(0, 6)
         );
-        this.tasks.set((res.tasks.results || []).slice(0, 6));
+        this.tasks.set(res.tasks.results || []);
         const rem = res.reminders.results || [];
         this.reminders.set(rem.slice(0, 6));
         this.reminderCount.set(res.reminders.count ?? rem.length);
@@ -215,6 +246,7 @@ export class LivestockSpaceComponent implements OnInit {
       .subscribe({
         next: () => {
           this.msg.set('Tâche affectée.');
+          this.form.set('');
           this.taskForm.patchValue({ title: '', description: '' });
           this.reload();
         },
@@ -244,6 +276,7 @@ export class LivestockSpaceComponent implements OnInit {
           this.api.submitPurchaseRequest(pr.id).subscribe({
             next: () => {
               this.msg.set('Demande d’achat soumise au gérant.');
+          this.form.set('');
               this.purchaseForm.reset({
                 description: '',
                 quantity: '1',
@@ -271,6 +304,7 @@ export class LivestockSpaceComponent implements OnInit {
       .subscribe({
         next: () => {
           this.msg.set('Pesée enregistrée.');
+          this.form.set('');
           this.weightForm.patchValue({ weight_kg: '' });
         },
         error: (err: any) =>
@@ -292,6 +326,7 @@ export class LivestockSpaceComponent implements OnInit {
       .subscribe({
         next: () => {
           this.msg.set('Événement de lot enregistré.');
+          this.form.set('');
           this.batchEventForm.patchValue({ quantity: '1', reason: '' });
           this.reload();
         },
@@ -314,6 +349,7 @@ export class LivestockSpaceComponent implements OnInit {
       .subscribe({
         next: (a) => {
           this.msg.set(`Animal ${a.internal_id} créé.`);
+          this.form.set('');
           this.animalForm.patchValue({ internal_id: '', name: '' });
           this.reload();
         },

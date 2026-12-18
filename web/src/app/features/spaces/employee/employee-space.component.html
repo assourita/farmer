@@ -1,128 +1,233 @@
-<section class="page role-space employee-space">
-  <app-page-header
-    title="Espace employé"
-    [subtitle]="(auth.activeFarm()?.name || '') + ' — vos tâches uniquement'"
-  ></app-page-header>
+<section class="page dash employee-space">
+  <header class="dash-head">
+    <div>
+      <p class="eyebrow cap">{{ todayLabel }}</p>
+      <h1>Bonjour {{ firstName() }}</h1>
+    </div>
+  </header>
 
-  <p class="space-note" *ngIf="!myEmployeeId() && !loading()">
-    Aucune fiche employé liée à votre compte — demandez à l’admin / gérant de
-    vous rattacher pour recevoir des tâches.
+  <p class="error" *ngIf="error()">
+    {{ error() }} <button type="button" class="ghost" (click)="reload()">Réessayer</button>
   </p>
 
-  <p class="ok" *ngIf="msg()">{{ msg() }}</p>
-  <p class="error" *ngIf="error()">{{ error() }}</p>
+  <nav class="big-actions" aria-label="Actions du jour">
+    <a class="main" routerLink="/app/eggs">
+      <app-icon name="egg" [size]="28"></app-icon>
+      Collecte d’œufs
+      <small>{{ eggs()?.eggs_net ? eggs()?.eggs_net + ' œufs aujourd’hui' : 'Pas encore saisie' }}</small>
+    </a>
+    <a class="tasks" routerLink="/app/tasks">
+      <app-icon name="list" [size]="28"></app-icon>
+      Mes tâches
+      <small>{{ openTasks().length }} à faire{{ overdue() ? ' · ' + overdue() + ' en retard' : '' }}</small>
+    </a>
+    <button type="button" (click)="form.set('report')">
+      <app-icon name="heart-pulse" [size]="28"></app-icon>
+      Signaler un animal
+      <small>Malade, blessé, mort</small>
+    </button>
+    <button type="button" (click)="form.set('need')">
+      <app-icon name="package" [size]="28"></app-icon>
+      Besoin matériel
+      <small>Demande au gérant</small>
+    </button>
+  </nav>
+
   <app-loading-state *ngIf="loading()" message="Chargement…"></app-loading-state>
 
-  <ng-container *ngIf="!loading() && !error()">
-    <div class="kpi-grid">
-      <app-stat-card label="À faire" [value]="todo().length" icon="clipboard-list"></app-stat-card>
-      <app-stat-card label="En cours" [value]="progress().length" icon="check-circle"></app-stat-card>
-      <app-stat-card
-        label="En retard"
-        [value]="overdue().length"
-        icon="alert-triangle"
-        [tone]="overdue().length ? 'danger' : 'default'"
-      ></app-stat-card>
-      <app-stat-card
-        label="Mes signalements"
-        [value]="myReports().length"
-        icon="heart-pulse"
-      ></app-stat-card>
-    </div>
-
-    <section class="panel">
-      <h2>Mes tâches</h2>
-      <ul
-        class="item-list"
-        *ngIf="todo().length || progress().length || overdue().length; else empty"
-      >
-        <li *ngFor="let t of overdue()">
-          <div>
+  <div class="g-3-2" *ngIf="!loading()">
+    <section class="card">
+      <div class="card-h">
+        <h2>À faire</h2>
+        <a routerLink="/app/tasks">Tout voir</a>
+      </div>
+      <div class="task-cards">
+        <article
+          *ngFor="let t of openTasks().slice(0, 8)"
+          [class.overdue]="t.status === 'OVERDUE'"
+          [class.progress]="t.status === 'IN_PROGRESS'"
+        >
+          <div class="grow">
             <strong>{{ t.title }}</strong>
+            <small *ngIf="t.description">{{ t.description }}</small>
             <small>
-              Retard
-              <span *ngIf="t.description"> · {{ t.description }}</span>
-              <span *ngIf="t.due_at"> · {{ t.due_at | date: 'dd/MM HH:mm' }}</span>
+              <span class="badge red" *ngIf="t.status === 'OVERDUE'">En retard</span>
+              <span class="badge blue" *ngIf="t.status === 'IN_PROGRESS'">En cours</span>
+              {{ t.due_at | date: 'EEEE d MMMM, HH:mm' }}
+              {{ t.assigned_employee || t.assigned_user ? '' : '· à prendre' }}
             </small>
           </div>
-          <div class="row-actions">
-            <a *ngIf="t.animal" [routerLink]="['/app/animals', t.animal]">Animal</a>
-            <button type="button" (click)="complete(t)">Terminer</button>
-          </div>
-        </li>
-        <li *ngFor="let t of progress()">
-          <div>
-            <strong>{{ t.title }}</strong>
-            <small>
-              En cours
-              <span *ngIf="t.description"> · {{ t.description }}</span>
-            </small>
-          </div>
-          <div class="row-actions">
-            <a *ngIf="t.animal" [routerLink]="['/app/animals', t.animal]">Animal</a>
-            <button type="button" (click)="complete(t)">Terminer</button>
-          </div>
-        </li>
-        <li *ngFor="let t of todo()">
-          <div>
-            <strong>{{ t.title }}</strong>
-            <small>
-              À faire
-              <span *ngIf="t.description"> · {{ t.description }}</span>
-              <span *ngIf="t.due_at"> · {{ t.due_at | date: 'dd/MM HH:mm' }}</span>
-            </small>
-          </div>
-          <div class="row-actions">
-            <a *ngIf="t.animal" [routerLink]="['/app/animals', t.animal]">Animal</a>
-            <button type="button" class="ghost" (click)="start(t)">Démarrer</button>
-          </div>
-        </li>
-      </ul>
-      <ng-template #empty>
-        <app-empty-state message="Aucune tâche assignée."></app-empty-state>
-      </ng-template>
+          <button
+            type="button"
+            class="btn-o"
+            *ngIf="t.status === 'TODO'"
+            [disabled]="busy() === t.id"
+            (click)="setStatus(t, 'IN_PROGRESS')"
+          >
+            Commencer
+          </button>
+          <button
+            type="button"
+            *ngIf="t.status !== 'TODO'"
+            [disabled]="busy() === t.id"
+            (click)="setStatus(t, 'COMPLETED')"
+          >
+            C’est fait
+          </button>
+        </article>
+        <article class="done" *ngFor="let t of doneToday().slice(0, 3)">
+          <div class="grow"><strong>{{ t.title }}</strong></div>
+          <span class="badge">Fait</span>
+        </article>
+        <p class="empty-line" *ngIf="!openTasks().length && !error()">
+          Rien à faire pour le moment.
+        </p>
+      </div>
     </section>
 
-    <div class="dash-row">
-      <form class="panel" [formGroup]="obsForm" (ngSubmit)="reportObservation()">
-        <h2>Signaler une observation</h2>
-        <label>
-          Animal
-          <select formControlName="animal">
-            <option value="">—</option>
-            <option *ngFor="let a of animals()" [value]="a.id">
-              {{ a.internal_id }}{{ a.name ? ' · ' + a.name : '' }}
-            </option>
-          </select>
-        </label>
-        <label>
-          Observation
-          <input formControlName="observations" />
-        </label>
-        <button type="submit" [disabled]="obsForm.invalid">Envoyer</button>
-      </form>
-
-      <form class="panel" [formGroup]="needForm" (ngSubmit)="requestMaterial()">
-        <h2>Signaler un besoin matériel</h2>
-        <label>
-          Description
-          <input formControlName="notes" />
-        </label>
-        <button type="submit" [disabled]="needForm.invalid">Demander</button>
-      </form>
-    </div>
-
-    <section class="panel" *ngIf="myReports().length">
-      <h2>Mes derniers signalements</h2>
-      <ul class="item-list">
-        <li *ngFor="let h of myReports()">
-          <div>
-            <strong>{{ h.animal_label || 'Animal' }}</strong>
-            <small>{{ h.observations || h.symptoms || '—' }}</small>
-          </div>
-          <span class="pill">{{ validationLabel(h.validation_status) }}</span>
-        </li>
-      </ul>
+    <section class="card">
+      <div class="card-h"><h2>Mes envois</h2></div>
+      <div class="rw" *ngFor="let h of reports()">
+        <span class="tile sm blue"><app-icon name="heart-pulse" [size]="16"></app-icon></span>
+        <span class="rw-main">
+          <strong>{{ h.symptoms || h.observations || 'Signalement' }}</strong>
+          <small>{{ h.batch_label || h.animal_label }} · {{ h.recorded_at | date: 'dd/MM' }}</small>
+        </span>
+        <span class="rw-end">
+          <span
+            class="badge"
+            [class.blue]="h.validation_status === 'PENDING'"
+            [class.red]="h.validation_status === 'REJECTED'"
+            >{{
+              h.validation_status === 'PENDING'
+                ? 'Attend le vétérinaire'
+                : (h.validation_status || '' | label)
+            }}</span
+          >
+        </span>
+      </div>
+      <div class="rw" *ngFor="let n of needs()">
+        <span class="tile sm amber"><app-icon name="package" [size]="16"></app-icon></span>
+        <span class="rw-main">
+          <strong>{{ n.notes || n.number }}</strong>
+          <small>{{ n.created_at | date: 'dd/MM' }}</small>
+        </span>
+        <span class="rw-end">
+          <span
+            class="badge"
+            [class.amber]="n.status === 'PENDING_APPROVAL'"
+            [class.red]="n.status === 'REJECTED'"
+            >{{ n.status === 'PENDING_APPROVAL' ? 'Attend le gérant' : (n.status | label: 'f') }}</span
+          >
+        </span>
+      </div>
+      <p class="empty-line" *ngIf="!reports().length && !needs().length">
+        Vos signalements et demandes apparaîtront ici.
+      </p>
     </section>
-  </ng-container>
+  </div>
+
+  <app-drawer title="Signaler un problème" [open]="form() === 'report'" (closed)="form.set('')">
+    <form class="drawer-form" [formGroup]="reportForm" (ngSubmit)="report()">
+      <div>
+        <p class="field-title">C’est pour</p>
+        <div class="chips-pick">
+          <button
+            type="button"
+            [class.active]="reportForm.value.target === 'batch'"
+            (click)="setTarget('batch')"
+          >
+            Un lot
+          </button>
+          <button
+            type="button"
+            [class.active]="reportForm.value.target === 'animal'"
+            (click)="setTarget('animal')"
+          >
+            Un animal
+          </button>
+        </div>
+      </div>
+      <label *ngIf="reportForm.value.target === 'batch'">
+        Quel lot ?
+        <select formControlName="id">
+          <option value="">Choisir…</option>
+          <option *ngFor="let b of batches()" [value]="b.id">
+            {{ b.code }} · {{ b.name }} ({{ b.current_count }})
+          </option>
+        </select>
+      </label>
+      <label *ngIf="reportForm.value.target === 'animal'">
+        Quel animal ?
+        <select formControlName="id">
+          <option value="">Choisir…</option>
+          <option *ngFor="let a of animals()" [value]="a.id">
+            {{ a.internal_id }}{{ a.name ? ' · ' + a.name : '' }}
+          </option>
+        </select>
+      </label>
+      <div>
+        <p class="field-title">Que se passe-t-il ?</p>
+        <div class="chips-pick">
+          <button
+            type="button"
+            *ngFor="let p of problems"
+            [class.active]="reportForm.value.problem === p"
+            (click)="reportForm.patchValue({ problem: p })"
+          >
+            {{ p }}
+          </button>
+        </div>
+      </div>
+      <div *ngIf="reportForm.value.target === 'batch' && reportForm.value.problem !== remark">
+        <p class="field-title" id="nb-sujets">Combien de sujets ?</p>
+        <div class="stepper">
+          <button type="button" aria-label="Moins" (click)="step(reportForm.controls.count, -1)">−</button>
+          <input type="number" min="1" formControlName="count" aria-labelledby="nb-sujets" />
+          <button type="button" aria-label="Plus" (click)="step(reportForm.controls.count, 1)">+</button>
+        </div>
+      </div>
+      <label>
+        Note (facultatif)
+        <textarea rows="3" formControlName="note" placeholder="Depuis quand ? Où ?"></textarea>
+      </label>
+      <button type="submit" [disabled]="reportForm.invalid || busy() === 'report'">Envoyer</button>
+    </form>
+  </app-drawer>
+
+  <app-drawer
+    title="Besoin matériel"
+    subtitle="Votre demande part au gérant."
+    [open]="form() === 'need'"
+    (closed)="form.set('')"
+  >
+    <form class="drawer-form" [formGroup]="needForm" (ngSubmit)="sendNeed()">
+      <div>
+        <p class="field-title">De quoi avez-vous besoin ?</p>
+        <div class="chips-pick">
+          <button
+            type="button"
+            *ngFor="let k of needKinds"
+            [class.active]="needForm.value.kind === k.label"
+            (click)="needForm.patchValue({ kind: k.label })"
+          >
+            {{ k.label }}
+          </button>
+        </div>
+      </div>
+      <div>
+        <p class="field-title" id="nb-besoin">Combien ?</p>
+        <div class="stepper">
+          <button type="button" aria-label="Moins" (click)="step(needForm.controls.quantity, -1)">−</button>
+          <input type="number" min="1" formControlName="quantity" aria-labelledby="nb-besoin" />
+          <button type="button" aria-label="Plus" (click)="step(needForm.controls.quantity, 1)">+</button>
+        </div>
+      </div>
+      <label>
+        Pourquoi ? (facultatif)
+        <textarea rows="3" formControlName="notes" placeholder="Ex. trois abreuvoirs fuient"></textarea>
+      </label>
+      <button type="submit" [disabled]="needForm.invalid || busy() === 'need'">Envoyer la demande</button>
+    </form>
+  </app-drawer>
 </section>

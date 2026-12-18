@@ -42,7 +42,7 @@
   padding: 0.65rem 0.75rem;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: var(--surface, #fff);
+  background: var(--surface);
   cursor: pointer;
 
   small {
@@ -50,7 +50,7 @@
   }
 
   &:hover {
-    border-color: #86efac;
+    border-color: var(--accent-line);
   }
 }
 
@@ -111,8 +111,8 @@
   font-weight: 700;
   padding: 0.15rem 0.45rem;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--accent, #166534) 12%, white);
-  color: var(--accent, #166534);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  color: var(--accent);
   height: fit-content;
 }
 

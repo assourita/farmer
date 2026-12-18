@@ -1,7 +1,8 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DatePipe, NgFor, NgIf } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { AuthService } from '../../core/auth.service';
@@ -43,6 +44,8 @@ export class HealthComponent implements OnInit {
   private readonly api = inject(FarmApiService);
   private readonly auth = inject(AuthService);
   private readonly fb = inject(FormBuilder);
+  private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly canManage = computed(() => this.auth.hasPermission('health.manage'));
   readonly canReport = computed(() =>
@@ -110,6 +113,13 @@ export class HealthComponent implements OnInit {
       this.filterType.set('OBSERVATION');
     }
     this.reload();
+    // Onglet piloté par l’URL (?tab=…) — utilisé par les menus des rôles.
+    this.route.queryParamMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((q) => {
+        const t = q.get('tab') as TabId | null;
+        if (t && (['actes','calendrier','rappels'] as string[]).includes(t) && t !== this.tab()) this.setTab(t);
+      });
   }
 
   setTab(t: TabId): void {

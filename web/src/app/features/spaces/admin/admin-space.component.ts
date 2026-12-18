@@ -1,17 +1,22 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { NgFor, NgIf } from '@angular/common';
+import { DatePipe, NgFor, NgIf } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { AuthService } from '../../../core/auth.service';
 import { FarmApiService } from '../../../core/farm-api.service';
-import { Employee, FarmMembership, FarmRole } from '../../../core/models';
 import {
-  EmptyStateComponent,
+  AuditLogEntry,
+  Employee,
+  FarmBackup,
+  FarmMembership,
+  FarmRole,
+} from '../../../core/models';
+import {
+  IconComponent,
+  KpiComponent,
   LoadingStateComponent,
-  PageHeaderComponent,
-  StatCardComponent,
 } from '../../../shared';
 
 /** Admin technique : comptes & rôles uniquement — pas de finance. */
@@ -23,10 +28,10 @@ import {
     NgFor,
     RouterLink,
     ReactiveFormsModule,
-    PageHeaderComponent,
-    StatCardComponent,
+    DatePipe,
+    IconComponent,
+    KpiComponent,
     LoadingStateComponent,
-    EmptyStateComponent,
   ],
   templateUrl: './admin-space.component.html',
   styleUrls: ['../shared/space-shell.scss', './admin-space.component.scss'],
@@ -56,6 +61,13 @@ export class AdminSpaceComponent implements OnInit {
     {}
   );
   readonly savingId = signal<string | null>(null);
+  readonly audit = signal<AuditLogEntry[]>([]);
+  readonly lastBackup = signal<FarmBackup | null>(null);
+  readonly showInvite = signal(false);
+  readonly firstName = computed(
+    () => this.auth.user()?.first_name || this.auth.user()?.username || ''
+  );
+  readonly recentMembers = computed(() => this.members().slice(0, 5));
 
   readonly activeCount = computed(
     () => this.members().filter((m) => m.is_active).length
@@ -100,6 +112,14 @@ export class AdminSpaceComponent implements OnInit {
         .listEmployees()
         .pipe(catchError(() => of({ results: [] as Employee[] }))),
       saas: this.api.saasAccess().pipe(catchError(() => of(null))),
+      audit: this.auth.hasPermission('audit.view')
+        ? this.api
+            .listAuditLogs()
+            .pipe(catchError(() => of({ results: [] as AuditLogEntry[] })))
+        : of({ results: [] as AuditLogEntry[] }),
+      backups: this.api
+        .listBackups()
+        .pipe(catchError(() => of({ results: [] as FarmBackup[] }))),
     }).subscribe({
       next: (res) => {
         this.members.set(res.members);
@@ -114,6 +134,11 @@ export class AdminSpaceComponent implements OnInit {
           };
         }
         this.drafts.set(nextDrafts);
+        this.audit.set((res.audit.results || []).slice(0, 4));
+        const backups = [...(res.backups.results || [])].sort((a, b) =>
+          b.created_at.localeCompare(a.created_at)
+        );
+        this.lastBackup.set(backups[0] || null);
         this.inactiveCount.set(res.members.filter((m) => !m.is_active).length);
         const linkedUserIds = new Set(
           (res.employees.results || [])
@@ -159,10 +184,26 @@ export class AdminSpaceComponent implements OnInit {
         next: () => {
           this.msg.set('Compte rattaché.');
           this.inviteForm.patchValue({ username: '' });
+          this.showInvite.set(false);
           this.reload();
         },
         error: (e) => this.msg.set(e?.error?.detail || 'Échec.'),
       });
+  }
+
+  memberRoles(m: FarmMembership): string {
+    const names = (m.roles || []).map((r) => r.name).filter(Boolean);
+    return names.length ? names.join(', ') : m.role_name;
+  }
+
+  auditIcon(a: AuditLogEntry): { icon: string; tone: string } {
+    const act = (a.action || '').toLowerCase();
+    if (act.includes('approv')) return { icon: 'check', tone: '' };
+    if (act.includes('role') || a.entity_type?.toLowerCase().includes('member'))
+      return { icon: 'users', tone: 'blue' };
+    if (act.includes('delete') || act.includes('archiv') || act.includes('reject'))
+      return { icon: 'alert-triangle', tone: 'amber' };
+    return { icon: 'file-text', tone: 'grey' };
   }
 
   draftOf(m: FarmMembership): { role_code: string; is_active: boolean } {

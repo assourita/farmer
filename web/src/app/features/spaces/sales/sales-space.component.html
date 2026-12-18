@@ -1,250 +1,245 @@
-<section class="page role-space sales-space">
-  <app-page-header
-    title="Espace commercial"
-    [subtitle]="(auth.activeFarm()?.name || 'Ferme') + ' · Clients &amp; ventes'"
-  >
-    <div class="header-actions">
-      <span class="space-badge">Commercial</span>
-      <a class="link" routerLink="/app/sales">Ventes</a>
+<section class="page dash sales-space">
+  <header class="dash-head">
+    <div>
+      <p class="eyebrow">Commercial</p>
+      <h1>Bonjour {{ firstName() }}</h1>
+      <p class="sub">Pipeline : devis, commandes, livraisons, factures.</p>
     </div>
-  </app-page-header>
-
-  <p class="space-note">
-    Devis (produit Œufs / animal / lot) → commande → livraison → facture →
-    encaissement. Les stocks bas sont un signal, pas une autorisation de vente.
-  </p>
+    <div class="acts">
+      <button type="button" class="btn-o" (click)="form.set(form() === 'partner' ? '' : 'partner')">
+        <app-icon name="users" [size]="16"></app-icon> Nouveau client
+      </button>
+      <button type="button" class="btn-o" (click)="form.set(form() === 'quote' ? '' : 'quote')">
+        <app-icon name="file-text" [size]="16"></app-icon> Nouveau devis
+      </button>
+      <a class="btn-p" routerLink="/app/sales">
+        <app-icon name="plus" [size]="16"></app-icon> Nouvelle vente
+      </a>
+    </div>
+  </header>
 
   <p class="ok" *ngIf="msg()">{{ msg() }}</p>
   <p class="error" *ngIf="error()">{{ error() }}</p>
   <app-loading-state *ngIf="loading()" message="Chargement…"></app-loading-state>
 
   <ng-container *ngIf="!loading() && !error()">
-    <div class="kpi-grid">
-      <app-stat-card label="Ventes" [value]="(salesTotal() | number: '1.0-0') + ' FCFA'" icon="trending-up" link="/app/sales"></app-stat-card>
-      <app-stat-card label="Créances" [value]="(receivable() | number: '1.0-0') + ' FCFA'" icon="file-text"></app-stat-card>
-      <app-stat-card label="Devis ouverts" [value]="quotes().length" icon="file-text" link="/app/sales"></app-stat-card>
-      <app-stat-card label="À livrer" [value]="deliverable().length" icon="shopping-cart"></app-stat-card>
+    <form class="card quick-form" *ngIf="form() === 'partner'" [formGroup]="partnerForm" (ngSubmit)="createPartner()">
+      <div class="card-h"><h2>Nouveau client</h2><button type="button" class="ghost" (click)="form.set('')">Fermer</button></div>
+      <div class="qt-grid cols-4">
+        <label>Nom <input formControlName="name" /></label>
+        <label>
+          Type
+          <select formControlName="partner_type">
+            <option value="CLIENT">Client</option>
+            <option value="CLIENT_SUPPLIER">Client &amp; fournisseur</option>
+          </select>
+        </label>
+        <label>Téléphone <input formControlName="phone" inputmode="tel" /></label>
+      </div>
+      <button type="submit" class="btn-p qt-submit" [disabled]="partnerForm.invalid">Enregistrer</button>
+    </form>
+
+    <form class="card quick-form" *ngIf="form() === 'quote'" [formGroup]="quoteForm" (ngSubmit)="createQuote()">
+      <div class="card-h"><h2>Nouveau devis</h2><button type="button" class="ghost" (click)="form.set('')">Fermer</button></div>
+      <div class="qt-grid cols-4">
+        <label>
+          Client
+          <select formControlName="customer">
+            <option value="">—</option>
+            <option *ngFor="let c of customers()" [value]="c.id">{{ c.name }}</option>
+          </select>
+        </label>
+        <label>
+          Produit
+          <select formControlName="product" (change)="onProductPick()">
+            <option value="">— libre —</option>
+            <option *ngFor="let p of products()" [value]="p.id">
+              {{ p.code }} · {{ p.name }} ({{ p.sale_price_xof }})
+            </option>
+          </select>
+        </label>
+        <label>
+          Animal
+          <select formControlName="animal" (change)="onAnimalPick()">
+            <option value="">—</option>
+            <option *ngFor="let a of animals()" [value]="a.id">
+              {{ a.internal_id }}{{ a.name ? ' · ' + a.name : '' }}
+            </option>
+          </select>
+        </label>
+        <label>
+          Lot
+          <select formControlName="batch" (change)="onBatchPick()">
+            <option value="">—</option>
+            <option *ngFor="let b of batches()" [value]="b.id">{{ b.code }} ({{ b.current_count }})</option>
+          </select>
+        </label>
+        <label>Désignation <input formControlName="description" /></label>
+        <label>Quantité <input formControlName="quantity" inputmode="decimal" /></label>
+        <label>Unité <input formControlName="unit" /></label>
+        <label>Prix unitaire <input formControlName="unit_price_xof" inputmode="decimal" /></label>
+      </div>
+      <button type="submit" class="btn-p qt-submit" [disabled]="quoteForm.invalid">Créer le devis</button>
+    </form>
+
+    <div class="kpi-row">
+      <app-kpi
+        label="Chiffre d’affaires"
+        [value]="salesTotal() | number: '1.0-0'"
+        hint="FCFA"
+        icon="trending-up"
+        link="/app/sales"
+      ></app-kpi>
+      <app-kpi
+        label="Commandes"
+        [value]="ordersInProgress()"
+        hint="en cours"
+        icon="shopping-cart"
+        tone="blue"
+        link="/app/sales"
+      ></app-kpi>
+      <app-kpi
+        label="À livrer"
+        [value]="deliverable().length"
+        [hint]="quotes().length + ' devis ouvert(s)'"
+        icon="truck"
+        tone="amber"
+        link="/app/sales"
+      ></app-kpi>
+      <app-kpi
+        label="Créances"
+        [value]="receivable() | number: '1.0-0'"
+        hint="FCFA"
+        icon="file-text"
+        tone="red"
+        link="/app/invoices"
+      ></app-kpi>
     </div>
 
-    <div class="dash-row">
-      <form class="panel" [formGroup]="partnerForm" (ngSubmit)="createPartner()">
-        <h2>Nouveau client</h2>
-        <div class="grid-form">
-          <label>Nom <input formControlName="name" /></label>
-          <label>
-            Type
-            <select formControlName="partner_type">
-              <option value="CLIENT">Client</option>
-              <option value="CLIENT_SUPPLIER">Client &amp; fournisseur</option>
-            </select>
-          </label>
-          <label>Téléphone <input formControlName="phone" /></label>
+    <div class="g-3-2">
+      <section class="card">
+        <div class="card-h">
+          <h2>Pipeline</h2>
+          <a routerLink="/app/sales">Tout voir</a>
         </div>
-        <button type="submit" [disabled]="partnerForm.invalid">Enregistrer</button>
-      </form>
+        <table class="dt" *ngIf="pipeline().length; else noPipe">
+          <thead>
+            <tr><th>Document</th><th>Client</th><th class="num">Montant</th><th>Étape</th><th class="act"></th></tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let row of pipeline().slice(0, 8)">
+              <td>{{ row.number }}</td>
+              <td class="wrap">{{ partnerName(row.customer) }}</td>
+              <td class="num">{{ row.total | number: '1.0-0' }}</td>
+              <td>
+                <span class="badge blue" *ngIf="row.quote">Devis {{ row.quote.status | label | lowercase }}</span>
+                <span class="badge amber" *ngIf="row.order">{{ row.order.status === 'PARTIALLY_DELIVERED' ? 'Livraison partielle' : 'À livrer' }}</span>
+              </td>
+              <td class="act">
+                <button type="button" class="btn-o" *ngIf="row.quote" [disabled]="busy() === row.id" (click)="convert(row.quote)">Commander</button>
+                <ng-container *ngIf="row.order">
+                  <button type="button" class="btn-o" [disabled]="busy() === row.id" (click)="invoice(row.order)">Facturer</button>
+                  <button type="button" class="btn-approve" [disabled]="busy() === row.id" (click)="deliver(row.order)">Livrer</button>
+                </ng-container>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <ng-template #noPipe><p class="empty-line">Aucun devis ouvert ni commande à livrer.</p></ng-template>
+      </section>
 
-      <form class="panel" [formGroup]="quoteForm" (ngSubmit)="createQuote()">
-        <h2>Nouveau devis</h2>
-        <div class="grid-form">
-          <label>
-            Client
-            <select formControlName="customer">
-              <option value="">—</option>
-              <option *ngFor="let c of customers()" [value]="c.id">{{ c.name }}</option>
-            </select>
-          </label>
-          <label>
-            Produit
-            <select formControlName="product" (change)="onProductPick()">
-              <option value="">— libre —</option>
-              <option *ngFor="let p of products()" [value]="p.id">
-                {{ p.code }} — {{ p.name }} ({{ p.sale_price_xof }})
-              </option>
-            </select>
-          </label>
-          <label>
-            Animal
-            <select formControlName="animal" (change)="onAnimalPick()">
-              <option value="">—</option>
-              <option *ngFor="let a of animals()" [value]="a.id">
-                {{ a.internal_id }}{{ a.name ? ' · ' + a.name : '' }}
-              </option>
-            </select>
-          </label>
-          <label>
-            Lot
-            <select formControlName="batch" (change)="onBatchPick()">
-              <option value="">—</option>
-              <option *ngFor="let b of batches()" [value]="b.id">
-                {{ b.code }} ({{ b.current_count }})
-              </option>
-            </select>
-          </label>
-          <label>Désignation <input formControlName="description" /></label>
-          <label>Quantité <input formControlName="quantity" /></label>
-          <label>Unité <input formControlName="unit" /></label>
-          <label>Prix unitaire <input formControlName="unit_price_xof" /></label>
+      <section class="card">
+        <div class="card-h">
+          <h2>CA par semaine</h2>
+          <a routerLink="/app/reports">Rapports</a>
         </div>
-        <button type="submit" [disabled]="quoteForm.invalid">Créer devis</button>
-      </form>
-    </div>
-
-    <div class="dash-row">
-      <section class="panel">
-        <div class="section-head"><h2>Devis à convertir</h2><a routerLink="/app/sales">Tous</a></div>
-        <ul class="item-list" *ngIf="quotes().length; else emptyQ">
-          <li *ngFor="let q of quotes()">
-            <div>
-              <strong>{{ q.number }}</strong>
-              <small>
-                {{ partnerName(q.customer) }} · {{ q.status | label }} ·
-                {{ q.total_xof | number: '1.0-0' }} FCFA
-              </small>
-            </div>
-            <button type="button" [disabled]="busy() === q.id" (click)="convert(q)">
-              Commander
-            </button>
-          </li>
-        </ul>
-        <ng-template #emptyQ><app-empty-state message="Aucun devis ouvert."></app-empty-state></ng-template>
-      </section>
-
-      <section class="panel">
-        <div class="section-head"><h2>Livraisons / factures</h2></div>
-        <ul class="item-list" *ngIf="deliverable().length; else emptyD">
-          <li *ngFor="let o of deliverable()">
-            <div>
-              <strong>{{ o.number }}</strong>
-              <small>
-                {{ partnerName(o.customer) }} · {{ o.status | label: 'f' }} ·
-                {{ o.total_xof | number: '1.0-0' }} FCFA
-              </small>
-            </div>
-            <div class="row-actions">
-              <button type="button" [disabled]="busy() === o.id" (click)="deliver(o)">
-                Livrer
-              </button>
-              <button
-                type="button"
-                class="ghost"
-                [disabled]="busy() === o.id"
-                (click)="invoice(o)"
-              >
-                Facturer
-              </button>
-            </div>
-          </li>
-        </ul>
-        <ng-template #emptyD><app-empty-state message="Rien à livrer."></app-empty-state></ng-template>
+        <app-week-bars [payments]="payments()" [count]="6" inLabel="Encaissements clients" [inboundOnly]="true"></app-week-bars>
       </section>
     </div>
 
-    <div class="dash-row">
-      <section class="panel">
-        <div class="section-head"><h2>Clients</h2><a routerLink="/app/partners">Tous</a></div>
-        <ul class="item-list" *ngIf="partners().length; else emptyP">
-          <li *ngFor="let p of partners()">
-            <div>
-              <strong>{{ p.name }}</strong>
-              <small>{{ p.partner_type | label }}</small>
-            </div>
-          </li>
-        </ul>
-        <ng-template #emptyP><app-empty-state message="Aucun partenaire."></app-empty-state></ng-template>
-      </section>
-      <section class="panel" *ngIf="lowStock().length">
-        <h2>Alerte dispo stock</h2>
-        <ul class="item-list">
-          <li *ngFor="let i of lowStock()">
-            <div>
-              <strong>{{ i.code }} · {{ i.name }}</strong>
-              <small>{{ i.quantity_on_hand }} {{ i.unit }}</small>
-            </div>
-          </li>
-        </ul>
-      </section>
-    </div>
+    <div class="g-3">
+      <section class="card">
+        <div class="card-h">
+          <h2>Factures client ouvertes</h2>
+          <a routerLink="/app/invoices">Factures</a>
+        </div>
+        <div class="rw" *ngFor="let inv of openInvoices()">
+          <span class="tile sm amber"><app-icon name="file-text" [size]="16"></app-icon></span>
+          <span class="rw-main">
+            <strong>{{ inv.number }}</strong>
+            <small>{{ partnerName(inv.partner) }} · reste {{ inv.balance_due_xof | number: '1.0-0' }}</small>
+          </span>
+          <span class="rw-end">
+            <button type="button" class="btn-o rw-act" [disabled]="busy() === inv.id" (click)="openPay(inv)">Encaisser</button>
+          </span>
+        </div>
+        <p class="empty-line" *ngIf="!openInvoices().length">Aucune facture ouverte.</p>
 
-    <div class="dash-row">
-      <section class="panel">
-        <div class="section-head"><h2>Factures client ouvertes</h2><a routerLink="/app/invoices">Toutes</a></div>
-        <ul class="item-list" *ngIf="openInvoices().length; else emptyInv">
-          <li *ngFor="let inv of openInvoices()">
-            <div>
-              <strong>{{ inv.number }}</strong>
-              <small>
-                {{ partnerName(inv.partner) }} · reste
-                {{ inv.balance_due_xof | number: '1.0-0' }} FCFA
-              </small>
-            </div>
-            <div class="row-actions">
-              <button type="button" class="ghost" (click)="downloadPdf(inv)">PDF</button>
-              <button
-                type="button"
-                [disabled]="busy() === inv.id"
-                (click)="openPay(inv)"
-              >
-                Encaisser
-              </button>
-            </div>
-          </li>
-        </ul>
-        <form
-          class="panel nested"
-          *ngIf="payingInvoice() as inv"
-          [formGroup]="payForm"
-          (ngSubmit)="confirmPay()"
-        >
-          <h3>Encaisser {{ inv.number }}</h3>
-          <div class="grid-form">
-            <label>Montant <input formControlName="amount_xof" /></label>
-            <label>
-              Mode
-              <select formControlName="method">
-                <option value="CASH">Espèces</option>
-                <option value="MOBILE_MONEY">Mobile Money</option>
-                <option value="BANK_TRANSFER">Virement</option>
-                <option value="CHECK">Chèque</option>
-              </select>
-            </label>
-            <label>
-              Compte
-              <select formControlName="cash_account_id">
-                <option value="">—</option>
-                <option *ngFor="let a of accounts()" [value]="a.id">
-                  {{ a.code }} — {{ a.name }}
-                </option>
-              </select>
-            </label>
-          </div>
-          <div class="row-actions">
-            <button type="submit" [disabled]="payForm.invalid || busy() === inv.id">
-              Confirmer
-            </button>
+        <form class="pay-box quick-form" *ngIf="payingInvoice() as inv" [formGroup]="payForm" (ngSubmit)="confirmPay()">
+          <strong>Encaisser {{ inv.number }}</strong>
+          <label>Montant <input formControlName="amount_xof" inputmode="decimal" /></label>
+          <label>
+            Mode
+            <select formControlName="method">
+              <option value="CASH">Espèces</option>
+              <option value="MOBILE_MONEY">Mobile Money</option>
+              <option value="BANK_TRANSFER">Virement</option>
+              <option value="CHECK">Chèque</option>
+            </select>
+          </label>
+          <label>
+            Compte
+            <select formControlName="cash_account_id">
+              <option value="">—</option>
+              <option *ngFor="let a of accounts()" [value]="a.id">{{ a.code }} · {{ a.name }}</option>
+            </select>
+          </label>
+          <div class="pay-actions">
             <button type="button" class="ghost" (click)="cancelPay()">Annuler</button>
+            <button type="button" class="btn-o" (click)="downloadPdf(inv)">PDF</button>
+            <button type="submit" class="btn-p" [disabled]="payForm.invalid || busy() === inv.id">Confirmer</button>
           </div>
         </form>
-        <ng-template #emptyInv><app-empty-state message="Aucune facture ouverte."></app-empty-state></ng-template>
       </section>
-      <section class="panel">
-        <h2>Tâches</h2>
-        <ul class="item-list" *ngIf="tasks().length; else emptyT">
-          <li *ngFor="let t of tasks()">
-            <div>
-              <strong>{{ t.title }}</strong>
-              <small>{{ t.priority | label }}</small>
-            </div>
-            <button
-              type="button"
-              class="ghost"
-              [disabled]="busy() === t.id"
-              (click)="completeTask(t)"
-            >
-              OK
-            </button>
-          </li>
-        </ul>
-        <ng-template #emptyT><app-empty-state message="Aucune tâche."></app-empty-state></ng-template>
+
+      <section class="card">
+        <div class="card-h">
+          <h2>Clients</h2>
+          <a routerLink="/app/partners">Tous</a>
+        </div>
+        <div class="rw" *ngFor="let p of customers().slice(0, 5)">
+          <span class="tile sm blue"><app-icon name="users" [size]="16"></app-icon></span>
+          <span class="rw-main">
+            <strong>{{ p.name }}</strong>
+            <small>{{ p.partner_type | label }}</small>
+          </span>
+        </div>
+        <p class="empty-line" *ngIf="!customers().length">Aucun client.</p>
+      </section>
+
+      <section class="card">
+        <div class="card-h">
+          <h2>Dispo stock &amp; tâches</h2>
+          <a routerLink="/app/inventory">Catalogue</a>
+        </div>
+        <div class="rw" *ngFor="let i of lowStock()">
+          <span class="tile sm red"><app-icon name="alert-triangle" [size]="16"></app-icon></span>
+          <span class="rw-main">
+            <strong>{{ i.name }}</strong>
+            <small>Stock bas · {{ i.quantity_on_hand | number: '1.0-2' }} {{ i.unit }}</small>
+          </span>
+        </div>
+        <div class="rw" *ngFor="let t of tasks()">
+          <span class="tile sm"><app-icon name="list" [size]="16"></app-icon></span>
+          <span class="rw-main">
+            <strong>{{ t.title }}</strong>
+            <small>{{ t.priority | label }}</small>
+          </span>
+          <span class="rw-end">
+            <button type="button" class="btn-o rw-act" [disabled]="busy() === t.id" (click)="completeTask(t)">OK</button>
+          </span>
+        </div>
+        <p class="empty-line" *ngIf="!lowStock().length && !tasks().length">Rien à signaler.</p>
       </section>
     </div>
   </ng-container>

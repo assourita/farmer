@@ -2,92 +2,222 @@
   <header class="page-header">
     <div>
       <p class="crumb">Exploitation</p>
-      <h1>Stocks &amp; coûts</h1>
-      <p>
-        PMP simple à l’entrée · sorties valorisées · inventaire physique · FCFA
-      </p>
+      <h1>Stocks</h1>
+      <p>Articles, mouvements et inventaire physique</p>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="ghost" *ngIf="canManageItems()" (click)="drawer.set('item')">
+        Nouvel article
+      </button>
+      <button type="button" class="ghost" *ngIf="canMove()" (click)="drawer.set('count')">
+        Inventaire
+      </button>
+      <button type="button" class="with-icon" *ngIf="canMove()" (click)="openMove()">
+        <app-icon name="plus" [size]="16"></app-icon> Mouvement
+      </button>
     </div>
   </header>
 
-  <p class="error" *ngIf="error()">{{ error() }}</p>
-  <p class="ok" *ngIf="message()">{{ message() }}</p>
-
-  <div class="kpi-row">
+  <div class="g-3">
     <article class="kpi">
-      <span>Valeur estimée (PMP)</span>
-      <strong>{{ estimatedValue() | number: '1.0-0' }} FCFA</strong>
-    </article>
-    <article class="kpi" [class.warn]="lowStock().length">
-      <span>Articles sous seuil</span>
-      <strong>{{ lowStock().length }}</strong>
+      <div class="kpi-body">
+        <span class="kpi-label">Valeur estimée</span>
+        <strong class="kpi-value">{{ estimatedValue() | number: '1.0-0' }} FCFA</strong>
+      </div>
     </article>
     <article class="kpi">
-      <span>Articles actifs</span>
-      <strong>{{ items().length }}</strong>
+      <div class="kpi-body">
+        <span class="kpi-label">Articles en stock bas</span>
+        <strong class="kpi-value">{{ lowCount() }}</strong>
+      </div>
+    </article>
+    <article class="kpi">
+      <div class="kpi-body">
+        <span class="kpi-label">Articles</span>
+        <strong class="kpi-value">{{ items().length }}</strong>
+      </div>
     </article>
   </div>
 
-  <section class="panel" *ngIf="lowStock().length">
-    <h2>Alertes stock bas</h2>
-    <ul class="low-list">
-      <li *ngFor="let i of lowStock()">
-        <button type="button" class="linkish" (click)="filterByItem(i.id)">
-          {{ i.code }} — {{ i.name }}
-        </button>
-        : {{ i.quantity_on_hand }} {{ i.unit }} (seuil {{ i.alert_threshold }})
-        ·
-        {{
-          i.indicative_purchase_price
-            ? (i.indicative_purchase_price | number: '1.0-0') + ' FCFA/u'
-            : 'sans prix'
-        }}
-      </li>
-    </ul>
-  </section>
+  <div class="utabs">
+    <button type="button" [class.active]="tab() === 'items'" (click)="tab.set('items')">
+      Articles
+    </button>
+    <button type="button" [class.active]="tab() === 'movements'" (click)="tab.set('movements')">
+      Mouvements
+    </button>
+  </div>
 
-  <div class="split-forms">
-    <form
-      class="panel"
-      *ngIf="canManageItems()"
-      [formGroup]="itemForm"
-      (ngSubmit)="createItem()"
+  <ng-container *ngIf="tab() === 'items'">
+    <app-list-tools
+      [store]="list"
+      placeholder="Code, nom ou lieu"
+      [columns]="itemColumns"
+      fileName="stocks"
     >
-      <h2>Nouvel article</h2>
-      <label>Code <input formControlName="code" /></label>
+      <select
+        aria-label="Catégorie"
+        [value]="list.filters()['category'] || ''"
+        (change)="list.setFilter('category', $any($event.target).value)"
+      >
+        <option value="">Toutes les catégories</option>
+        <option *ngFor="let c of categories" [value]="c">{{ c | label }}</option>
+      </select>
+      <select
+        aria-label="Niveau de stock"
+        [value]="list.filters()['low'] || ''"
+        (change)="list.setFilter('low', $any($event.target).value)"
+      >
+        <option value="">Tous les niveaux</option>
+        <option value="1">Stock bas</option>
+      </select>
+    </app-list-tools>
+
+    <div class="table-wrap">
+      <table class="stack" *ngIf="list.items().length && !list.failed()">
+        <thead>
+          <tr>
+            <th>Article</th>
+            <th>Catégorie</th>
+            <th class="num">Quantité</th>
+            <th class="num">Coût moyen</th>
+            <th class="num">Valeur</th>
+            <th>Lieu</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let i of list.items()">
+            <td data-label="Article">{{ i.name }} <small>{{ i.code }}</small></td>
+            <td data-label="Catégorie">{{ i.category | label }}</td>
+            <td class="num" data-label="Quantité">
+              {{ i.quantity_on_hand | number: '1.0-3' }} {{ i.unit }}
+              <small>
+                <span class="pill warn" *ngIf="i.is_low_stock">Stock bas</span>
+                seuil {{ i.alert_threshold | number: '1.0-3' }}
+              </small>
+            </td>
+            <td class="num" data-label="Coût moyen">
+              {{ i.indicative_purchase_price == null ? '—' : (i.indicative_purchase_price | number: '1.0-0') + ' FCFA' }}
+            </td>
+            <td class="num" data-label="Valeur">
+              {{ value(i) == null ? '—' : (value(i) | number: '1.0-0') + ' FCFA' }}
+            </td>
+            <td data-label="Lieu">{{ i.location || '—' }}</td>
+            <td class="actions">
+              <button type="button" class="ghost" *ngIf="canMove()" (click)="openMove(i)">
+                Mouvement
+              </button>
+              <button type="button" class="ghost" (click)="showHistory(i)">Historique</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <app-pager [store]="list" empty="Aucun article."></app-pager>
+    </div>
+  </ng-container>
+
+  <ng-container *ngIf="tab() === 'movements'">
+    <app-list-tools [store]="movements" [columns]="movementColumns" fileName="mouvements-stock">
+      <select
+        aria-label="Article"
+        [value]="movements.filters()['item'] || ''"
+        (change)="movements.setFilter('item', $any($event.target).value)"
+      >
+        <option value="">Tous les articles</option>
+        <option
+          *ngFor="let i of items()"
+          [value]="i.id"
+          [selected]="movements.filters()['item'] === i.id"
+        >
+          {{ i.name }}
+        </option>
+      </select>
+      <select
+        aria-label="Type"
+        [value]="movements.filters()['movement_type'] || ''"
+        (change)="movements.setFilter('movement_type', $any($event.target).value)"
+      >
+        <option value="">Tous les types</option>
+        <option *ngFor="let t of movementTypes" [value]="t">{{ t | label }}</option>
+      </select>
+    </app-list-tools>
+
+    <div class="table-wrap">
+      <table class="stack" *ngIf="movements.items().length && !movements.failed()">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Article</th>
+            <th>Type</th>
+            <th class="num">Variation</th>
+            <th class="num">Stock après</th>
+            <th class="num">Coût unitaire</th>
+            <th>Motif</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let m of movements.items()">
+            <td data-label="Date">{{ m.moved_at | date: 'dd/MM/yyyy HH:mm' }}</td>
+            <td data-label="Article">{{ m.item_name }} <small>{{ m.item_code }}</small></td>
+            <td data-label="Type"><span class="pill">{{ m.movement_type | label }}</span></td>
+            <td class="num" data-label="Variation">
+              {{ +m.quantity_delta > 0 ? '+' : '' }}{{ m.quantity_delta | number: '1.0-3' }}
+            </td>
+            <td class="num" data-label="Stock après">{{ m.quantity_after | number: '1.0-3' }}</td>
+            <td class="num" data-label="Coût unitaire">
+              {{ m.unit_cost_xof == null ? '—' : (m.unit_cost_xof | number: '1.0-0') + ' FCFA' }}
+            </td>
+            <td class="reason" data-label="Motif">
+              {{ m.reason || '—' }} <small *ngIf="m.reference">{{ m.reference }}</small>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <app-pager [store]="movements" empty="Aucun mouvement."></app-pager>
+    </div>
+  </ng-container>
+
+  <app-drawer
+    title="Nouvel article"
+    subtitle="Le stock commence à zéro. Ajoutez-le ensuite avec une entrée."
+    [open]="drawer() === 'item'"
+    (closed)="drawer.set(null)"
+  >
+    <form class="drawer-form" [formGroup]="itemForm" (ngSubmit)="createItem()">
       <label>Nom <input formControlName="name" /></label>
+      <label>Code <input formControlName="code" /></label>
       <label>
         Catégorie
         <select formControlName="category">
-          <option value="FEED">Aliments</option>
-          <option value="MEDICINE">Médicaments</option>
-          <option value="VACCINE">Vaccins</option>
-          <option value="EQUIPMENT">Équipements</option>
-          <option value="OTHER">Autres</option>
+          <option *ngFor="let c of categories" [value]="c">{{ c | label }}</option>
         </select>
       </label>
-      <label>Unité <input formControlName="unit" /></label>
-      <label>Seuil alerte <input formControlName="alert_threshold" /></label>
+      <div class="two">
+        <label>Unité <input formControlName="unit" /></label>
+        <label>Seuil d’alerte <input inputmode="decimal" formControlName="alert_threshold" /></label>
+      </div>
       <label>
-        Prix indicatif (FCFA)
-        <input formControlName="indicative_purchase_price" />
+        Prix d’achat (FCFA)
+        <input inputmode="numeric" formControlName="indicative_purchase_price" />
       </label>
-      <label>Emplacement <input formControlName="location" /></label>
-      <button type="submit" [disabled]="itemForm.invalid">Créer</button>
+      <label>Lieu <input formControlName="location" /></label>
+      <button type="submit" [disabled]="itemForm.invalid || saving()">Créer l’article</button>
     </form>
+  </app-drawer>
 
-    <form
-      class="panel"
-      *ngIf="canMove()"
-      [formGroup]="moveForm"
-      (ngSubmit)="move()"
-    >
-      <h2>Mouvement</h2>
+  <app-drawer
+    title="Mouvement de stock"
+    [open]="drawer() === 'move'"
+    (closed)="drawer.set(null)"
+  >
+    <form class="drawer-form" [formGroup]="moveForm" (ngSubmit)="move()">
       <label>
         Article
         <select formControlName="item">
           <option value="">Choisir…</option>
           <option *ngFor="let i of items()" [value]="i.id">
-            {{ i.code }} — {{ i.name }} ({{ i.quantity_on_hand }} {{ i.unit }})
+            {{ i.name }} ({{ i.quantity_on_hand | number: '1.0-3' }} {{ i.unit }})
           </option>
         </select>
       </label>
@@ -96,7 +226,7 @@
         <select formControlName="movement_type">
           <option value="IN">Entrée</option>
           <option value="OUT">Sortie</option>
-          <option value="ADJUSTMENT">Ajustement (+/-)</option>
+          <option value="ADJUSTMENT">Ajustement (+ ou −)</option>
           <option value="RETURN">Retour</option>
         </select>
       </label>
@@ -104,154 +234,48 @@
       <label>
         Coût unitaire (FCFA)
         <input
+          inputmode="numeric"
           formControlName="unit_cost_xof"
-          placeholder="Entrée : met à jour le PMP"
+          placeholder="Met à jour le coût moyen à l’entrée"
         />
       </label>
-      <label>Référence <input formControlName="reference" placeholder="BR / facture…" /></label>
       <label>
         Motif
         <select formControlName="reason">
-          <option value="">— libre / preset —</option>
+          <option value="">Non précisé</option>
           <option *ngFor="let r of reasonPresets" [value]="r">{{ r }}</option>
         </select>
       </label>
-      <button type="submit" [disabled]="moveForm.invalid">
-        Enregistrer le mouvement
-      </button>
+      <label>
+        Référence <input formControlName="reference" placeholder="Bon de réception, facture…" />
+      </label>
+      <button type="submit" [disabled]="moveForm.invalid || saving()">Enregistrer</button>
     </form>
+  </app-drawer>
 
-    <form
-      class="panel"
-      *ngIf="canMove()"
-      [formGroup]="inventoryForm"
-      (ngSubmit)="applyInventory()"
-    >
-      <h2>Inventaire physique</h2>
-      <p class="muted">
-        Saisir la quantité comptée — le stock est aligné (écart en mouvement
-        INVENTORY).
-      </p>
+  <app-drawer
+    title="Inventaire physique"
+    subtitle="Saisissez la quantité comptée : le stock est corrigé et l’écart reste dans l’historique."
+    [open]="drawer() === 'count'"
+    (closed)="drawer.set(null)"
+  >
+    <form class="drawer-form" [formGroup]="inventoryForm" (ngSubmit)="applyInventory()">
       <label>
         Article
         <select formControlName="item">
           <option value="">Choisir…</option>
           <option *ngFor="let i of items()" [value]="i.id">
-            {{ i.code }} — {{ i.name }} (théorique {{ i.quantity_on_hand }})
+            {{ i.name }} ({{ i.quantity_on_hand | number: '1.0-3' }} {{ i.unit }})
           </option>
         </select>
       </label>
       <label>
-        Quantité comptée
-        <input formControlName="counted_quantity" />
+        Quantité comptée <input inputmode="decimal" formControlName="counted_quantity" />
       </label>
       <label>Notes <input formControlName="notes" /></label>
-      <button type="submit" [disabled]="inventoryForm.invalid">
+      <button type="submit" [disabled]="inventoryForm.invalid || saving()">
         Valider le comptage
       </button>
     </form>
-  </div>
-
-  <section class="panel">
-    <div class="section-head">
-      <h2>Articles</h2>
-      <button type="button" class="ghost" *ngIf="filterItemId()" (click)="clearFilter()">
-        Voir tout l’historique
-      </button>
-    </div>
-    <div class="table-wrap flat">
-      <table>
-        <thead>
-          <tr>
-            <th>Code</th>
-            <th>Nom</th>
-            <th>Catégorie</th>
-            <th>Qté</th>
-            <th>PMP</th>
-            <th>Valeur</th>
-            <th>Seuil</th>
-            <th>Lieu</th>
-            <th>Alerte</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let i of items()" [class.warn]="i.is_low_stock">
-            <td>{{ i.code }}</td>
-            <td>{{ i.name }}</td>
-            <td>{{ i.category | label }}</td>
-            <td>{{ i.quantity_on_hand }} {{ i.unit }}</td>
-            <td>
-              {{
-                i.indicative_purchase_price != null
-                  ? (i.indicative_purchase_price | number: '1.0-0')
-                  : '—'
-              }}
-            </td>
-            <td>
-              {{
-                i.indicative_purchase_price != null
-                  ? (+i.quantity_on_hand * +i.indicative_purchase_price
-                    | number: '1.0-0')
-                  : '—'
-              }}
-            </td>
-            <td>{{ i.alert_threshold }}</td>
-            <td>{{ i.location || '—' }}</td>
-            <td>{{ i.is_low_stock ? 'Faible' : 'OK' }}</td>
-            <td>
-              <button type="button" class="ghost" (click)="filterByItem(i.id)">
-                Mouvement
-              </button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-      <p class="empty" *ngIf="!items().length">Aucun article.</p>
-    </div>
-  </section>
-
-  <section class="panel">
-    <h2>
-      Historique des mouvements
-      <span class="muted" *ngIf="filterItemId()"> (filtré)</span>
-    </h2>
-    <div class="table-wrap flat">
-      <table>
-        <thead>
-          <tr>
-            <th>Date</th>
-            <th>Article</th>
-            <th>Type</th>
-            <th>Qté</th>
-            <th>Δ</th>
-            <th>Après</th>
-            <th>Coût u.</th>
-            <th>Réf.</th>
-            <th>Motif</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let m of movements()">
-            <td>{{ m.moved_at | slice: 0:16 }}</td>
-            <td>{{ m.item_code }} {{ m.item_name }}</td>
-            <td><span class="pill">{{ typeLabel(m.movement_type) }}</span></td>
-            <td>{{ m.quantity }}</td>
-            <td>{{ m.quantity_delta }}</td>
-            <td>{{ m.quantity_after }}</td>
-            <td>
-              {{
-                m.unit_cost_xof != null
-                  ? (m.unit_cost_xof | number: '1.0-0')
-                  : '—'
-              }}
-            </td>
-            <td>{{ m.reference || '—' }}</td>
-            <td>{{ m.reason || '—' }}</td>
-          </tr>
-        </tbody>
-      </table>
-      <p class="empty" *ngIf="!movements().length">Aucun mouvement.</p>
-    </div>
-  </section>
+  </app-drawer>
 </section>

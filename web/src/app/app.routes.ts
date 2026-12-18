@@ -160,6 +160,29 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'approvals',
+        canActivate: [permissionGuard('purchasing')],
+        loadComponent: () =>
+          import('./features/approvals/approvals.component').then(
+            (m) => m.ApprovalsComponent
+          ),
+      },
+      {
+        path: 'alerts',
+        loadComponent: () =>
+          import('./features/alerts/alerts.component').then(
+            (m) => m.AlertsComponent
+          ),
+      },
+      {
+        path: 'referentials',
+        canActivate: [permissionGuard('farm-settings')],
+        loadComponent: () =>
+          import('./features/referentials/referentials.component').then(
+            (m) => m.ReferentialsComponent
+          ),
+      },
+      {
         path: 'animals',
         canActivate: [permissionGuard('animals')],
         loadComponent: () =>

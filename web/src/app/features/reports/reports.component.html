@@ -3,7 +3,7 @@
     <div>
       <p class="crumb">Analyse</p>
       <h1>Rapports</h1>
-      <p>Synthèse élevage, stocks, commercial et trésorerie (FCFA)</p>
+      <p>Synthèse de la ferme, montants en FCFA</p>
     </div>
   </header>
 
@@ -41,11 +41,11 @@
         <span>Valeur stock estimée</span>
         <strong>{{ r.inventory.estimated_stock_value_xof | number:'1.0-0' }}</strong>
       </article>
-      <article>
+      <article *ngIf="r.commercial.customer_receivable_xof != null">
         <span>Créances clients</span>
         <strong>{{ r.commercial.customer_receivable_xof | number:'1.0-0' }}</strong>
       </article>
-      <article>
+      <article *ngIf="r.finance.treasury_total_xof != null">
         <span>Trésorerie</span>
         <strong>{{ r.finance.treasury_total_xof | number:'1.0-0' }}</strong>
       </article>
@@ -78,14 +78,14 @@
       <section class="panel">
         <h2>Commercial</h2>
         <ul>
-          <li>Commandes vente : {{ r.commercial.sales_orders_count }}</li>
-          <li>CA commandes : {{ r.commercial.sales_total_xof | number:'1.0-0' }} FCFA</li>
-          <li>Achats en attente d’approbation : {{ r.commercial.purchase_requests_pending }}</li>
-          <li>Dettes fournisseurs : {{ r.commercial.supplier_payable_xof | number:'1.0-0' }} FCFA</li>
+          <li *ngIf="r.commercial.sales_orders_count != null">Commandes vente : {{ r.commercial.sales_orders_count }}</li>
+          <li *ngIf="r.commercial.sales_total_xof != null">CA commandes : {{ r.commercial.sales_total_xof | number:'1.0-0' }} FCFA</li>
+          <li *ngIf="r.commercial.purchase_requests_pending != null">Achats en attente d’approbation : {{ r.commercial.purchase_requests_pending }}</li>
+          <li *ngIf="r.commercial.supplier_payable_xof != null">Dettes fournisseurs : {{ r.commercial.supplier_payable_xof | number:'1.0-0' }} FCFA</li>
         </ul>
       </section>
 
-      <section class="panel">
+      <section class="panel" *ngIf="r.finance.treasury_total_xof != null">
         <h2>Finance</h2>
         <ul>
           <li>Encaissements : {{ r.finance.payments_in_xof | number:'1.0-0' }} FCFA</li>

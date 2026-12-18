@@ -5,18 +5,18 @@
   margin: 0.25rem 0 1rem;
 
   button {
-    border: 1px solid var(--line, #e5eae5);
-    background: #fff;
+    border: 1px solid var(--line);
+    background: var(--surface);
     border-radius: 8px;
     padding: 0.45rem 0.9rem;
     font-weight: 600;
     cursor: pointer;
-    color: var(--ink, #17251c);
+    color: var(--ink);
 
     &.active {
-      border-color: var(--accent, #166534);
-      background: color-mix(in srgb, var(--accent, #166534) 12%, white);
-      color: var(--accent, #166534);
+      border-color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+      color: var(--accent);
     }
   }
 }
@@ -32,7 +32,7 @@
   margin-bottom: 1rem;
 
   button {
-    background: #fff;
+    background: var(--surface);
     color: var(--ink);
     border: 1px solid var(--line);
     padding: 0.4rem 0.75rem;
@@ -42,7 +42,7 @@
 
     &.active {
       background: var(--accent);
-      color: #fff;
+      color: var(--on-accent);
       border-color: var(--accent);
     }
   }
@@ -81,7 +81,7 @@
 }
 
 tr.warn {
-  background: #fff4f0;
+  background: var(--warn-soft);
 }
 
 a.link {
@@ -133,7 +133,7 @@ a.link {
     padding: 0.65rem 0.75rem;
     border: 1px solid var(--line);
     border-radius: 8px;
-    background: var(--surface, #fff);
+    background: var(--surface);
 
     small {
       color: var(--muted);

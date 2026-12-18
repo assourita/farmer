@@ -1,0 +1,176 @@
+<section class="page dash">
+  <app-page-header
+    eyebrow="Pilotage / Approbations"
+    title="File d’approbation"
+    subtitle="Vous êtes le seul à approuver achats, dépenses et avances."
+  ></app-page-header>
+
+  <p class="hint" *ngIf="!canApprove()">
+    Lecture seule : seul le gérant peut approuver (règle RG-02).
+  </p>
+
+  <div class="split-detail">
+    <div class="dash">
+      <nav class="utabs">
+        <button type="button" [class.active]="tab() === 'todo'" (click)="setTab('todo')">
+          À traiter <span class="count">{{ counts().todo }}</span>
+        </button>
+        <button type="button" [class.active]="tab() === 'approved'" (click)="setTab('approved')">
+          Approuvées <span class="count">{{ counts().approved }}</span>
+        </button>
+        <button type="button" [class.active]="tab() === 'rejected'" (click)="setTab('rejected')">
+          Rejetées <span class="count">{{ counts().rejected }}</span>
+        </button>
+        <button type="button" [class.active]="tab() === 'all'" (click)="setTab('all')">
+          Toutes <span class="count">{{ counts().all }}</span>
+        </button>
+      </nav>
+
+      <div class="filters-row">
+        <input
+          type="search"
+          placeholder="Rechercher…"
+          [ngModel]="search()"
+          (ngModelChange)="search.set($event)"
+        />
+        <select [ngModel]="category()" (ngModelChange)="category.set($event)">
+          <option value="">Type : tous</option>
+          <option *ngFor="let c of categories()" [value]="c">{{ c | label }}</option>
+        </select>
+      </div>
+
+      <div class="table-wrap">
+        <table class="dt">
+          <thead>
+            <tr>
+              <th>N°</th>
+              <th>Objet</th>
+              <th>Demandeur</th>
+              <th>Date</th>
+              <th class="num">Montant (FCFA)</th>
+              <th>Statut</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              *ngFor="let r of rows()"
+              class="click"
+              [class.sel]="selected()?.id === r.id"
+              (click)="select(r)"
+            >
+              <td>{{ r.number }}</td>
+              <td class="wrap">{{ r.notes || (r.category | label) }}</td>
+              <td>{{ r.requested_by_name || '—' }}</td>
+              <td>{{ r.created_at | date: 'dd/MM' }}</td>
+              <td class="num">{{ r.total_estimated_xof | number: '1.0-0' }}</td>
+              <td><span [class]="'badge ' + statusTone(r.status)">{{ r.status | label }}</span></td>
+            </tr>
+            <tr *ngIf="!loading() && !rows().length">
+              <td colspan="6" class="empty">Aucune demande dans cette liste.</td>
+            </tr>
+            <tr *ngIf="loading()">
+              <td colspan="6" class="empty">Chargement…</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <section class="card" *ngIf="invoicesToAuthorize().length">
+        <div class="card-h">
+          <h2>Paiements fournisseurs à autoriser</h2>
+          <a routerLink="/app/invoices">Factures</a>
+        </div>
+        <div class="rw" *ngFor="let inv of invoicesToAuthorize()">
+          <span class="tile sm amber"><app-icon name="file-text" [size]="16"></app-icon></span>
+          <div class="rw-main">
+            <strong>{{ inv.number }} · {{ inv.partner_name || 'Fournisseur' }}</strong>
+            <small>Échéance {{ (inv.due_at | date: 'dd/MM/yyyy') || '—' }}</small>
+          </div>
+          <div class="rw-end">
+            {{ inv.balance_due_xof | number: '1.0-0' }} FCFA
+            <button
+              type="button"
+              class="rw-act"
+              *ngIf="canApprove()"
+              [disabled]="busy()"
+              (click)="authorize(inv)"
+            >
+              Autoriser
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <aside class="side-panel" *ngIf="selected() as r">
+      <div class="sp-head">
+        <div>
+          <h2>{{ r.number }} · {{ r.category | label }}</h2>
+          <small>
+            Demandé par {{ r.requested_by_name || '—' }} ·
+            {{ r.created_at | date: 'dd/MM/yyyy' }}
+          </small>
+        </div>
+        <span [class]="'badge ' + statusTone(r.status)">{{ r.status | label }}</span>
+      </div>
+
+      <p class="sp-amount">{{ r.total_estimated_xof | number: '1.0-0' }} FCFA</p>
+      <p
+        class="after-cash"
+        *ngIf="r.status === 'PENDING_APPROVAL' && cash() !== null"
+        [class.low]="cashAfter(r)! < 0"
+      >
+        Trésorerie après paiement : <strong>{{ cashAfter(r) | number: '1.0-0' }} FCFA</strong>
+        {{ cashAfter(r)! < 0 ? '(insuffisante)' : '' }}
+      </p>
+
+      <div class="table-wrap flat" *ngIf="r.items?.length">
+        <table class="dt">
+          <thead>
+            <tr><th>Article</th><th class="num">Qté</th><th class="num">Total</th></tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let it of r.items">
+              <td class="wrap">{{ it.description }}</td>
+              <td class="num">{{ it.quantity | number: '1.0-2' }}</td>
+              <td class="num">{{ it.line_total_xof | number: '1.0-0' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="sp-box" *ngIf="r.notes">
+        <small>Motif</small>
+        {{ r.notes }}
+      </div>
+      <div class="sp-box" *ngIf="r.supplier_name">
+        <small>Fournisseur</small>
+        {{ r.supplier_name }}
+      </div>
+      <div class="sp-box" *ngIf="r.rejection_reason">
+        <small>Motif du rejet</small>
+        {{ r.rejection_reason }}
+      </div>
+
+      <ng-container *ngIf="r.status === 'PENDING_APPROVAL' && canApprove()">
+        <label>
+          Commentaire
+          <input
+            type="text"
+            placeholder="Note pour le demandeur…"
+            [(ngModel)]="comment"
+          />
+        </label>
+        <div class="sp-actions">
+          <button type="button" class="btn-reject" [disabled]="busy()" (click)="reject(r)">
+            <app-icon name="x" [size]="16"></app-icon> Rejeter
+          </button>
+          <button type="button" class="btn-approve" [disabled]="busy()" (click)="approve(r)">
+            <app-icon name="check" [size]="16"></app-icon> Approuver
+          </button>
+        </div>
+      </ng-container>
+      <a class="link" routerLink="/app/purchasing">Ouvrir dans Achats</a>
+    </aside>
+  </div>
+</section>
