@@ -81,6 +81,9 @@ INSTALLED_APPS = [
     "apps.traceability",
     "apps.support",
     "apps.notifications",
+    "apps.breeding",
+    "apps.marketplace",
+    "apps.assist",
 ]
 
 MIDDLEWARE = [

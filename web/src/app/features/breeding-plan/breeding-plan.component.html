@@ -1,0 +1,78 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <p class="crumb">Élevage</p>
+      <h1>Plan d’élevage</h1>
+      <p>Vaccins, pesées et réformes prévus automatiquement à la création de chaque lot.</p>
+    </div>
+  </header>
+
+  <div class="kpi-row" *ngIf="summary() as s">
+    <div class="kpi">
+      <span class="tile" [class.red]="s.overdue" [class.grey]="!s.overdue"><app-icon name="alert-triangle"></app-icon></span>
+      <span class="kpi-body"><span class="kpi-label">En retard</span><strong class="kpi-value">{{ s.overdue }}</strong></span>
+    </div>
+    <div class="kpi">
+      <span class="tile amber"><app-icon name="calendar"></app-icon></span>
+      <span class="kpi-body"><span class="kpi-label">Aujourd’hui</span><strong class="kpi-value">{{ s.today }}</strong></span>
+    </div>
+    <div class="kpi">
+      <span class="tile blue"><app-icon name="clock"></app-icon></span>
+      <span class="kpi-body"><span class="kpi-label">7 prochains jours</span><strong class="kpi-value">{{ s.week }}</strong></span>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <div class="segmented" role="group" aria-label="Période">
+      <button type="button" [class.active]="view() === 'upcoming'" (click)="setView('upcoming')">À venir</button>
+      <button type="button" [class.active]="view() === 'overdue'" (click)="setView('overdue')">En retard</button>
+      <button type="button" [class.active]="view() === 'all'" (click)="setView('all')">Tout</button>
+    </div>
+    <select aria-label="Lot" [value]="batchFilter()" (change)="setBatch($any($event.target).value)">
+      <option value="">Tous les lots</option>
+      <option *ngFor="let b of batches()" [value]="b.id">{{ b.code }} · {{ b.name }}</option>
+    </select>
+    <button type="button" class="ghost with-icon" *ngIf="canEdit() && batchFilter()" [disabled]="busy() === 'regen'" (click)="regenerate()">
+      <app-icon name="refresh-cw" [size]="16"></app-icon> Recalculer le plan du lot
+    </button>
+  </div>
+
+  <p class="muted" *ngIf="loading()">Chargement…</p>
+
+  <ng-container *ngIf="!loading()">
+    <section class="card" *ngFor="let g of groups()">
+      <div class="card-h"><h2 [class.late-title]="g.label === 'En retard'">{{ g.label }}</h2><span class="muted">{{ g.items.length }}</span></div>
+      <ul class="plan">
+        <li *ngFor="let a of g.items" [class.done]="a.status !== 'PENDING'">
+          <span class="tile sm" [ngClass]="late(a) ? 'red' : a.kind === 'VACCINE' ? 'amber' : a.kind === 'CULL' ? 'blue' : ''">
+            <app-icon [name]="icon(a)" [size]="16"></app-icon>
+          </span>
+          <div class="plan-main">
+            <strong>{{ a.label }}</strong>
+            <small>
+              {{ a.batch_code }} · {{ a.batch_name }} · {{ a.due_date | date: 'EEE d MMM' : '' : 'fr' }}
+              <ng-container *ngIf="a.status === 'DONE'"> · fait{{ a.done_by_name ? ' par ' + a.done_by_name : '' }}</ng-container>
+              <ng-container *ngIf="a.status === 'SKIPPED'"> · annulé</ng-container>
+            </small>
+          </div>
+          <span class="pill">{{ a.kind_label }}</span>
+          <div class="plan-acts" *ngIf="canEdit()">
+            <ng-container *ngIf="a.status === 'PENDING'; else undo">
+              <button type="button" [disabled]="busy() === a.id" (click)="set(a, 'DONE')">Fait</button>
+              <button type="button" class="ghost" [disabled]="busy() === a.id" (click)="set(a, 'SKIPPED')">Annuler</button>
+            </ng-container>
+            <ng-template #undo>
+              <button type="button" class="ghost" [disabled]="busy() === a.id" (click)="set(a, 'PENDING')">Rouvrir</button>
+            </ng-template>
+          </div>
+        </li>
+      </ul>
+    </section>
+    <section class="card" *ngIf="!groups().length">
+      <p class="empty-line">
+        Rien à faire sur cette période.
+        <a routerLink="/app/batches" *ngIf="!batches().length">Créer un lot : son plan apparaîtra ici.</a>
+      </p>
+    </section>
+  </ng-container>
+</section>

@@ -75,4 +75,7 @@ urlpatterns = [
     path("api/traceability/", include("apps.traceability.urls")),
     path("api/support/", include("apps.support.urls")),
     path("api/messaging/", include("apps.notifications.urls")),
+    path("api/breeding/", include("apps.breeding.urls")),
+    path("api/market/", include("apps.marketplace.urls")),
+    path("api/assist/", include("apps.assist.urls")),
 ]

@@ -30,6 +30,11 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'marche',
+    loadComponent: () =>
+      import('./features/public-market/public-market.component').then((m) => m.PublicMarketComponent),
+  },
+  {
     path: 'paiement-en-ligne/:id',
     loadComponent: () =>
       import('./features/payment-return/payment-return.component').then(
@@ -314,6 +319,36 @@ export const routes: Routes = [
         canActivate: [permissionGuard('tasks')],
         loadComponent: () =>
           import('./features/tasks/tasks.component').then((m) => m.TasksComponent),
+      },
+      {
+        path: 'plan',
+        canActivate: [permissionGuard('plan')],
+        loadComponent: () =>
+          import('./features/breeding-plan/breeding-plan.component').then((m) => m.BreedingPlanComponent),
+      },
+      {
+        path: 'costs',
+        canActivate: [permissionGuard('costs')],
+        loadComponent: () =>
+          import('./features/costs/costs.component').then((m) => m.CostsComponent),
+      },
+      {
+        path: 'tabaski',
+        canActivate: [permissionGuard('tabaski')],
+        loadComponent: () =>
+          import('./features/tabaski/tabaski.component').then((m) => m.TabaskiComponent),
+      },
+      {
+        path: 'market',
+        canActivate: [permissionGuard('market')],
+        loadComponent: () =>
+          import('./features/market/market.component').then((m) => m.MarketComponent),
+      },
+      {
+        path: 'receipts',
+        canActivate: [permissionGuard('receipts')],
+        loadComponent: () =>
+          import('./features/receipts/receipts.component').then((m) => m.ReceiptsComponent),
       },
       {
         path: 'performance',

@@ -1,0 +1,85 @@
+.listings {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+}
+
+.listing {
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+
+  &:hover,
+  &:focus-visible {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow);
+  }
+
+  h2 {
+    margin: 0;
+    font-size: 1.02rem;
+  }
+
+  p {
+    margin: 0.3rem 0;
+  }
+}
+
+.price {
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+
+.pill.ok {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.badge {
+  background: #fef3c7;
+  color: #92400e;
+  border-radius: 999px;
+  padding: 0.15rem 0.6rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.offers-line {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 0.4rem;
+}
+
+.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.drawer-acts,
+.offer-acts {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.offers {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+
+  li {
+    display: grid;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    border: 1px solid var(--line, #e5e7eb);
+    border-radius: 0.7rem;
+  }
+
+  p {
+    margin: 0.2rem 0;
+  }
+}

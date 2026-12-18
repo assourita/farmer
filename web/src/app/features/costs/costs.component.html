@@ -1,0 +1,83 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <p class="crumb">Pilotage</p>
+      <h1>Prix de revient</h1>
+      <p>Coût réel de chaque lot (achat, aliment, soins, divers) et prix de vente minimum pour garder votre marge.</p>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="ghost with-icon" (click)="load()" [disabled]="loading()">
+        <app-icon name="refresh-cw" [size]="16"></app-icon> Actualiser
+      </button>
+    </div>
+  </header>
+
+  <p class="notice" *ngIf="!loading() && missingPurchase()">
+    <app-icon name="alert-triangle" [size]="16"></app-icon>
+    {{ missingPurchase() }} lot(s) sans prix d’achat des sujets : le coût par tête est sous-estimé.
+    Renseignez-le avec « Ajuster ».
+  </p>
+
+  <p class="muted" *ngIf="loading()">Chargement…</p>
+
+  <div class="cost-grid" *ngIf="!loading()">
+    <article class="card cost" *ngFor="let r of rows()">
+      <div class="card-h">
+        <div>
+          <h2>{{ r.code }} <small class="muted">{{ r.name }}</small></h2>
+          <span class="muted">{{ r.species }} · {{ r.heads | number: '1.0-0' }} sujets</span>
+        </div>
+        <button type="button" class="ghost" *ngIf="canEdit()" (click)="edit(r)">Ajuster</button>
+      </div>
+
+      <div class="stack-bar" [attr.aria-label]="'Répartition des coûts de ' + r.code">
+        <span class="seg acq" [style.width.%]="share(r, 'acquisition_xof')" title="Achat des sujets"></span>
+        <span class="seg feed" [style.width.%]="share(r, 'feed_xof')" title="Aliment"></span>
+        <span class="seg health" [style.width.%]="share(r, 'health_xof')" title="Soins"></span>
+        <span class="seg other" [style.width.%]="share(r, 'other_xof')" title="Divers"></span>
+      </div>
+      <dl class="lines">
+        <div><dt><i class="acq"></i>Achat des sujets</dt><dd>{{ r.costs.acquisition_xof | number: '1.0-0' }}</dd></div>
+        <div><dt><i class="feed"></i>Aliment ({{ r.feed_kg | number: '1.0-0' }} kg)</dt><dd>{{ r.costs.feed_xof | number: '1.0-0' }}</dd></div>
+        <div><dt><i class="health"></i>Soins</dt><dd>{{ r.costs.health_xof | number: '1.0-0' }}</dd></div>
+        <div><dt><i class="other"></i>Divers</dt><dd>{{ r.costs.other_xof | number: '1.0-0' }}</dd></div>
+        <div class="total"><dt>Total</dt><dd>{{ r.costs.total_xof | number: '1.0-0' }} FCFA</dd></div>
+      </dl>
+
+      <div class="prices">
+        <div>
+          <span class="muted">Coût par tête</span>
+          <strong>{{ r.cost_per_head_xof !== null ? (r.cost_per_head_xof | number: '1.0-0') + ' FCFA' : '—' }}</strong>
+        </div>
+        <div class="min">
+          <span>Prix minimum conseillé (marge {{ r.target_margin_pct | number: '1.0-0' }} %)</span>
+          <strong>{{ r.min_price_per_head_xof !== null ? (r.min_price_per_head_xof | number: '1.0-0') + ' FCFA / tête' : '—' }}</strong>
+        </div>
+        <div *ngIf="r.cost_per_egg_xof !== null">
+          <span class="muted">Coût par œuf ({{ r.net_eggs | number: '1.0-0' }} œufs nets)</span>
+          <strong>{{ r.cost_per_egg_xof | number: '1.0-1' }} FCFA</strong>
+        </div>
+        <div class="min" *ngIf="r.min_price_per_tray_xof !== null">
+          <span>Prix minimum du plateau de 30</span>
+          <strong>{{ r.min_price_per_tray_xof | number: '1.0-0' }} FCFA</strong>
+        </div>
+      </div>
+    </article>
+    <p class="empty-line" *ngIf="!rows().length">Aucun lot actif.</p>
+  </div>
+
+  <app-drawer
+    title="Ajuster le prix de revient"
+    [subtitle]="(editing()?.code || '') + ' · ' + (editing()?.name || '')"
+    [open]="!!editing()"
+    (closed)="editing.set(null)"
+  >
+    <form class="drawer-form" [formGroup]="form" (ngSubmit)="save()">
+      <label>Achat des sujets (FCFA) <input type="number" min="0" formControlName="acquisition_cost_xof" /></label>
+      <label>Frais divers (transport, main-d’œuvre…) <input type="number" min="0" formControlName="other_costs_xof" /></label>
+      <label>Marge visée (%) <input type="number" min="0" max="500" formControlName="target_margin_pct" /></label>
+      <p class="muted">L’aliment et les soins sont comptés automatiquement à partir des sorties de stock et des actes sanitaires.</p>
+      <button type="submit" [disabled]="form.invalid || saving()">Enregistrer</button>
+    </form>
+  </app-drawer>
+</section>

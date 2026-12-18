@@ -1,0 +1,167 @@
+.pm {
+  min-height: 100vh;
+  background: #f6f4ee;
+  padding-bottom: 3rem;
+}
+
+.pm-head {
+  background: linear-gradient(160deg, #14532d, #166534 60%, #15803d);
+  color: #fff;
+  padding: 1.5rem 1.25rem 2.5rem;
+  text-align: center;
+
+  h1 {
+    margin: 1.2rem 0 0.4rem;
+    font-size: clamp(1.6rem, 4vw, 2.3rem);
+  }
+
+  p {
+    max-width: 38rem;
+    margin: 0 auto;
+    opacity: 0.9;
+  }
+}
+
+.brand {
+  color: #fff;
+  font-weight: 800;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.mark {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 999px;
+  background: linear-gradient(145deg, #86efac, #22a06b);
+  color: #052e16;
+  font-size: 0.8rem;
+}
+
+.pm-search {
+  display: flex;
+  gap: 0.5rem;
+  max-width: 30rem;
+  margin: 1.2rem auto 0;
+
+  input {
+    flex: 1;
+  }
+}
+
+.pm-grid {
+  max-width: 70rem;
+  margin: -1.2rem auto 0;
+  padding: 0 1rem;
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+}
+
+.pm-card {
+  background: #fff;
+  border-radius: 1rem;
+  padding: 1.1rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+  display: grid;
+  gap: 0.35rem;
+  align-content: start;
+
+  h2 {
+    margin: 0;
+    font-size: 1.05rem;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  button {
+    margin-top: 0.5rem;
+  }
+}
+
+.pm-species {
+  color: #15803d;
+  font-weight: 700;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.pm-price {
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+
+.pm-desc {
+  font-size: 0.88rem;
+  color: #444;
+}
+
+.center {
+  text-align: center;
+  margin-top: 2rem;
+}
+
+.pm-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  z-index: 50;
+}
+
+.pm-dialog {
+  position: relative;
+  background: #fff;
+  border-radius: 1rem;
+  padding: 1.4rem;
+  width: min(28rem, 100%);
+
+  h2 {
+    margin: 0 2rem 0.2rem 0;
+  }
+
+  form {
+    display: grid;
+    gap: 0.7rem;
+    margin-top: 1rem;
+  }
+
+  label {
+    display: grid;
+    gap: 0.25rem;
+  }
+}
+
+.close {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  background: transparent;
+  color: #444;
+  font-size: 1.4rem;
+}
+
+.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+
+.small {
+  font-size: 0.78rem;
+}
+
+.ok {
+  color: #166534;
+  font-weight: 700;
+  margin-top: 1rem;
+}

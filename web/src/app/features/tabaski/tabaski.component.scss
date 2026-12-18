@@ -1,0 +1,56 @@
+.rams {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+}
+
+.ram {
+  display: grid;
+  gap: 0.6rem;
+  align-content: start;
+
+  h2 {
+    margin: 0;
+  }
+}
+
+.pill.ok {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.weight {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 700;
+}
+
+.small {
+  font-size: 0.82rem;
+  margin: 0;
+}
+
+.res {
+  border-top: 1px solid var(--line, #e5e7eb);
+  padding-top: 0.6rem;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.res-money {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+
+  .due {
+    color: #b45309;
+  }
+}
+
+.res-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
