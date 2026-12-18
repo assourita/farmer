@@ -42,7 +42,7 @@ Les exploitations d'élevage au Mali (bovins, ovins, caprins, volailles) sont le
 
 FARM MANAGER répond à ce besoin avec une solution unique, en français et en FCFA, utilisable au bureau (application web) et sur le terrain (application mobile Android fonctionnant hors connexion).
 
-Le projet démarre avec une **ferme familiale pilote** (Ferme Familiale Assourita), qui dispose d'une licence permanente, puis s'ouvre à d'autres fermes sous forme d'abonnements (modèle SaaS).
+Le projet démarre avec une **ferme familiale pilote** (Ferme Familiale Diallo), qui dispose d'une licence permanente, puis s'ouvre à d'autres fermes sous forme d'abonnements (modèle SaaS).
 
 ### 1.2 Objectifs
 

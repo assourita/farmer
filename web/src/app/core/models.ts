@@ -130,6 +130,8 @@ export interface FarmRole {
   code: string;
   name: string;
   can_approve_financial: boolean;
+  /** Faux si l'utilisateur connecté n'a pas le droit de donner ce rôle. */
+  assignable?: boolean;
 }
 
 export interface Paginated<T> {

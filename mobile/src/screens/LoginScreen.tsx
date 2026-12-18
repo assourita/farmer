@@ -10,7 +10,15 @@ import {
   Linking,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { changePassword, login, type LoginResult } from '../api';
+import {
+  changePassword,
+  isTwoFactorChallenge,
+  login,
+  resendTwoFactor,
+  verifyTwoFactor,
+  type LoginResult,
+  type TwoFactorChallenge,
+} from '../api';
 import { WEB_URL } from '../config';
 import { persistSession } from '../authSession';
 import { Icon } from '../components/Icon';
@@ -37,6 +45,58 @@ export function LoginScreen({
   const [provisional, setProvisional] = useState<LoginResult | null>(null);
   const [newPassword, setNewPassword] = useState('');
   const [confirm, setConfirm] = useState('');
+  /** Double authentification : code reçu par SMS ou WhatsApp. */
+  const [challenge, setChallenge] = useState<TwoFactorChallenge | null>(null);
+  const [code, setCode] = useState('');
+  const [info, setInfo] = useState('');
+
+  /** Fin commune : mot de passe provisoire à remplacer, sinon session ouverte. */
+  const finish = async (tokens: LoginResult) => {
+    if (tokens.must_change_password) {
+      setProvisional(tokens);
+      return;
+    }
+    await persistSession(tokens);
+    onLoggedIn();
+  };
+
+  const submitCode = async () => {
+    if (!challenge) return;
+    if (!/^\d{6}$/.test(code.trim())) {
+      setError('Saisissez les 6 chiffres reçus.');
+      return;
+    }
+    setLoading(true);
+    setError('');
+    try {
+      const tokens = await verifyTwoFactor(challenge.challenge, code.trim());
+      setChallenge(null);
+      setCode('');
+      await finish(tokens);
+    } catch (e: any) {
+      setError(e?.message || 'Code incorrect.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const resend = async () => {
+    if (!challenge || loading) return;
+    setError('');
+    try {
+      setChallenge(await resendTwoFactor(challenge.challenge));
+      setInfo('Nouveau code envoyé.');
+    } catch (e: any) {
+      setError(e?.message || 'Renvoi impossible.');
+    }
+  };
+
+  const cancelCode = () => {
+    setChallenge(null);
+    setCode('');
+    setInfo('');
+    setError('');
+  };
 
   const submit = async () => {
     if (!username.trim() || !password) {
@@ -62,14 +122,16 @@ export function LoginScreen({
         setPassword(newPassword);
         setProvisional(null);
       } else {
-        tokens = await login(username.trim(), password);
-        if (tokens.must_change_password) {
-          setProvisional(tokens);
+        const res = await login(username.trim(), password);
+        if (isTwoFactorChallenge(res)) {
+          setChallenge(res);
+          setCode('');
+          setInfo('');
           return;
         }
+        tokens = res;
       }
-      await persistSession(tokens);
-      onLoggedIn();
+      await finish(tokens);
     } catch (e: any) {
       setError(e?.message || 'Échec de connexion');
     } finally {
@@ -103,7 +165,26 @@ export function LoginScreen({
 
         <View style={styles.panel}>
           <Text style={styles.title}>Connexion</Text>
-          {provisional ? (
+          {challenge ? (
+            <>
+              <Text style={styles.notice}>
+                {challenge.sent
+                  ? `Code envoyé par ${challenge.channel === 'SMS' ? 'SMS' : 'WhatsApp'} au ${challenge.phone_hint}.`
+                  : "Le code n'a pas pu être envoyé. Demandez-en un nouveau."}
+              </Text>
+              <Field
+                label="Code à 6 chiffres"
+                placeholder="000000"
+                keyboardType="number-pad"
+                textContentType="oneTimeCode"
+                autoComplete="sms-otp"
+                maxLength={6}
+                value={code}
+                onChangeText={(t: string) => setCode(t.replace(/\D/g, ''))}
+              />
+              {!!info && <Text style={styles.notice}>{info}</Text>}
+            </>
+          ) : provisional ? (
             <>
               <Text style={styles.notice}>
                 Votre mot de passe est provisoire. Choisissez le vôtre.
@@ -151,13 +232,29 @@ export function LoginScreen({
 
           <PrimaryButton
             label={
-              loading ? 'Connexion…' : provisional ? 'Enregistrer' : 'Se connecter'
+              loading
+                ? 'Connexion…'
+                : challenge
+                  ? 'Valider le code'
+                  : provisional
+                    ? 'Enregistrer'
+                    : 'Se connecter'
             }
-            onPress={submit}
+            onPress={challenge ? submitCode : submit}
             busy={loading}
             disabled={loading}
           />
-          {!provisional && (
+          {challenge && (
+            <View style={styles.codeLinks}>
+              <Pressable hitSlop={8} onPress={resend}>
+                <Text style={styles.link}>Renvoyer le code</Text>
+              </Pressable>
+              <Pressable hitSlop={8} onPress={cancelCode}>
+                <Text style={styles.linkMuted}>Changer de compte</Text>
+              </Pressable>
+            </View>
+          )}
+          {!provisional && !challenge && (
             <Pressable
               hitSlop={8}
               onPress={() => void Linking.openURL(`${WEB_URL}/forgot-password`)}
@@ -235,6 +332,11 @@ const styles = StyleSheet.create({
   },
   notice: { color: colors.muted, marginBottom: 10, fontSize: 13 },
   forgot: { marginTop: 16, alignItems: 'center' },
+  codeLinks: {
+    marginTop: 16,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
   linkWrap: { marginTop: 24, alignItems: 'center', gap: 4 },
   linkMuted: { color: colors.muted, fontSize: 13 },
   link: { color: colors.greenPrimary, fontWeight: '700', fontSize: 15 },

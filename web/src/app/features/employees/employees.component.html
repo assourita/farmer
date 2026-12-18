@@ -205,7 +205,13 @@
         <label>Nom <input formControlName="last_name" autocomplete="off" /></label>
       </div>
       <div class="two">
-        <label>Poste <input formControlName="job_title" /></label>
+        <label>
+          Poste
+          <select formControlName="job_title">
+            <option value="">Choisir…</option>
+            <option *ngFor="let j of jobTitles()" [value]="j">{{ j }}</option>
+          </select>
+        </label>
         <label>Téléphone <input type="tel" formControlName="phone" placeholder="+223…" /></label>
       </div>
       <div class="two">
@@ -220,10 +226,11 @@
       <label>Salaire mensuel (FCFA) <input inputmode="numeric" formControlName="remuneration_xof" /></label>
       <fieldset class="roles" *ngIf="farmRoles().length">
         <legend>Rôles</legend>
-        <label class="check" *ngFor="let r of farmRoles()">
+        <label class="check" *ngFor="let r of pickableRoles()">
           <input
             type="checkbox"
             [checked]="roleCodes().includes(r.code)"
+            [disabled]="r.assignable === false"
             (change)="toggleRole(r.code, $any($event.target).checked)"
           />
           {{ r.name }}

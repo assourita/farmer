@@ -97,12 +97,12 @@ def seed_demo_platform(
     farm, created_farm = Farm.objects.get_or_create(
         slug=DEMO_FARM_SLUG,
         defaults={
-            "name": "Ferme Démo Assourita",
+            "name": "Ferme Démo Diallo",
             "city": "Bamako",
             "country": "ML",
         },
     )
-    farm.name = "Ferme Démo Assourita"
+    farm.name = "Ferme Démo Diallo"
     farm.city = "Bamako"
     farm.country = "ML"
     farm.is_active = True

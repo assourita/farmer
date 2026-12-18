@@ -64,8 +64,10 @@ export function TeamScreen() {
           )
         )
       );
-      const inviteRoles = farmRoles.filter(
-        (r: any) => !BLOCKED_INVITE.has(r.code)
+      // Le serveur indique les rôles que l'utilisateur peut donner ;
+      // à défaut, Propriétaire, Gérant et Administrateur restent exclus.
+      const inviteRoles = farmRoles.filter((r: any) =>
+        r.assignable === undefined ? !BLOCKED_INVITE.has(r.code) : r.assignable
       );
       setRoles(inviteRoles);
       setRoleCode((prev) =>

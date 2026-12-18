@@ -31,7 +31,20 @@ import { useShell } from '../shell/ShellContext';
 type TabId = 'fiches' | 'presences' | 'paie';
 type AttendanceStatus = 'PRESENT' | 'ABSENT' | 'HALF' | 'LEAVE';
 
-type FarmRoleOpt = { code: string; name: string };
+type FarmRoleOpt = { code: string; name: string; assignable?: boolean };
+
+/** Postes : liste fixe des métiers de la ferme, jamais de saisie libre. */
+const JOB_TITLES = [
+  'Gérant',
+  'Responsable d’élevage',
+  'Vétérinaire',
+  'Magasinier',
+  'Comptable',
+  'Commercial',
+  'Ouvrier',
+  'Gardien',
+  'Chauffeur',
+];
 
 type EmployeeRow = {
   id: string;
@@ -155,6 +168,7 @@ export function EmployeesScreen() {
         (roles as FarmRoleOpt[]).map((r) => ({
           code: r.code,
           name: r.name || r.code,
+          assignable: r.assignable,
         }))
       );
       const mapped: EmployeeRow[] = emps.map((e: any) => {
@@ -709,24 +723,46 @@ export function EmployeesScreen() {
                 value={lastName}
                 onChangeText={setLastName}
               />
-              <TextInput
-                style={styles.input}
-                placeholder="Poste"
-                placeholderTextColor={colors.muted}
-                value={jobTitle}
-                onChangeText={setJobTitle}
-              />
+              <Text style={styles.label}>Poste</Text>
+              <View style={styles.roleWrap}>
+                {(JOB_TITLES.includes(jobTitle) || !jobTitle
+                  ? JOB_TITLES
+                  : [jobTitle, ...JOB_TITLES]
+                )
+                  .filter(
+                    (j) =>
+                      j !== 'Gérant' ||
+                      jobTitle === 'Gérant' ||
+                      farmRoles.some((r) => r.code === 'FARM_MANAGER' && r.assignable !== false)
+                  )
+                  .map((j) => {
+                    const on = jobTitle === j;
+                    return (
+                      <Pressable
+                        key={j}
+                        style={[styles.chip, on && styles.chipOn]}
+                        onPress={() => setJobTitle(j)}
+                      >
+                        <Text style={[styles.chipText, on && styles.chipTextOn]}>{j}</Text>
+                      </Pressable>
+                    );
+                  })}
+              </View>
               <Text style={styles.label}>Rôles (multi-sélection)</Text>
               <View style={styles.roleWrap}>
                 {(farmRoles.length
-                  ? farmRoles
-                  : [{ code: 'EMPLOYEE', name: 'Employé / Ouvrier' }]
+                  ? farmRoles.filter(
+                      (r) => r.assignable !== false || selectedRoleCodes.includes(r.code)
+                    )
+                  : [{ code: 'EMPLOYEE', name: 'Employé / Ouvrier' } as FarmRoleOpt]
                 ).map((r) => {
                   const on = selectedRoleCodes.includes(r.code);
+                  const locked = r.assignable === false;
                   return (
                     <Pressable
                       key={r.code}
-                      style={[styles.chip, on && styles.chipOn]}
+                      style={[styles.chip, on && styles.chipOn, locked && { opacity: 0.5 }]}
+                      disabled={locked}
                       onPress={() => toggleRoleCode(r.code)}
                     >
                       <Text
