@@ -1,0 +1,224 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <p class="crumb">Pilotage</p>
+      <h1>Performance de l’élevage</h1>
+      <p>Indicateurs techniques comparés aux références, alertes et prévisions</p>
+    </div>
+    <div class="header-actions">
+      <div class="segmented" role="group" aria-label="Période">
+        <button type="button" [class.active]="period() === 7" (click)="setPeriod(7)">7 j</button>
+        <button type="button" [class.active]="period() === 30" (click)="setPeriod(30)">30 j</button>
+        <button type="button" [class.active]="period() === 90" (click)="setPeriod(90)">90 j</button>
+      </div>
+      <button type="button" class="ghost with-icon" (click)="load()" [disabled]="loading()">
+        <app-icon name="refresh-cw" [size]="16"></app-icon> Actualiser
+      </button>
+    </div>
+  </header>
+
+  <p class="error" role="alert" *ngIf="error()">{{ error() }}</p>
+  <p class="muted" *ngIf="loading()">Chargement…</p>
+
+  <ng-container *ngIf="!loading() && kpis() as k">
+    <div class="kpi-row">
+      <div class="kpi">
+        <span class="tile" [ngClass]="tone('laying_rate_pct', k.summary.laying_rate_pct)">
+          <app-icon name="egg"></app-icon>
+        </span>
+        <span class="kpi-body">
+          <span class="kpi-label">Taux de ponte</span>
+          <strong class="kpi-value">{{ fmt(k.summary.laying_rate_pct, '%') }}</strong>
+          <span class="kpi-hint">{{ ref('laying_rate_pct') }}</span>
+        </span>
+      </div>
+      <div class="kpi">
+        <span class="tile" [ngClass]="tone('mortality_pct_month', k.summary.mortality_pct_month)">
+          <app-icon name="heart-pulse"></app-icon>
+        </span>
+        <span class="kpi-body">
+          <span class="kpi-label">Mortalité (rapportée à 30 j)</span>
+          <strong class="kpi-value">{{ fmt(k.summary.mortality_pct_month, '%', 2) }}</strong>
+          <span class="kpi-hint">{{ k.summary.deaths }} décès · {{ ref('mortality_pct_month') }}</span>
+        </span>
+      </div>
+      <div class="kpi">
+        <span class="tile" [ngClass]="tone('feed_conversion_egg', k.summary.feed_conversion_egg)">
+          <app-icon name="scale"></app-icon>
+        </span>
+        <span class="kpi-body">
+          <span class="kpi-label">Indice de consommation</span>
+          <strong class="kpi-value">{{ fmt(k.summary.feed_conversion_egg, '', 2) }}</strong>
+          <span class="kpi-hint">kg d’aliment / kg d’œufs · {{ ref('feed_conversion_egg') }}</span>
+        </span>
+      </div>
+      <div class="kpi" *ngIf="canSeeMoney()">
+        <span class="tile blue"><app-icon name="wallet"></app-icon></span>
+        <span class="kpi-body">
+          <span class="kpi-label">Coût de revient par œuf</span>
+          <strong class="kpi-value">{{ fcfa(k.summary.cost_per_egg_xof) }}</strong>
+          <span class="kpi-hint" *ngIf="k.summary.cost_per_tray_xof">
+            soit {{ fcfa(k.summary.cost_per_tray_xof) }} le plateau
+          </span>
+        </span>
+      </div>
+    </div>
+
+    <div class="g-2-1">
+      <section class="card">
+        <div class="card-h">
+          <h2>Production d’œufs</h2>
+          <span class="muted">
+            {{ k.summary.eggs | number: '1.0-0' }} collectés · {{ k.summary.eggs_net | number: '1.0-0' }} nets
+            <ng-container *ngIf="k.summary.broken_pct != null">· casse {{ fmt(k.summary.broken_pct, '%') }}</ng-container>
+          </span>
+        </div>
+        <ng-container *ngIf="k.summary.eggs; else noEggs">
+          <div class="bars">
+            <div class="bar-group" *ngFor="let d of bars()">
+              <div class="bar-pair">
+                <span
+                  class="bar"
+                  [class.amber]="d.laying_rate_pct != null && d.laying_rate_pct < (k.references['laying_rate_pct'].min ?? 0)"
+                  [style.height.%]="(d.eggs / maxEggs()) * 100"
+                  [title]="dayLabel(d.date) + ' · ' + d.eggs + ' œufs · ponte ' + fmt(d.laying_rate_pct, '%')"
+                ></span>
+              </div>
+              <span class="bar-label">{{ dayLabel(d.date) }}</span>
+            </div>
+          </div>
+          <div class="legend">
+            <span><i></i>Ponte dans la référence</span>
+            <span><i class="amber"></i>Sous la référence</span>
+          </div>
+        </ng-container>
+        <ng-template #noEggs>
+          <p class="empty-line">
+            Aucune collecte d’œufs sur la période.
+            <a routerLink="/app/eggs" *ngIf="auth.hasAnyPermission('eggs.record', 'eggs.view')">Saisir une collecte</a>
+          </p>
+        </ng-template>
+      </section>
+
+      <section class="card">
+        <div class="card-h">
+          <h2>Points d’attention</h2>
+          <span class="pill" [class.warn]="alerts().length">{{ alerts().length }}</span>
+        </div>
+        <ul class="alerts" *ngIf="alerts().length; else allGood">
+          <li *ngFor="let a of alerts()" [class.critical]="a.level === 'critical'">
+            <app-icon [name]="a.level === 'critical' ? 'alert-triangle' : 'bell'" [size]="16"></app-icon>
+            <span>{{ a.message }}</span>
+          </li>
+        </ul>
+        <ng-template #allGood>
+          <p class="empty-line ok-line">
+            <app-icon name="check-circle" [size]="16"></app-icon>
+            Tous les indicateurs sont dans les références.
+          </p>
+        </ng-template>
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="card-h">
+        <h2>Par lot</h2>
+        <a routerLink="/app/batches" *ngIf="auth.hasPermission('batches.view')">Lots</a>
+      </div>
+      <div class="table-scroll" *ngIf="k.batches.length; else noBatch">
+        <table class="dt">
+          <thead>
+            <tr>
+              <th>Lot</th>
+              <th class="num">Effectif</th>
+              <th class="num">Ponte</th>
+              <th class="num">Casse</th>
+              <th class="num">Mortalité</th>
+              <th class="num">Aliment</th>
+              <th class="num">g/sujet/j</th>
+              <th class="num">IC</th>
+              <th class="num" *ngIf="canSeeMoney()">Coût/œuf</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let b of k.batches">
+              <td class="wrap"><strong>{{ b.code }}</strong> <small class="muted">{{ b.name }}</small></td>
+              <td class="num">{{ b.headcount | number: '1.0-0' }}</td>
+              <td class="num" [ngClass]="'t-' + tone('laying_rate_pct', b.laying_rate_pct)">{{ fmt(b.laying_rate_pct, '%') }}</td>
+              <td class="num" [ngClass]="'t-' + tone('broken_pct', b.broken_pct)">{{ fmt(b.broken_pct, '%') }}</td>
+              <td class="num" [ngClass]="'t-' + tone('mortality_pct_month', b.mortality_pct_month)">{{ fmt(b.mortality_pct_month, '%', 2) }}</td>
+              <td class="num">{{ fmt(b.feed_kg, 'kg', 0) }}</td>
+              <td class="num" [ngClass]="'t-' + tone('feed_g_per_bird_day', b.feed_g_per_bird_day)">{{ fmt(b.feed_g_per_bird_day, '', 0) }}</td>
+              <td class="num" [ngClass]="'t-' + tone('feed_conversion_egg', b.feed_conversion_egg)">{{ fmt(b.feed_conversion_egg, '', 2) }}</td>
+              <td class="num" *ngIf="canSeeMoney()">{{ fcfa(b.cost_per_egg_xof) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <ng-template #noBatch>
+        <p class="empty-line">Aucun lot actif. Les indicateurs apparaissent dès qu’un lot est créé.</p>
+      </ng-template>
+      <p class="muted small" *ngIf="k.summary.average_daily_gain_g">
+        Gain moyen quotidien des animaux pesés : {{ fmt(k.summary.average_daily_gain_g, 'g/j', 0) }}
+        ({{ k.summary.weighed_animals }} animaux).
+      </p>
+    </section>
+
+    <div class="g-1-1" *ngIf="forecast() as f">
+      <section class="card" *ngIf="f.feed">
+        <div class="card-h">
+          <h2>Stock d’aliment</h2>
+          <a routerLink="/app/inventory" *ngIf="auth.hasPermission('inventory.view')">Stocks</a>
+        </div>
+        <ul class="feed" *ngIf="f.feed.length; else noFeed">
+          <li *ngFor="let item of f.feed">
+            <div class="feed-h">
+              <strong>{{ item.name }}</strong>
+              <span [ngClass]="'t-' + feedTone(item.days_left)">
+                {{ item.days_left == null ? 'Pas de consommation récente' : fmt(item.days_left, 'jours', 0) }}
+              </span>
+            </div>
+            <div class="meter"><span [ngClass]="feedTone(item.days_left)" [style.width.%]="feedPct(item.days_left)"></span></div>
+            <small class="muted">
+              {{ fmt(item.on_hand, item.unit, 0) }} en stock · {{ fmt(item.daily_use, item.unit + '/j') }}
+              <ng-container *ngIf="item.reorder_qty_30d > 0"> · à commander pour 30 j : {{ fmt(item.reorder_qty_30d, item.unit, 0) }}</ng-container>
+            </small>
+          </li>
+        </ul>
+        <ng-template #noFeed><p class="empty-line">Aucun article « Aliments » dans les stocks.</p></ng-template>
+      </section>
+
+      <section class="card" *ngIf="f.cash as c">
+        <div class="card-h">
+          <h2>Trésorerie à {{ c.horizon_days }} jours</h2>
+          <a routerLink="/app/receivables" *ngIf="auth.hasAnyPermission('finance.view', 'treasury.manage')">Créances</a>
+        </div>
+        <dl class="cash">
+          <div><dt>Solde actuel</dt><dd>{{ fcfa(c.balance_xof) }}</dd></div>
+          <div><dt>+ Créances à encaisser</dt><dd class="t-">{{ fcfa(c.receivable_due_xof) }}</dd></div>
+          <div><dt>− Dettes à payer</dt><dd class="t-amber">{{ fcfa(c.payable_due_xof) }}</dd></div>
+          <div><dt>± Tendance des flux courants</dt><dd>{{ fcfa(c.trend_xof) }}</dd></div>
+          <div class="total"><dt>Solde projeté</dt><dd [ngClass]="c.projected_xof < 0 ? 't-red' : ''">{{ fcfa(c.projected_xof) }}</dd></div>
+          <div><dt>Point bas possible</dt><dd [ngClass]="c.low_point_xof < 0 ? 't-red' : ''">{{ fcfa(c.low_point_xof) }}</dd></div>
+        </dl>
+        <p class="muted small" *ngIf="c.receivable_overdue_xof">
+          Dont {{ fcfa(c.receivable_overdue_xof) }} de créances déjà en retard.
+        </p>
+      </section>
+    </div>
+
+    <section class="card monthly" *ngIf="canMonthly()">
+      <div>
+        <h2>Rapport mensuel PDF</h2>
+        <p class="muted">Indicateurs, finances, stocks et alertes du mois, prêt à partager.</p>
+      </div>
+      <div class="monthly-actions">
+        <input type="month" [ngModel]="month()" (ngModelChange)="month.set($event)" aria-label="Mois" />
+        <button type="button" class="with-icon" (click)="downloadMonthly()" [disabled]="pdfBusy()">
+          <app-icon name="download" [size]="16"></app-icon>
+          {{ pdfBusy() ? 'Préparation…' : 'Télécharger' }}
+        </button>
+      </div>
+    </section>
+  </ng-container>
+</section>

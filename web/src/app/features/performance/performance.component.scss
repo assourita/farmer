@@ -1,0 +1,136 @@
+.alerts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+
+  li {
+    display: flex;
+    gap: 0.5rem;
+    align-items: flex-start;
+    padding: 0.55rem 0.7rem;
+    border-radius: var(--radius-sm, 0.5rem);
+    background: var(--warn-soft);
+    color: var(--warn-ink);
+    font-size: 0.85rem;
+    line-height: 1.35;
+
+    app-icon {
+      flex: none;
+      margin-top: 0.1rem;
+    }
+
+    &.critical {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+  }
+}
+
+.ok-line {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: #15803d;
+}
+
+.pill.warn {
+  background: var(--warn-soft);
+  color: var(--warn-ink);
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.t-amber {
+  color: #b45309;
+  font-weight: 600;
+}
+
+.t-red {
+  color: #b91c1c;
+  font-weight: 700;
+}
+
+.small {
+  font-size: 0.8rem;
+}
+
+.feed {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.9rem;
+
+  li {
+    display: grid;
+    gap: 0.35rem;
+  }
+}
+
+.feed-h {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.cash {
+  margin: 0;
+  display: grid;
+  gap: 0.45rem;
+
+  div {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    font-size: 0.9rem;
+  }
+
+  dt {
+    color: var(--muted);
+  }
+
+  dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .total {
+    border-top: 1px solid var(--line, #e5e7eb);
+    padding-top: 0.45rem;
+    font-weight: 700;
+
+    dt {
+      color: inherit;
+    }
+  }
+}
+
+.monthly {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+
+  h2 {
+    margin: 0 0 0.25rem;
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+.monthly-actions {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.segmented button.active {
+  font-weight: 700;
+}
