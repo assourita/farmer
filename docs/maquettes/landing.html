@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FARM MANAGER — Maquette landing page</title>
+<style>
+:root{
+  --g900:#0f3d22; --g800:#14532d; --g700:#166534; --g600:#15803d; --g500:#22c55e; --g100:#dcfce7; --g50:#f0fdf4;
+  --sand:#f7f3ea; --sand2:#efe7d6; --ochre:#d97706; --ochre-soft:#fef3c7; --terra:#b45309;
+  --ink:#17251c; --muted:#5f6b63; --line:#e3e8e3; --white:#fff; --danger:#dc2626; --danger-soft:#fee2e2; --blue:#2563eb; --blue-soft:#dbeafe;
+  --font: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+*{box-sizing:border-box} html,body{margin:0} body{font-family:var(--font);color:var(--ink);-webkit-font-smoothing:antialiased}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+body{background:var(--white)}
+.wrap{max-width:1200px;margin:0 auto;padding:0 32px}
+.btn{white-space:nowrap;display:inline-flex;align-items:center;gap:8px;padding:14px 22px;border-radius:12px;font-weight:600;font-size:15px;text-decoration:none;border:0;cursor:pointer}
+.btn-primary{background:var(--g700);color:#fff;box-shadow:0 6px 18px rgba(22,101,52,.25)}
+.btn-ghost{background:#fff;color:var(--g800);border:1.5px solid var(--line)}
+.btn-ochre{background:var(--ochre);color:#fff}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px;background:var(--g100);color:var(--g800)}
+h1,h2,h3{margin:0;letter-spacing:-.02em}
+.eyebrow{font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ochre)}
+section{padding:96px 0}
+.sec-head{max-width:640px;margin-bottom:48px}
+.sec-head h2{font-size:40px;line-height:1.15;margin:10px 0 14px;color:var(--g900)}
+.sec-head p{font-size:18px;color:var(--muted);line-height:1.6;margin:0}
+.center{text-align:center;margin-left:auto;margin-right:auto}
+
+/* nav */
+nav.top{position:sticky;top:0;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);z-index:5}
+nav.top .wrap{display:flex;align-items:center;height:72px;gap:40px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;color:var(--g900);letter-spacing:.02em}
+.logo-mark{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,var(--g700),var(--g900));display:grid;place-items:center;color:#fff}
+.logo-mark svg{width:22px;height:22px}
+nav.top ul{display:flex;gap:28px;list-style:none;margin:0;padding:0;font-size:15px;color:var(--muted);font-weight:500}
+nav.top .right{margin-left:auto;display:flex;gap:12px;align-items:center}
+nav.top .right a.link{color:var(--g800);font-weight:600;font-size:15px;text-decoration:none}
+nav.top .btn{padding:10px 18px}
+
+/* hero */
+.hero{background:radial-gradient(1200px 500px at 85% 10%,#e7f6ea 0,transparent 60%),linear-gradient(180deg,var(--sand) 0,#fff 100%);padding:72px 0 96px;overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:48px;align-items:center}
+.hero h1{font-size:58px;line-height:1.05;color:var(--g900);margin:20px 0}
+.hero h1 em{font-style:normal;color:var(--g600);position:relative}
+.hero h1 em:after{content:"";position:absolute;left:0;right:0;bottom:4px;height:10px;background:var(--ochre-soft);z-index:-1;border-radius:4px}
+.hero p.lead{font-size:19px;line-height:1.6;color:var(--muted);max-width:520px;margin:0 0 32px}
+.hero .ctas{display:flex;gap:14px;margin-bottom:36px}
+.hero .proof{display:flex;flex-wrap:wrap;gap:12px 24px;font-size:14px;color:var(--muted)}
+.hero .proof div{white-space:nowrap;display:flex;align-items:center;gap:8px}
+.hero .proof svg{color:var(--g600)}
+.visual{position:relative;height:560px}
+.dash{position:absolute;right:-60px;top:30px;width:560px;background:#fff;border-radius:18px;box-shadow:0 30px 80px rgba(15,61,34,.18);border:1px solid var(--line);overflow:hidden}
+.dash-bar{display:flex;gap:6px;padding:12px 16px;border-bottom:1px solid var(--line);background:#fafbfa}
+.dash-bar span{width:10px;height:10px;border-radius:50%;background:#e2e6e2}
+.dash-body{display:grid;grid-template-columns:120px 1fr}
+.dash-side{background:var(--g900);color:#cfe9d6;font-size:11px;padding:14px 10px;display:flex;flex-direction:column;gap:4px;min-height:380px}
+.dash-side b{color:#fff;font-size:12px;margin-bottom:10px}
+.dash-side span{padding:6px 8px;border-radius:6px}
+.dash-side span.on{background:rgba(255,255,255,.12);color:#fff}
+.dash-main{padding:16px}
+.dash-main h4{margin:0 0 12px;font-size:14px}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.kpi{border:1px solid var(--line);border-radius:10px;padding:10px}
+.kpi small{display:block;font-size:10px;color:var(--muted)}
+.kpi b{font-size:16px;color:var(--g900)}
+.kpi i{font-style:normal;font-size:10px;color:var(--g600);font-weight:600}
+.chart{border:1px solid var(--line);border-radius:10px;padding:10px;height:150px;display:flex;align-items:flex-end;gap:8px}
+.chart div{flex:1;background:linear-gradient(180deg,var(--g500),var(--g700));border-radius:4px 4px 0 0}
+.chart div.o{background:linear-gradient(180deg,#fbbf24,var(--ochre))}
+.rows{margin-top:10px;font-size:11px}
+.rows div{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--line)}
+.pill{font-size:10px;padding:2px 8px;border-radius:999px;font-weight:600}
+.p-warn{background:var(--ochre-soft);color:var(--terra)}.p-ok{background:var(--g100);color:var(--g800)}.p-red{background:var(--danger-soft);color:var(--danger)}
+.phone-mini{position:absolute;left:10px;top:120px;width:230px;height:440px;border-radius:32px;background:#111;padding:9px;box-shadow:0 30px 60px rgba(0,0,0,.25)}
+.phone-mini .scr{background:#f6f8f6;border-radius:24px;height:100%;overflow:hidden;font-size:10px}
+.pm-head{background:var(--g800);color:#fff;padding:22px 12px 12px}
+.pm-head b{font-size:11px;letter-spacing:.04em}.pm-head small{display:block;opacity:.75;font-size:9px}
+.pm-sync{display:flex;align-items:center;gap:5px;background:var(--ochre-soft);color:var(--terra);font-weight:600;margin:10px;padding:6px 8px;border-radius:8px;font-size:9px}
+.pm-sync svg{width:12px;height:12px}
+.pm-card{background:#fff;margin:0 10px 8px;border-radius:10px;padding:10px;border:1px solid var(--line)}
+.pm-card b{font-size:16px;color:var(--g900)}
+.pm-big{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 10px}
+.pm-big div{background:var(--g700);color:#fff;border-radius:10px;padding:12px 8px;font-weight:600;display:flex;flex-direction:column;gap:6px}
+.pm-big div:nth-child(2){background:var(--ochre)}
+.pm-big div:nth-child(3){background:#fff;color:var(--g800);border:1px solid var(--line)}
+.pm-big div:nth-child(4){background:#fff;color:var(--danger);border:1px solid var(--line)}
+.pm-big svg{width:16px;height:16px}
+.float{position:absolute;background:#fff;border-radius:14px;box-shadow:0 14px 40px rgba(15,61,34,.16);padding:12px 14px;display:flex;gap:10px;align-items:center;font-size:13px;border:1px solid var(--line)}
+.float .ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center}
+.float small{display:block;color:var(--muted);font-size:11px}
+.f1{right:10px;bottom:40px}.f2{left:200px;top:0}
+
+/* strip */
+.strip{background:var(--g900);color:#cfe9d6;padding:28px 0}
+.strip .wrap{display:flex;justify-content:space-between;align-items:center}
+.strip b{color:#fff;font-size:28px;display:block}
+.strip .it{font-size:14px}
+
+/* problem */
+.pb{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.pb-card{border-radius:20px;padding:32px}
+.pb-before{background:var(--sand)}
+.pb-after{background:var(--g50);border:1.5px solid var(--g100)}
+.pb-card h3{font-size:22px;margin-bottom:18px}
+.pb-card ul{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:14px;font-size:16px}
+.pb-card li{display:flex;gap:12px;align-items:flex-start;line-height:1.45}
+.pb-before li svg{color:var(--terra);margin-top:2px}.pb-after li svg{color:var(--g600);margin-top:2px}
+
+/* features */
+.feat{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.fc{border:1px solid var(--line);border-radius:18px;padding:28px;background:#fff}
+.fc .ic{width:48px;height:48px;border-radius:12px;display:grid;place-items:center;margin-bottom:18px;background:var(--g100);color:var(--g700)}
+.fc .ic svg{width:24px;height:24px}
+.fc h3{font-size:19px;margin-bottom:8px}
+.fc p{color:var(--muted);line-height:1.55;margin:0 0 14px;font-size:15px}
+.fc .chips{display:flex;flex-wrap:wrap;gap:6px}
+.fc .chips span{font-size:12px;background:var(--sand);padding:4px 10px;border-radius:999px;color:#5b4a2b}
+.fc.alt .ic{background:var(--ochre-soft);color:var(--terra)}
+
+/* offline */
+.offline{background:linear-gradient(135deg,var(--g900),var(--g700));color:#fff;border-radius:28px;padding:64px;display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center}
+.offline h2{font-size:40px;line-height:1.15;margin:12px 0 16px}
+.offline p{color:#cfe9d6;font-size:17px;line-height:1.6}
+.offline .eyebrow{color:#fcd34d}
+.steps{display:flex;flex-direction:column;gap:12px}
+.step{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:16px 18px;display:flex;gap:14px;align-items:center}
+.step .n{width:36px;height:36px;border-radius:10px;background:rgba(255,255,255,.14);display:grid;place-items:center}
+.step b{display:block;font-size:15px}.step small{color:#b7dcc1;font-size:13px}
+.step .st{margin-left:auto;font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px}
+.st-p{background:#fcd34d;color:#78350f}.st-s{background:#60a5fa;color:#0c2a5b}.st-ok{background:#4ade80;color:#064e3b}
+
+/* roles */
+.roles{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+.role{border:1px solid var(--line);border-radius:16px;padding:20px;background:#fff}
+.role .av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px;margin-bottom:12px}
+.role b{display:block;font-size:15px;margin-bottom:4px}
+.role small{color:var(--muted);font-size:13px;line-height:1.4;display:block}
+.role.key{border-color:var(--g600);box-shadow:0 0 0 3px var(--g100)}
+
+/* flow */
+.flow{display:flex;align-items:center;gap:10px;flex-wrap:nowrap;background:var(--sand);border-radius:20px;padding:32px}
+.flow .s{flex:1;background:#fff;border-radius:14px;padding:16px;text-align:center;font-size:14px;border:1px solid var(--sand2)}
+.flow .s b{display:block;font-size:13px;color:var(--muted);font-weight:500;margin-top:4px}
+.flow .s.g{background:var(--g700);color:#fff;border:0}.flow .s.g b{color:#cfe9d6}
+.flow > svg{color:var(--ochre)}
+
+/* pricing */
+.prices{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;align-items:stretch}
+.pc{border:1px solid var(--line);border-radius:20px;padding:32px;background:#fff;display:flex;flex-direction:column}
+.pc h3{font-size:20px}
+.pc .price{font-size:38px;font-weight:800;color:var(--g900);margin:16px 0 4px}
+.pc .price small{font-size:15px;color:var(--muted);font-weight:500}
+.pc p{color:var(--muted);font-size:14px;margin:0 0 20px}
+.pc ul{list-style:none;padding:0;margin:0 0 28px;display:flex;flex-direction:column;gap:10px;font-size:15px;flex:1}
+.pc li{display:flex;gap:10px}.pc li svg{color:var(--g600);width:18px;height:18px}
+.pc.best{background:var(--g900);color:#fff;border:0;transform:translateY(-12px);box-shadow:0 30px 60px rgba(15,61,34,.25)}
+.pc.best .price{color:#fff}.pc.best p,.pc.best .price small{color:#b7dcc1}.pc.best li svg{color:#4ade80}
+.pc .btn{justify-content:center}
+.note{font-size:13px;color:var(--muted);text-align:center;margin-top:24px}
+
+/* pilot */
+.pilot{display:grid;grid-template-columns:1.1fr 1fr;gap:48px;align-items:center}
+.pilot-img{height:380px;border-radius:24px;background:
+  radial-gradient(circle at 75% 25%,#fde68a 0 40px,transparent 41px),
+  linear-gradient(180deg,#fcd9a0 0,#f6c177 45%,#c98a3d 46%,#a8722f 60%,#7a5a2a 100%);position:relative;overflow:hidden}
+.pilot-img .hut{position:absolute;bottom:90px;width:110px;height:70px;background:#8a5a2b;border-radius:6px}
+.pilot-img .hut:before{content:"";position:absolute;left:-15px;right:-15px;top:-48px;height:50px;background:#5b3a1a;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.pilot-img .tree{position:absolute;bottom:100px;width:120px;height:90px;border-radius:50%;background:#3f6212}
+.pilot-img .tree:after{content:"";position:absolute;left:54px;top:80px;width:12px;height:50px;background:#5b3a1a}
+.pilot-img .badge{position:absolute;left:20px;bottom:20px;background:#fff;border-radius:14px;padding:12px 16px;font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,.15)}
+.pilot-img .badge b{display:block;font-size:15px;color:var(--g900)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:24px}
+.stats div{background:var(--g50);border-radius:14px;padding:18px}
+.stats b{font-size:26px;color:var(--g800);display:block}.stats small{color:var(--muted);font-size:14px}
+
+/* faq */
+.faq{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.q{border:1px solid var(--line);border-radius:14px;padding:22px}
+.q b{font-size:16px;display:block;margin-bottom:8px}.q p{margin:0;color:var(--muted);font-size:15px;line-height:1.55}
+
+/* cta */
+.cta{background:var(--sand);border-radius:28px;padding:64px;display:flex;justify-content:space-between;align-items:center;gap:40px}
+.cta h2{font-size:36px;color:var(--g900);max-width:560px;line-height:1.15}
+.cta p{color:var(--muted);font-size:17px;margin:12px 0 0}
+footer{padding:48px 0;border-top:1px solid var(--line);margin-top:96px;font-size:14px;color:var(--muted)}
+footer .wrap{display:flex;justify-content:space-between;align-items:center}
+.ann{position:fixed;right:16px;top:84px;background:#111;color:#fff;font-size:11px;padding:6px 10px;border-radius:8px;opacity:.7;z-index:9}
+
+/* responsive (mobile landing) */
+@media (max-width:600px){
+ .wrap{padding:0 20px}
+ nav.top ul, nav.top .right a.link{display:none}
+ nav.top .wrap{height:60px}
+ .hero{padding:36px 0 48px}
+ .hero .wrap{grid-template-columns:1fr}
+ .hero h1{font-size:36px}
+ .hero p.lead{font-size:16px}
+ .hero .ctas{flex-direction:column}
+ .hero .ctas .btn{justify-content:center}
+ .hero .proof{flex-direction:column;gap:10px}
+ .visual{height:460px}
+ .dash{display:none}
+ .phone-mini{left:50%;transform:translateX(-50%);top:0}
+ .f1{right:0;bottom:10px}.f2{left:0;top:auto;bottom:90px}
+ .strip .wrap{flex-wrap:wrap;gap:18px}.strip .it{width:45%}
+ section{padding:56px 0}
+ .sec-head h2,.offline h2{font-size:28px}
+ .pb,.feat,.offline,.pilot,.faq,.prices{grid-template-columns:1fr}
+ .roles{grid-template-columns:1fr 1fr}
+ .offline{padding:28px;border-radius:20px}
+ .flow{flex-direction:column}.flow > svg{transform:rotate(90deg)}.flow .s{width:100%}
+ .pc.best{transform:none}
+ .cta{flex-direction:column;align-items:flex-start;padding:32px}
+ .cta h2{font-size:26px}
+ .cta-btns{flex-direction:column;width:100%}.cta-btns .btn{justify-content:center}
+ footer .wrap{flex-direction:column;gap:12px}
+ .pilot-img{height:260px}
+ .ann{display:none}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></symbol>
+ <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+ <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+ <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M12 20h.01M8.5 16.43a5 5 0 0 1 7 0M2 8.82a15 15 0 0 1 4.17-2.65M10.66 5c4.01-.36 8.14.9 11.34 3.76M16.85 11.25a10 10 0 0 1 2.22 1.68M5 13a10 10 0 0 1 5.24-2.76M2 2l20 20"/></symbol>
+ <symbol id="i-sync" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></symbol>
+ <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+ <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+ <symbol id="i-egg" viewBox="0 0 24 24"><path d="M12 22c4.4 0 7-3.1 7-7.5C19 9 15.5 2 12 2S5 9 5 14.5C5 18.9 7.6 22 12 22Z"/></symbol>
+ <symbol id="i-heart" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M3.2 12h5.3l1.5-3 2 6 1.5-3h7.3"/></symbol>
+ <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></symbol>
+ <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+ <symbol id="i-cart" viewBox="0 0 24 24"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></symbol>
+ <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></symbol>
+ <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></symbol>
+ <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+ <symbol id="i-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M9 13h6M9 17h6"/></symbol>
+ <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></symbol>
+ <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+ <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+ <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+ <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></symbol>
+ <symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/></symbol>
+ <symbol id="i-phone" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></symbol>
+ <symbol id="i-scale" viewBox="0 0 24 24"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1ZM2 16l3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10M12 3v18M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></symbol>
+ <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></symbol>
+ <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+ <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+ <symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+ <symbol id="i-whatsapp" viewBox="0 0 24 24"><path d="M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21"/><path d="M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1"/></symbol>
+ <symbol id="i-truck" viewBox="0 0 24 24"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2M15 18H9M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></symbol>
+</svg>
+
+<nav class="top"><div class="wrap">
+  <div class="logo"><div class="logo-mark"><svg class="i"><use href="#i-leaf"/></svg></div>FARM MANAGER</div>
+  <ul><li>Fonctionnalités</li><li>Terrain hors ligne</li><li>Rôles</li><li>Tarifs</li><li>FAQ</li></ul>
+  <div class="right"><a class="link" href="#">Se connecter</a><a class="btn btn-primary" href="#">Essai gratuit</a></div>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+  <div>
+    <span class="tag"><svg class="i" style="width:16px;height:16px"><use href="#i-leaf"/></svg> Conçu au Mali, pour les éleveurs</span>
+    <h1>Gérez toute votre ferme, <em>même sans réseau</em>.</h1>
+    <p class="lead">Animaux, lots, santé, œufs, stocks, personnel, ventes et trésorerie dans une seule application, en français et en FCFA. Au bureau sur le web, au poulailler sur le téléphone.</p>
+    <div class="ctas">
+      <a class="btn btn-primary" href="#">Démarrer l'essai gratuit <svg class="i"><use href="#i-arrow"/></svg></a>
+      <a class="btn btn-ghost" href="#"><svg class="i"><use href="#i-phone"/></svg> Voir l'application mobile</a>
+    </div>
+    <div class="proof">
+      <div><svg class="i"><use href="#i-wifi-off"/></svg> Fonctionne hors ligne</div>
+      <div><svg class="i"><use href="#i-shield"/></svg> Dépenses approuvées par le gérant</div>
+      <div><svg class="i"><use href="#i-whatsapp"/></svg> Rappels WhatsApp &amp; SMS</div>
+    </div>
+  </div>
+  <div class="visual">
+    <div class="dash">
+      <div class="dash-bar"><span></span><span></span><span></span></div>
+      <div class="dash-body">
+        <div class="dash-side"><b>FARM MANAGER</b><span class="on">Tableau de bord</span><span>Animaux</span><span>Lots</span><span>Santé</span><span>Stocks</span><span>Ventes</span><span>Trésorerie</span><span>Rapports</span></div>
+        <div class="dash-main">
+          <h4>Ferme Familiale Assourita · Décembre</h4>
+          <div class="kpis">
+            <div class="kpi"><small>Effectif total</small><b>1 248</b> <i>+36</i></div>
+            <div class="kpi"><small>Œufs / jour</small><b>42 plateaux</b></div>
+            <div class="kpi"><small>Trésorerie</small><b>3,8 M FCFA</b></div>
+          </div>
+          <div class="chart"><div style="height:40%"></div><div style="height:55%"></div><div class="o" style="height:48%"></div><div style="height:70%"></div><div style="height:62%"></div><div style="height:80%"></div><div class="o" style="height:66%"></div><div style="height:88%"></div><div style="height:76%"></div><div style="height:95%"></div></div>
+          <div class="rows">
+            <div><span>Demande d'achat · Aliment ponte 20 sacs</span><span class="pill p-warn">À approuver</span></div>
+            <div><span>Vaccin Newcastle · Lot P-12</span><span class="pill p-red">Rappel demain</span></div>
+            <div><span>Facture FAC-0142 · 450 000 FCFA</span><span class="pill p-ok">Payée</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="phone-mini"><div class="scr">
+      <div class="pm-head"><b>FARM MANAGER</b><small>Ferme Assourita · Employé</small></div>
+      <div class="pm-sync"><svg class="i"><use href="#i-wifi-off"/></svg> Hors ligne · 3 saisies en attente</div>
+      <div class="pm-card"><small style="color:var(--muted)">Collecte du jour</small><br><b>38 plateaux</b> <span style="color:var(--muted)">· 12 cassés</span></div>
+      <div class="pm-big">
+        <div><svg class="i"><use href="#i-egg"/></svg>Collecte œufs</div>
+        <div><svg class="i"><use href="#i-list"/></svg>Mes tâches</div>
+        <div><svg class="i"><use href="#i-heart"/></svg>Signaler</div>
+        <div><svg class="i"><use href="#i-alert"/></svg>Urgence</div>
+      </div>
+      <div style="margin:10px 10px 4px;font-weight:700;font-size:10px">Mes tâches du jour</div>
+      <div class="pm-card" style="display:flex;justify-content:space-between;padding:8px 10px"><span>Nettoyer bâtiment A</span><span class="pill p-ok">Fait</span></div>
+      <div class="pm-card" style="display:flex;justify-content:space-between;padding:8px 10px"><span>Eau · Lot P-12</span><span class="pill p-warn">À faire</span></div>
+      <div class="pm-card" style="display:flex;justify-content:space-between;padding:8px 10px"><span>Pesée 24 sujets</span><span class="pill p-warn">À faire</span></div>
+    </div></div>
+    <div class="float f1"><div class="ic" style="background:var(--g100);color:var(--g700)"><svg class="i"><use href="#i-check"/></svg></div><div><b>Synchronisé</b><small>3 opérations envoyées</small></div></div>
+    <div class="float f2"><div class="ic" style="background:var(--ochre-soft);color:var(--terra)"><svg class="i"><use href="#i-box"/></svg></div><div><b>Stock bas</b><small>Aliment ponte · 4 sacs</small></div></div>
+  </div>
+</div></header>
+
+<div class="strip"><div class="wrap">
+  <div class="it"><b>9 rôles</b>du propriétaire à l'ouvrier</div>
+  <div class="it"><b>22 modules</b>élevage, stocks, ventes, finance</div>
+  <div class="it"><b>100 % FCFA</b>montants sans décimales</div>
+  <div class="it"><b>0 opération perdue</b>à la synchronisation</div>
+</div></div>
+
+<section><div class="wrap">
+  <div class="sec-head"><span class="eyebrow">Le constat</span><h2>Fini le cahier papier et les dépenses sans contrôle</h2><p>Les informations de la ferme sont souvent dispersées entre carnets, tableurs et messages. FARM MANAGER les rassemble au même endroit.</p></div>
+  <div class="pb">
+    <div class="pb-card pb-before"><h3>Avant</h3><ul>
+      <li><svg class="i"><use href="#i-x"/></svg>Effectifs et mortalités notés à la main, souvent en retard</li>
+      <li><svg class="i"><use href="#i-x"/></svg>Achats engagés sans validation, coûts difficiles à suivre</li>
+      <li><svg class="i"><use href="#i-x"/></svg>Rappels de vaccins oubliés</li>
+      <li><svg class="i"><use href="#i-x"/></svg>Le propriétaire doit appeler pour connaître la situation</li>
+    </ul></div>
+    <div class="pb-card pb-after"><h3>Avec FARM MANAGER</h3><ul>
+      <li><svg class="i"><use href="#i-check"/></svg>Saisie sur le terrain, au moment où ça se passe, même hors réseau</li>
+      <li><svg class="i"><use href="#i-check"/></svg>Chaque dépense passe par l'approbation du gérant</li>
+      <li><svg class="i"><use href="#i-check"/></svg>Rappels automatiques et messages WhatsApp / SMS</li>
+      <li><svg class="i"><use href="#i-check"/></svg>Tableau de bord du propriétaire en temps réel</li>
+    </ul></div>
+  </div>
+</div></section>
+
+<section style="background:#fbfcfb;border-top:1px solid var(--line);border-bottom:1px solid var(--line)"><div class="wrap">
+  <div class="sec-head center"><span class="eyebrow">Fonctionnalités</span><h2>Tout ce qu'il faut pour piloter l'élevage</h2><p>Bovins, ovins, caprins et volailles. Chaque module suit les mêmes règles : français, FCFA, traçabilité.</p></div>
+  <div class="feat">
+    <div class="fc"><div class="ic"><svg class="i"><use href="#i-leaf"/></svg></div><h3>Élevage</h3><p>Fiches animaux, lots, pesées et courbes de poids, mouvements et archivage.</p><div class="chips"><span>Animaux</span><span>Lots</span><span>Pesées</span><span>Enclos</span></div></div>
+    <div class="fc alt"><div class="ic"><svg class="i"><use href="#i-heart"/></svg></div><h3>Santé &amp; vaccination</h3><p>Actes validés par le vétérinaire, protocoles, rappels en retard ou à venir.</p><div class="chips"><span>Traitements</span><span>Rappels</span><span>WhatsApp</span></div></div>
+    <div class="fc"><div class="ic"><svg class="i"><use href="#i-egg"/></svg></div><h3>Œufs &amp; alimentation</h3><p>Collecte en plateaux, taux de casse, consommation et coût d'aliment par lot.</p><div class="chips"><span>Plateaux</span><span>Calibres</span><span>Coût/lot</span></div></div>
+    <div class="fc alt"><div class="ic"><svg class="i"><use href="#i-box"/></svg></div><h3>Stocks</h3><p>Entrées, sorties, inventaires, valorisation au prix moyen pondéré et alertes de seuil.</p><div class="chips"><span>PMP</span><span>Seuils</span><span>Réceptions</span></div></div>
+    <div class="fc"><div class="ic"><svg class="i"><use href="#i-cart"/></svg></div><h3>Achats &amp; ventes</h3><p>Demande, commande, réception, devis, livraison et factures PDF, toujours liés entre eux.</p><div class="chips"><span>Devis</span><span>Livraisons</span><span>PDF</span></div></div>
+    <div class="fc alt"><div class="ic"><svg class="i"><use href="#i-wallet"/></svg></div><h3>Finance &amp; trésorerie</h3><p>Caisse, banque et Mobile Money, créances et dettes, paiements partiels.</p><div class="chips"><span>Mobile Money</span><span>Créances</span><span>Caisse</span></div></div>
+    <div class="fc"><div class="ic"><svg class="i"><use href="#i-users"/></svg></div><h3>Personnel &amp; tâches</h3><p>Fiches, présences, avances et paie, tâches assignées à l'équipe.</p><div class="chips"><span>Présences</span><span>Paie</span><span>Tâches</span></div></div>
+    <div class="fc alt"><div class="ic"><svg class="i"><use href="#i-chart"/></svg></div><h3>Rapports</h3><p>Tableau de bord, rapports élevage, stocks, commercial et finance, rapport au propriétaire.</p><div class="chips"><span>KPIs</span><span>Graphiques</span><span>Export</span></div></div>
+    <div class="fc"><div class="ic"><svg class="i"><use href="#i-shield"/></svg></div><h3>Traçabilité &amp; audit</h3><p>Certificats numérotés par animal ou lot, journal des actions sensibles.</p><div class="chips"><span>Certificats</span><span>Journal</span><span>Sauvegarde</span></div></div>
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <div class="offline">
+    <div><span class="eyebrow">Sur le terrain</span><h2>Pas de réseau ? Aucun problème.</h2><p>L'application Android enregistre chaque saisie sur le téléphone et l'envoie dès le retour du réseau. Rien n'est perdu, rien n'est envoyé deux fois. Grands boutons, peu de texte à taper, pensée pour les téléphones d'entrée de gamme.</p>
+      <p style="font-size:15px;color:#fcd34d;margin-top:18px"><svg class="i" style="vertical-align:-4px"><use href="#i-lock"/></svg> Les approbations financières se font uniquement en ligne.</p></div>
+    <div class="steps">
+      <div class="step"><div class="n"><svg class="i"><use href="#i-egg"/></svg></div><div><b>Collecte d'œufs · Lot P-12</b><small>38 plateaux · 06:45</small></div><span class="st st-ok">Synchronisé</span></div>
+      <div class="step"><div class="n"><svg class="i"><use href="#i-heart"/></svg></div><div><b>Signalement · Toux, bâtiment B</b><small>En attente du vétérinaire</small></div><span class="st st-s">Envoi…</span></div>
+      <div class="step"><div class="n"><svg class="i"><use href="#i-scale"/></svg></div><div><b>Pesée · 24 sujets</b><small>Moyenne 1,82 kg</small></div><span class="st st-p">En attente</span></div>
+      <div class="step"><div class="n"><svg class="i"><use href="#i-box"/></svg></div><div><b>Sortie stock · Aliment 2 sacs</b><small>Magasin principal</small></div><span class="st st-p">En attente</span></div>
+    </div>
+  </div>
+</div></section>
+
+<section style="padding-top:0"><div class="wrap">
+  <div class="sec-head"><span class="eyebrow">Rôles</span><h2>Chacun voit son espace, et seulement le sien</h2><p>Un compte peut cumuler plusieurs rôles. Les droits sont vérifiés par le serveur, pas seulement masqués à l'écran.</p></div>
+  <div class="roles">
+    <div class="role"><div class="av" style="background:#ede9fe;color:#5b21b6">PR</div><b>Propriétaire</b><small>KPIs, résultats, factures, rapports</small></div>
+    <div class="role key"><div class="av" style="background:var(--g100);color:var(--g800)">GE</div><b>Gérant</b><small>Seul à approuver achats et dépenses</small></div>
+    <div class="role"><div class="av" style="background:#e0f2fe;color:#075985">AD</div><b>Administrateur</b><small>Comptes, rôles, réglages</small></div>
+    <div class="role"><div class="av" style="background:var(--ochre-soft);color:var(--terra)">EL</div><b>Resp. élevage</b><small>Lots, pesées, équipe terrain</small></div>
+    <div class="role"><div class="av" style="background:var(--danger-soft);color:var(--danger)">VE</div><b>Vétérinaire</b><small>Actes, validations, rappels</small></div>
+    <div class="role"><div class="av" style="background:#f1f5f9;color:#334155">MA</div><b>Magasinier</b><small>Stocks, réceptions, sorties</small></div>
+    <div class="role"><div class="av" style="background:#dcfce7;color:#166534">CO</div><b>Comptable</b><small>Paiements autorisés, trésorerie</small></div>
+    <div class="role"><div class="av" style="background:#fce7f3;color:#9d174d">CM</div><b>Commercial</b><small>Clients, devis, livraisons</small></div>
+    <div class="role"><div class="av" style="background:#fef9c3;color:#854d0e">EM</div><b>Employé</b><small>Tâches, œufs, signalements</small></div>
+    <div class="role" style="border-style:dashed"><div class="av" style="background:#f4f4f5;color:#52525b">+</div><b>Multi-fermes</b><small>Un compte, plusieurs fermes isolées</small></div>
+  </div>
+  <div style="margin-top:40px">
+    <h3 style="font-size:20px;margin-bottom:16px;color:var(--g900)">Le circuit d'un achat</h3>
+    <div class="flow">
+      <div class="s">Demande<b>Ouvrier, magasinier…</b></div><svg class="i"><use href="#i-arrow"/></svg>
+      <div class="s g">Approbation<b>Gérant uniquement</b></div><svg class="i"><use href="#i-arrow"/></svg>
+      <div class="s">Commande<b>Fournisseur</b></div><svg class="i"><use href="#i-arrow"/></svg>
+      <div class="s">Réception<b>Stock mis à jour</b></div><svg class="i"><use href="#i-arrow"/></svg>
+      <div class="s">Facture<b>Autorisée par le gérant</b></div><svg class="i"><use href="#i-arrow"/></svg>
+      <div class="s">Paiement<b>Enregistré par le comptable</b></div>
+    </div>
+  </div>
+</div></section>
+
+<section style="background:#fbfcfb;border-top:1px solid var(--line)"><div class="wrap">
+  <div class="pilot">
+    <div class="pilot-img"><div class="hut" style="left:60px"></div><div class="tree" style="right:70px"></div><div class="hut" style="left:200px;width:80px;height:55px;bottom:90px"></div>
+      <div class="badge"><b>Ferme Familiale Assourita</b>Ferme pilote · Mali</div></div>
+    <div><span class="eyebrow">Ferme pilote</span><h2 style="font-size:36px;color:var(--g900);margin:10px 0 14px">Né sur une vraie exploitation</h2>
+      <p style="color:var(--muted);font-size:17px;line-height:1.6;margin:0">FARM MANAGER est développé avec la Ferme Familiale Assourita, qui l'utilise au quotidien. Chaque écran répond à un besoin rencontré sur le terrain avant d'être proposé aux autres fermes.</p>
+      <div class="stats"><div><b>Volailles</b><small>pondeuses et chair</small></div><div><b>Ruminants</b><small>bovins, ovins, caprins</small></div><div><b>Web + Android</b><small>bureau et terrain</small></div><div><b>Licence permanente</b><small>pour la ferme pilote</small></div></div>
+    </div>
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <div class="sec-head center"><span class="eyebrow">Tarifs</span><h2>Une formule pour chaque ferme</h2><p>Payez par Mobile Money, virement ou espèces. Sans engagement.</p></div>
+  <div class="prices">
+    <div class="pc"><h3>Essai</h3><div class="price">0 <small>FCFA</small></div><p>30 jours pour tout tester</p><ul><li><svg class="i"><use href="#i-check"/></svg>Toutes les fonctionnalités</li><li><svg class="i"><use href="#i-check"/></svg>3 utilisateurs</li><li><svg class="i"><use href="#i-check"/></svg>Application mobile</li></ul><a class="btn btn-ghost">Commencer</a></div>
+    <div class="pc best"><span class="tag" style="align-self:flex-start;background:#fcd34d;color:#78350f">Le plus choisi</span><h3 style="margin-top:12px">Mensuel</h3><div class="price">15 000 <small>FCFA / mois</small></div><p>Pour une ferme en activité</p><ul><li><svg class="i"><use href="#i-check"/></svg>Jusqu'à 10 utilisateurs</li><li><svg class="i"><use href="#i-check"/></svg>Jusqu'à 2 000 animaux</li><li><svg class="i"><use href="#i-check"/></svg>Hors ligne + notifications</li><li><svg class="i"><use href="#i-check"/></svg>Factures PDF et rapports</li></ul><a class="btn btn-ochre">Choisir Mensuel</a></div>
+    <div class="pc"><h3>Annuel</h3><div class="price">150 000 <small>FCFA / an</small></div><p>2 mois offerts</p><ul><li><svg class="i"><use href="#i-check"/></svg>Utilisateurs illimités</li><li><svg class="i"><use href="#i-check"/></svg>Plusieurs fermes</li><li><svg class="i"><use href="#i-check"/></svg>Support prioritaire</li><li><svg class="i"><use href="#i-check"/></svg>Sauvegarde et restauration</li></ul><a class="btn btn-ghost">Choisir Annuel</a></div>
+  </div>
+  <p class="note">Prix indicatifs pour la maquette : les tarifs réels sont réglés par l'administrateur de la plateforme.</p>
+</div></section>
+
+<section style="padding-top:0"><div class="wrap">
+  <div class="sec-head"><span class="eyebrow">Questions fréquentes</span><h2>Vous vous demandez…</h2></div>
+  <div class="faq">
+    <div class="q"><b>L'application marche-t-elle sans internet ?</b><p>Oui. Sur Android, les saisies sont gardées sur le téléphone puis envoyées automatiquement au retour du réseau.</p></div>
+    <div class="q"><b>Mes données sont-elles visibles par d'autres fermes ?</b><p>Non. Chaque ferme est isolée, et l'équipe de la plateforme n'accède pas à vos données métier.</p></div>
+    <div class="q"><b>Qui peut dépenser l'argent de la ferme ?</b><p>Personne sans l'accord du gérant. Le comptable enregistre ensuite le paiement autorisé.</p></div>
+    <div class="q"><b>Comment je paie l'abonnement ?</b><p>Par Mobile Money, virement ou espèces. Le paiement est confirmé par l'équipe de la plateforme.</p></div>
+  </div>
+</div></section>
+
+<div class="wrap"><div class="cta">
+  <div><h2>Prêt à quitter le cahier papier ?</h2><p>Créez votre ferme en quelques minutes. Vous devenez gérant et invitez votre équipe.</p></div>
+  <div style="display:flex;gap:12px;flex-wrap:nowrap" class="cta-btns"><a class="btn btn-primary">Démarrer l'essai gratuit</a><a class="btn btn-ghost"><svg class="i"><use href="#i-whatsapp"/></svg> Nous écrire</a></div>
+</div></div>
+
+<footer><div class="wrap">
+  <div class="logo"><div class="logo-mark"><svg class="i"><use href="#i-leaf"/></svg></div>FARM MANAGER</div>
+  <div>Fait pour le Mali · Français · FCFA</div>
+  <div>© 2026 FARM MANAGER</div>
+</div></footer>
+</body></html>
