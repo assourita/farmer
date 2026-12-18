@@ -26,7 +26,21 @@
       "expo-sqlite",
       "expo-secure-store",
       "expo-notifications",
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "L’appareil photo sert à scanner le QR code des animaux et à photographier les soins.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "La galerie sert à joindre une photo à un acte de soin.",
+          "cameraPermission": "L’appareil photo sert à photographier les soins."
+        }
+      ]
     ],
     "extra": {
       "eas": {

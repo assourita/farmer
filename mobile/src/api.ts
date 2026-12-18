@@ -917,6 +917,27 @@ export async function createHealthRecordOnline(
   return res.json();
 }
 
+/** Envoie les photos d'un acte ; renvoie le nombre d'échecs. */
+export async function uploadHealthPhotos(recordId: string, photos: string[]) {
+  let failed = 0;
+  for (const photo_base64 of photos) {
+    const res = await apiFetch(`/health/${recordId}/photos/`, {
+      method: 'POST',
+      body: JSON.stringify({ photo_base64 }),
+    }).catch(() => null);
+    if (!res?.ok) failed += 1;
+  }
+  return failed;
+}
+
+/** Scan : lien ou jeton du QR d'un animal → son identifiant dans la ferme active. */
+export async function resolveAnimalQr(code: string): Promise<{ animal_id: string; internal_id: string; name: string }> {
+  const res = await apiFetch(`/traceability/resolve/?code=${encodeURIComponent(code)}`);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.detail || 'QR inconnu dans cette ferme.');
+  return data;
+}
+
 export async function fetchHealthCalendar(from?: string, to?: string) {
   const params = new URLSearchParams();
   if (from) params.set('from', from);
