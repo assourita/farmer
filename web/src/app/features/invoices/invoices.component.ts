@@ -7,6 +7,7 @@ import { FarmApiService } from '../../core/farm-api.service';
 import { ListStore } from '../../core/list-store';
 import { CashAccount, Invoice } from '../../core/models';
 import { toastSignals } from '../../core/toast.service';
+import { invoiceMessage, whatsappLink } from '../../core/whatsapp';
 import { DrawerComponent } from '../../shared/drawer.component';
 import { LabelPipe, TonePipe } from '../../shared/label.pipe';
 import { ListToolsComponent } from '../../shared/list-tools.component';
@@ -37,6 +38,11 @@ export class InvoicesComponent implements OnInit {
   private readonly label = new LabelPipe();
 
   readonly invoices = new ListStore<Invoice>((q) => this.api.list('invoices', q));
+
+  /** Message WhatsApp prérempli : envoi de la facture ou relance si elle est échue. */
+  whatsapp(i: Invoice): string {
+    return whatsappLink(i.partner_phone, invoiceMessage(i, this.auth.activeFarm()?.name || 'La ferme'));
+  }
   readonly accounts = signal<CashAccount[]>([]);
   readonly error = signal('');
   readonly message = signal('');

@@ -20,6 +20,8 @@ import {
   LoadingStateComponent,
 } from '../../../shared';
 import { LabelPipe } from '../../../shared/label.pipe';
+import { CollectDrawerComponent } from '../../../shared/collect-drawer.component';
+import { invoiceMessage, whatsappLink } from '../../../core/whatsapp';
 
 @Component({
   selector: 'app-accountant-space',
@@ -35,6 +37,7 @@ import { LabelPipe } from '../../../shared/label.pipe';
     IconComponent,
     KpiComponent,
     LoadingStateComponent,
+    CollectDrawerComponent,
   ],
   templateUrl: './accountant-space.component.html',
   styleUrls: ['../shared/space-shell.scss', './accountant-space.component.scss'],
@@ -64,6 +67,16 @@ export class AccountantSpaceComponent implements OnInit {
   readonly exportBusy = signal(false);
   readonly showExport = signal(false);
   readonly clientOpenCount = signal(0);
+  /** Toutes les factures clients ouvertes, les plus en retard d'abord. */
+  readonly clientOpen = signal<Invoice[]>([]);
+  readonly overdueCount = computed(() => this.clientOpen().filter((i) => i.days_overdue).length);
+  readonly overdueTotal = computed(() =>
+    this.clientOpen()
+      .filter((i) => i.days_overdue)
+      .reduce((s, i) => s + Number(i.balance_due_xof || 0), 0)
+  );
+  readonly collectOpen = signal(false);
+  readonly collectPartner = signal<string | null>(null);
   readonly supplierOpenCount = signal(0);
   readonly firstName = computed(
     () => this.auth.user()?.first_name || this.auth.user()?.username || ''
@@ -170,9 +183,11 @@ export class AccountantSpaceComponent implements OnInit {
             ['ISSUED', 'PARTIALLY_PAID'].includes(i.status)
           );
           this.openInvoices.set(open.slice(0, 8));
-          this.clientOpenCount.set(
-            open.filter((i) => i.invoice_type !== 'SUPPLIER').length
-          );
+          const clients = open
+            .filter((i) => i.invoice_type !== 'SUPPLIER')
+            .sort((a, b) => (b.days_overdue || 0) - (a.days_overdue || 0));
+          this.clientOpen.set(clients);
+          this.clientOpenCount.set(clients.length);
           this.supplierOpenCount.set(
             open.filter((i) => i.invoice_type === 'SUPPLIER').length
           );
@@ -314,9 +329,19 @@ export class AccountantSpaceComponent implements OnInit {
   }
 
   receivableClients(): Invoice[] {
-    return this.openInvoices()
-      .filter((i) => i.invoice_type !== 'SUPPLIER')
-      .slice(0, 6);
+    return this.clientOpen().slice(0, 6);
+  }
+
+  openCollect(partnerId: string | null = null): void {
+    this.collectPartner.set(partnerId);
+    this.collectOpen.set(true);
+  }
+
+  remindLink(inv: Invoice): string {
+    return whatsappLink(
+      inv.partner_phone,
+      invoiceMessage(inv, this.auth.activeFarm()?.name || 'La ferme')
+    );
   }
 
   findInvoice(id: string): Invoice | undefined {

@@ -1,195 +1,174 @@
 <section class="page">
-  <app-page-header
-    eyebrow="Gouvernance"
-    title="Rapports au propriétaire"
-    subtitle="Synthèse périodique produite par le gérant — consultation et PDF pour le propriétaire."
-  >
-    <button type="button" *ngIf="canSubmit()" (click)="formOpen.set(!formOpen())">
-      {{ formOpen() ? 'Fermer' : '+ Nouveau rapport' }}
-    </button>
-  </app-page-header>
-
-  <p class="ok" *ngIf="message()">{{ message() }}</p>
-  <p class="error" *ngIf="error()">{{ error() }}</p>
-  <app-loading-state *ngIf="loading()" message="Chargement…"></app-loading-state>
-
-  <form
-    class="panel"
-    *ngIf="canSubmit() && formOpen()"
-    [formGroup]="form"
-    (ngSubmit)="create()"
-  >
-    <h2>Préparer un rapport</h2>
-    <div class="grid">
-      <label class="span-2">Titre <input formControlName="title" /></label>
-      <label>Début <input type="date" formControlName="period_start" /></label>
-      <label>Fin <input type="date" formControlName="period_end" /></label>
-      <label class="span-2">
-        Difficultés
-        <textarea rows="3" formControlName="difficulties"></textarea>
-      </label>
-      <label class="span-2">
-        Recommandations
-        <textarea rows="3" formControlName="recommendations"></textarea>
-      </label>
+  <header class="page-header">
+    <div>
+      <p class="crumb">Supervision</p>
+      <h1>{{ canSubmit() ? 'Rapports au propriétaire' : 'Rapports du gérant' }}</h1>
+      <p>
+        {{ canSubmit()
+          ? 'Les chiffres de la période sont repris automatiquement ; vous ajoutez les faits marquants.'
+          : 'Envoyés par le gérant, avec les chiffres de la période.' }}
+      </p>
     </div>
-    <div class="actions">
-      <button type="submit" [disabled]="form.invalid || saving()">
-        {{ saving() ? '…' : 'Créer le brouillon' }}
+    <div class="header-actions" *ngIf="canSubmit()">
+      <button type="button" class="with-icon" (click)="startCreate('week')">
+        <app-icon name="plus" [size]="16"></app-icon> Nouveau rapport
       </button>
     </div>
-  </form>
+  </header>
 
-  <div class="workspace" [class.with-detail]="!!selected()">
-    <div class="list-col">
-      <ul class="report-list" *ngIf="reports().length; else empty">
-        <li
-          *ngFor="let r of reports()"
-          class="report-card"
-          [class.active]="selected()?.id === r.id"
+  <app-list-tools [store]="reports" placeholder="Titre du rapport" [columns]="columns" fileName="rapports">
+    <select
+      *ngIf="canSubmit()"
+      aria-label="Statut"
+      [value]="reports.filters()['status'] || ''"
+      (change)="reports.setFilter('status', $any($event.target).value)"
+    >
+      <option value="">Tous</option>
+      <option value="DRAFT">Brouillons</option>
+      <option value="SUBMITTED">Envoyés</option>
+    </select>
+  </app-list-tools>
+
+  <div class="table-wrap">
+    <table class="stack" *ngIf="reports.items().length && !reports.failed()">
+      <thead>
+        <tr>
+          <th>Rapport</th>
+          <th>Période</th>
+          <th>Envoyé</th>
+          <th class="num">Ventes</th>
+          <th class="num">Dépenses</th>
+          <th>Statut</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr
+          *ngFor="let r of reports.items()"
+          class="clickable"
+          [class.on]="selected()?.id === r.id"
           (click)="open(r)"
         >
-          <div>
-            <strong>{{ r.title }}</strong>
-            <small>
-              {{ r.period_start | date: 'dd/MM/yyyy' }}
-              → {{ r.period_end | date: 'dd/MM/yyyy' }}
-              · {{ statusLabel(r.status) }}
-            </small>
-          </div>
-          <span class="pill" [class.info]="r.status === 'DRAFT'">
-            {{ statusLabel(r.status) }}
-          </span>
-        </li>
-      </ul>
-      <ng-template #empty>
-        <app-empty-state
-          message="Aucun rapport pour le moment."
-        ></app-empty-state>
-      </ng-template>
-    </div>
+          <td data-label="Rapport"><strong>{{ r.title }}</strong></td>
+          <td data-label="Période">{{ r.period_start | date: 'dd/MM' }} – {{ r.period_end | date: 'dd/MM/yy' }}</td>
+          <td data-label="Envoyé">{{ r.submitted_at ? (r.submitted_at | date: 'dd/MM') : '—' }}</td>
+          <td data-label="Ventes" class="num">{{ sales(r) | number: '1.0-0' }}</td>
+          <td data-label="Dépenses" class="num">{{ expenses(r) | number: '1.0-0' }}</td>
+          <td data-label="Statut">
+            <span class="badge" [class.grey]="r.status !== 'SUBMITTED'" [class.blue]="r.status === 'SUBMITTED'">
+              {{ statusLabel(r.status) }}
+            </span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <app-pager
+      [store]="reports"
+      [empty]="canSubmit() ? 'Aucun rapport. Créez le premier avec « Nouveau rapport ».' : 'Le gérant ne vous a encore envoyé aucun rapport.'"
+    ></app-pager>
+  </div>
 
-    <aside class="panel detail" *ngIf="selected() as r">
-      <div class="section-head">
-        <div>
-          <h2>{{ r.title }}</h2>
-          <p class="muted">
-            {{ r.period_start | date: 'dd/MM/yyyy' }} →
-            {{ r.period_end | date: 'dd/MM/yyyy' }}
-            <span *ngIf="r.author_label"> · {{ r.author_label }}</span>
-          </p>
-        </div>
-        <button type="button" class="ghost" (click)="close()">Fermer</button>
-      </div>
-
+  <!-- Détail -->
+  <app-drawer
+    [title]="selected()?.title || 'Rapport'"
+    [subtitle]="selected() ? 'Du ' + (selected()!.period_start | date: 'dd/MM') + ' au ' + (selected()!.period_end | date: 'dd/MM/yyyy') + (selected()!.author_label ? ' · par ' + selected()!.author_label : '') : ''"
+    [open]="!!selected()"
+    (closed)="close()"
+  >
+    <ng-container *ngIf="selected() as r">
       <ng-container *ngIf="snap(r) as s">
-        <div class="kpi-mini" *ngIf="s['livestock'] as live">
-          <div>
-            <span>Effectif</span>
-            <strong>{{ live['effectif_actuel'] }}</strong>
+        <dl class="facts">
+          <div><dt>Ventes encaissées</dt><dd>{{ sales(r) | number: '1.0-0' }} FCFA</dd></div>
+          <div><dt>Dépenses payées</dt><dd>{{ expenses(r) | number: '1.0-0' }} FCFA</dd></div>
+          <div *ngIf="s['finance']?.['tresorerie_xof'] != null">
+            <dt>Trésorerie</dt><dd>{{ s['finance']?.['tresorerie_xof'] | number: '1.0-0' }} FCFA</dd>
           </div>
-          <div>
-            <span>Naissances</span>
-            <strong>{{ live['naissances'] }}</strong>
+          <div *ngIf="s['finance']?.['creances_xof'] != null">
+            <dt>Créances clients</dt><dd>{{ s['finance']?.['creances_xof'] | number: '1.0-0' }} FCFA</dd>
           </div>
-          <div>
-            <span>Décès</span>
-            <strong>{{ live['deces_periode'] }}</strong>
+          <div *ngIf="s['finance']?.['dettes_xof'] != null">
+            <dt>Dettes fournisseurs</dt><dd>{{ s['finance']?.['dettes_xof'] | number: '1.0-0' }} FCFA</dd>
           </div>
-          <div *ngIf="live['deces_lots_volailles'] != null">
-            <span>Décès lots volailles</span>
-            <strong>{{ live['deces_lots_volailles'] }}</strong>
+          <div *ngIf="s['aviculture'] as avi">
+            <dt>Œufs</dt>
+            <dd>{{ avi['oeufs_nets'] | number: '1.0-0' }} nets<span *ngIf="avi['oeufs_casses']"> · {{ avi['oeufs_casses'] }} cassés</span></dd>
           </div>
-        </div>
-        <div class="kpi-mini" *ngIf="s['aviculture'] as avi">
-          <div>
-            <span>Œufs nets</span>
-            <strong>{{ avi['oeufs_nets'] }}</strong>
+          <div *ngIf="s['livestock'] as live">
+            <dt>Effectif</dt>
+            <dd>{{ live['effectif_actuel'] | number: '1.0-0' }} têtes</dd>
           </div>
-          <div>
-            <span>Œufs cassés</span>
-            <strong>{{ avi['oeufs_casses'] }}</strong>
+          <div *ngIf="s['livestock'] as live">
+            <dt>Mortalité</dt>
+            <dd>
+              {{ (+(live['deces_periode'] || 0)) + (+(live['deces_lots_volailles'] || 0)) }} décès
+              <span *ngIf="live['naissances']"> · {{ live['naissances'] }} naissances</span>
+            </dd>
           </div>
-          <div>
-            <span>Décès lots</span>
-            <strong>{{ avi['deces_lots'] }}</strong>
+          <div *ngIf="s['sante'] as sante"><dt>Actes sanitaires</dt><dd>{{ sante['actes_periode'] }}</dd></div>
+          <div *ngIf="s['stocks'] as st">
+            <dt>Stocks sous le seuil</dt><dd>{{ st['articles_sous_seuil'] }} article(s)</dd>
           </div>
-        </div>
-        <div class="kpi-mini" *ngIf="s['finance'] as fin">
-          <div>
-            <span>Recettes</span>
-            <strong>{{ fin['recettes_xof'] | number: '1.0-0' }} FCFA</strong>
-          </div>
-          <div>
-            <span>Dépenses</span>
-            <strong>{{ fin['depenses_xof'] | number: '1.0-0' }} FCFA</strong>
-          </div>
-          <div>
-            <span>Trésorerie</span>
-            <strong>{{ fin['tresorerie_xof'] | number: '1.0-0' }} FCFA</strong>
-          </div>
-          <div>
-            <span>Créances</span>
-            <strong>{{ fin['creances_xof'] | number: '1.0-0' }} FCFA</strong>
-          </div>
-          <div>
-            <span>Dettes</span>
-            <strong>{{ fin['dettes_xof'] | number: '1.0-0' }} FCFA</strong>
-          </div>
-        </div>
-        <div class="kpi-mini" *ngIf="s['stocks'] as stocks">
-          <div>
-            <span>Sorties stock</span>
-            <strong>{{ stocks['sorties_quantite'] }}</strong>
-          </div>
-          <div>
-            <span>Sous seuil</span>
-            <strong>{{ stocks['articles_sous_seuil'] }}</strong>
-          </div>
-          <div>
-            <span>Valeur stock</span>
-            <strong>{{ stocks['valeur_estimee_xof'] | number: '1.0-0' }} FCFA</strong>
-          </div>
-        </div>
-        <div class="kpi-mini" *ngIf="s['commercial'] as com">
-          <div>
-            <span>Achats</span>
-            <strong>{{ com['achats_total_xof'] | number: '1.0-0' }} FCFA</strong>
-          </div>
-          <div>
-            <span>Ventes</span>
-            <strong>{{ com['ventes_total_xof'] | number: '1.0-0' }} FCFA</strong>
-          </div>
-        </div>
-        <div class="kpi-mini" *ngIf="s['sante'] as sante">
-          <div>
-            <span>Actes sanitaires</span>
-            <strong>{{ sante['actes_periode'] }}</strong>
-          </div>
+        </dl>
+      </ng-container>
+
+      <ng-container *ngIf="!editing(); else editTpl">
+        <section class="block" *ngIf="r.difficulties">
+          <h3>Faits marquants et difficultés</h3>
+          <p>{{ r.difficulties }}</p>
+        </section>
+        <section class="block" *ngIf="r.recommendations">
+          <h3>Recommandations</h3>
+          <p>{{ r.recommendations }}</p>
+        </section>
+        <p class="muted" *ngIf="!r.difficulties && !r.recommendations">Aucun commentaire du gérant.</p>
+
+        <div class="foot">
+          <button type="button" class="ghost with-icon" (click)="downloadPdf(r)">
+            <app-icon name="download" [size]="16"></app-icon> PDF
+          </button>
+          <ng-container *ngIf="canSubmit() && r.status === 'DRAFT'">
+            <button type="button" class="ghost" (click)="startEdit(r)">Modifier</button>
+            <button type="button" [disabled]="saving()" (click)="submit(r)">Envoyer au propriétaire</button>
+          </ng-container>
         </div>
       </ng-container>
 
-      <section class="detail-block" *ngIf="r.difficulties">
-        <h3>Difficultés</h3>
-        <p>{{ r.difficulties }}</p>
-      </section>
-      <section class="detail-block" *ngIf="r.recommendations">
-        <h3>Recommandations</h3>
-        <p>{{ r.recommendations }}</p>
-      </section>
+      <ng-template #editTpl>
+        <form class="drawer-form" [formGroup]="editForm" (ngSubmit)="saveEdit(r)">
+          <label>Titre <input formControlName="title" /></label>
+          <label>Faits marquants et difficultés <textarea rows="4" formControlName="difficulties"></textarea></label>
+          <label>Recommandations <textarea rows="3" formControlName="recommendations"></textarea></label>
+          <button type="submit" [disabled]="editForm.invalid || saving()">Enregistrer le brouillon</button>
+          <button type="button" class="ghost" (click)="editing.set(false)">Annuler</button>
+        </form>
+      </ng-template>
+    </ng-container>
+  </app-drawer>
 
-      <div class="actions">
-        <button type="button" (click)="downloadPdf(r)">Télécharger PDF</button>
-        <button
-          type="button"
-          *ngIf="canSubmit() && r.status === 'DRAFT'"
-          [disabled]="saving()"
-          (click)="submit(r)"
-        >
-          Soumettre au propriétaire
-        </button>
-        <a class="link" routerLink="/app/spaces/owner">Espace propriétaire</a>
+  <!-- Création -->
+  <app-drawer
+    title="Nouveau rapport"
+    subtitle="Les chiffres de la période sont calculés à la création"
+    [open]="formOpen()"
+    (closed)="formOpen.set(false)"
+  >
+    <form class="drawer-form" [formGroup]="form" (ngSubmit)="create()">
+      <div class="segmented" role="group" aria-label="Période">
+        <button type="button" (click)="preset('week')">Semaine passée</button>
+        <button type="button" (click)="preset('month')">Mois en cours</button>
       </div>
-    </aside>
-  </div>
+      <label>Titre <input formControlName="title" /></label>
+      <div class="two">
+        <label>Du <input type="date" formControlName="period_start" /></label>
+        <label>Au <input type="date" formControlName="period_end" /></label>
+      </div>
+      <label>
+        Faits marquants et difficultés
+        <textarea rows="4" formControlName="difficulties" placeholder="Ex. : toux sur le lot P-12, traitée par le vétérinaire"></textarea>
+      </label>
+      <label>Recommandations <textarea rows="3" formControlName="recommendations"></textarea></label>
+      <button type="submit" [disabled]="form.invalid || saving()">
+        {{ saving() ? 'Création…' : 'Créer le brouillon' }}
+      </button>
+    </form>
+  </app-drawer>
 </section>

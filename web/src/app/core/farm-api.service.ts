@@ -39,6 +39,8 @@ import {
   Partner,
   PartnerBalance,
   Payment,
+  QuickSaleResult,
+  SalesCatalog,
   PurchaseOrder,
   PurchaseRequest,
   SalesOrder,
@@ -313,6 +315,10 @@ export class FarmApiService {
     return this.http.post<Partner>(`${this.api}/partners/`, payload);
   }
 
+  getPartner(id: string) {
+    return this.http.get<Partner>(`${this.api}/partners/${id}/`);
+  }
+
   partnerBalance(partnerId: string) {
     return this.http.get<PartnerBalance>(
       `${this.api}/payments/partners/${partnerId}/balance/`
@@ -425,6 +431,26 @@ export class FarmApiService {
 
   listInvoices() {
     return this.all<Invoice>(`${this.api}/invoices/`);
+  }
+
+  /** Factures ouvertes (émises ou partielles), filtrées au besoin. */
+  openInvoices(query: Record<string, string> = {}) {
+    return this.all<Invoice>(`${this.api}/invoices/`, {
+      params: new HttpParams({ fromObject: { open: '1', ...query } }),
+    });
+  }
+
+  /** Encaissement ou paiement réparti sur une ou plusieurs factures. */
+  recordPayment(payload: Record<string, unknown>) {
+    return this.http.post<Payment>(`${this.api}/payments/create/`, payload);
+  }
+
+  salesCatalog() {
+    return this.http.get<SalesCatalog>(`${this.api}/sales/catalog/`);
+  }
+
+  quickSale(payload: Record<string, unknown>) {
+    return this.http.post<QuickSaleResult>(`${this.api}/sales/quick-sale/`, payload);
   }
 
   authorizeInvoicePayment(id: string) {

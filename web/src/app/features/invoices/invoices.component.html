@@ -30,6 +30,14 @@
       <option value="">Tous les statuts</option>
       <option *ngFor="let s of statuses" [value]="s">{{ s | label: 'f' }}</option>
     </select>
+    <select
+      aria-label="Échéance"
+      [value]="invoices.filters()['overdue'] || ''"
+      (change)="invoices.setFilter('overdue', $any($event.target).value)"
+    >
+      <option value="">Toutes les échéances</option>
+      <option value="1">En retard</option>
+    </select>
   </app-list-tools>
 
   <div class="table-wrap">
@@ -51,7 +59,10 @@
           <td data-label="Partenaire">
             {{ i.partner_name || '—' }} <small>{{ i.invoice_type | label }}</small>
           </td>
-          <td data-label="Date">{{ (i.issued_at | date: 'dd/MM/yyyy') || '—' }}</td>
+          <td data-label="Date">
+            {{ (i.issued_at | date: 'dd/MM/yyyy') || '—' }}
+            <small class="late" *ngIf="i.days_overdue">Retard {{ i.days_overdue }} j</small>
+          </td>
           <td data-label="Statut">
             <span class="pill" [class]="i.status | tone">{{ i.status | label: 'f' }}</span>
           </td>
@@ -66,6 +77,14 @@
             <button type="button" *ngIf="canAuthorizePayment(i)" class="ghost" (click)="authorize(i)">
               Autoriser
             </button>
+            <a
+              class="ghost btn-link"
+              *ngIf="i.invoice_type === 'CUSTOMER' && i.status !== 'CANCELLED' && i.status !== 'PAID'"
+              [href]="whatsapp(i)"
+              target="_blank"
+              rel="noopener"
+              >{{ i.days_overdue ? 'Relancer' : 'WhatsApp' }}</a
+            >
             <button type="button" class="ghost" (click)="downloadPdf(i)">PDF</button>
           </td>
         </tr>

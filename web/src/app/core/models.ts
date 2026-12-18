@@ -87,6 +87,11 @@ export interface ConsolidationFarmRow {
   payable_xof: string;
   low_stock_count: number;
   overdue_tasks: number;
+  members_count?: number;
+  plan_label?: string;
+  month_in_xof?: string;
+  month_out_xof?: string;
+  month_result_xof?: string;
   is_default?: boolean;
   membership_id?: string;
 }
@@ -103,6 +108,8 @@ export interface OwnerConsolidation {
     payable_xof: string;
     low_stock_count: number;
     overdue_tasks: number;
+    members_count?: number;
+    month_result_xof?: string;
   };
 }
 
@@ -251,6 +258,11 @@ export interface InventoryItem {
   location: string;
   is_low_stock: boolean;
   is_active: boolean;
+  /** Sorties moyennes par jour sur 30 jours (listes seulement). */
+  avg_daily_out?: string | null;
+  days_left?: number | null;
+  suggested_qty?: number;
+  usual_supplier_name?: string;
 }
 
 export interface StockMovement {
@@ -375,8 +387,39 @@ export interface Invoice {
   sales_order?: string | null;
   payment_authorized_at?: string | null;
   partner_name?: string;
+  partner_phone?: string;
+  days_overdue?: number;
   issued_at?: string | null;
   due_at?: string | null;
+}
+
+export interface CatalogEntry {
+  id: string;
+  code: string;
+  name: string;
+  product_type: string;
+  unit: string;
+  sale_price_xof: string;
+  /** Stock vendable ; null si le produit ne suit pas de stock. */
+  available: string | null;
+  species_name: string;
+}
+
+export interface SalesCatalog {
+  products: CatalogEntry[];
+  batches: {
+    id: string;
+    code: string;
+    name: string;
+    species_name: string;
+    current_count: number;
+  }[];
+}
+
+export interface QuickSaleResult {
+  order: { id: string; number: string; total_xof: string };
+  delivery_number: string;
+  invoice: Invoice;
 }
 
 export interface Payment {

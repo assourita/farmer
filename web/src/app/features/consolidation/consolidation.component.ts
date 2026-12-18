@@ -4,12 +4,8 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { FarmApiService } from '../../core/farm-api.service';
 import { ConsolidationFarmRow, OwnerConsolidation } from '../../core/models';
-import {
-  EmptyStateComponent,
-  LoadingStateComponent,
-  PageHeaderComponent,
-  StatCardComponent,
-} from '../../shared';
+import { downloadCsv, toCsv } from '../../core/csv';
+import { IconComponent } from '../../shared/icon.component';
 
 @Component({
   selector: 'app-consolidation',
@@ -19,10 +15,7 @@ import {
     NgIf,
     DecimalPipe,
     RouterLink,
-    PageHeaderComponent,
-    StatCardComponent,
-    LoadingStateComponent,
-    EmptyStateComponent,
+    IconComponent,
   ],
   templateUrl: './consolidation.component.html',
   styleUrl: './consolidation.component.scss',
@@ -72,6 +65,37 @@ export class ConsolidationComponent implements OnInit {
         this.error.set('Impossible de basculer vers cette ferme.');
       },
     });
+  }
+
+  num(value: string | number | undefined | null): number {
+    return Number(value ?? 0);
+  }
+
+  export(): void {
+    const d = this.data();
+    if (!d) return;
+    downloadCsv(
+      'fermes',
+      toCsv(
+        [
+          { title: 'Ferme', value: (f: ConsolidationFarmRow) => f.farm_name },
+          { title: 'Lieu', value: (f: ConsolidationFarmRow) => f.city || f.region },
+          { title: 'Formule', value: (f: ConsolidationFarmRow) => f.plan_label },
+          { title: 'Animaux', value: (f: ConsolidationFarmRow) => f.animals_total },
+          { title: 'Membres', value: (f: ConsolidationFarmRow) => f.members_count },
+          { title: 'Résultat du mois (FCFA)', value: (f: ConsolidationFarmRow) => f.month_result_xof },
+          { title: 'Trésorerie (FCFA)', value: (f: ConsolidationFarmRow) => f.treasury_xof },
+          { title: 'Créances (FCFA)', value: (f: ConsolidationFarmRow) => f.receivable_xof },
+          { title: 'Dettes (FCFA)', value: (f: ConsolidationFarmRow) => f.payable_xof },
+          { title: 'Statut', value: (f: ConsolidationFarmRow) => this.statusLabel(f.farm_status) },
+        ],
+        d.farms
+      )
+    );
+  }
+
+  statusLabel(s: string): string {
+    return ({ ACTIVE: 'Active', SUSPENDED: 'Suspendue', ARCHIVED: 'Archivée' } as Record<string, string>)[s] ?? s;
   }
 
   isActive(row: ConsolidationFarmRow): boolean {

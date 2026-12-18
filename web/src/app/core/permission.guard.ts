@@ -27,6 +27,7 @@ const ROUTE_PERMS: Record<string, string[]> = {
   sales: ['sales.view', 'sales.manage'],
   invoices: ['invoices.view', 'invoices.manage'],
   treasury: ['finance.view', 'treasury.manage'],
+  payroll: ['employees.manage', 'finance.view', 'payments.view'],
   reports: ['reports.view'],
   consolidation: ['reports.view', 'dashboard.view'],
   'owner-reports': ['reports.view', 'reports.owner_submit'],

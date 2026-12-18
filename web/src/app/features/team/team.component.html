@@ -1,282 +1,193 @@
-<section class="page team-page">
-  <app-page-header
-    eyebrow="Gouvernance"
-    title="Comptes & rôles"
-    subtitle="Comptes de la ferme. Seul le propriétaire nomme le gérant et l’admin local. L’admin plateforme est hors de cet écran."
-  >
-    <a class="link" routerLink="/app/employees">Fiches personnel</a>
-    <button
-      type="button"
-      *ngIf="canManage()"
-      (click)="inviteOpen.set(!inviteOpen())"
-    >
-      {{ inviteOpen() ? 'Fermer' : '+ Ajouter un compte' }}
-    </button>
-  </app-page-header>
+<section class="page">
+  <header class="page-header">
+    <div>
+      <p class="crumb">Configuration</p>
+      <h1>Utilisateurs &amp; rôles</h1>
+      <p>Un membre peut cumuler plusieurs rôles.</p>
+    </div>
+    <div class="header-actions" *ngIf="canManage()">
+      <a class="btn-o" routerLink="/app/employees">Fiches du personnel</a>
+      <button type="button" class="ghost with-icon" [disabled]="!filteredMembers().length" (click)="export()">
+        <app-icon name="download" [size]="16"></app-icon> Excel
+      </button>
+      <button type="button" class="with-icon" (click)="inviteOpen.set(true)">
+        <app-icon name="plus" [size]="16"></app-icon> Ajouter un compte
+      </button>
+    </div>
+  </header>
 
-  <p class="error" *ngIf="error()">{{ error() }}</p>
-  <p class="ok" *ngIf="message()">{{ message() }}</p>
-  <app-loading-state *ngIf="loading()" message="Chargement des comptes…"></app-loading-state>
+  <p class="muted" *ngIf="!canManage()">Accès réservé à la gestion des comptes et rôles.</p>
+  <p class="muted" *ngIf="loading()">Chargement des comptes…</p>
 
   <ng-container *ngIf="canManage() && !loading()">
-    <div class="kpi-grid">
-      <app-stat-card
-        label="Comptes"
-        [value]="members().length"
-        icon="users"
-      ></app-stat-card>
-      <app-stat-card
-        label="Actifs"
-        [value]="activeCount()"
-        icon="check-circle"
-      ></app-stat-card>
-      <app-stat-card
-        label="Approbation finance"
-        [value]="financeCount()"
-        icon="shield"
-        [tone]="financeCount() ? 'warn' : 'default'"
-      ></app-stat-card>
-      <app-stat-card
-        label="Rôles disponibles"
-        [value]="roles().length"
-        icon="layout-dashboard"
-      ></app-stat-card>
+    <nav class="utabs" aria-label="Statut des comptes">
+      <button type="button" [class.active]="filterStatus() === 'active'" (click)="filterStatus.set('active')">
+        Actifs <span class="count">{{ activeCount() }}</span>
+      </button>
+      <button type="button" [class.active]="filterStatus() === 'inactive'" (click)="filterStatus.set('inactive')">
+        Inactifs <span class="count">{{ inactiveCount() }}</span>
+      </button>
+      <button type="button" [class.active]="filterStatus() === 'all'" (click)="filterStatus.set('all')">
+        Tous <span class="count">{{ members().length }}</span>
+      </button>
+    </nav>
+
+    <div class="filters">
+      <input
+        type="search"
+        placeholder="Rechercher un membre…"
+        aria-label="Rechercher un membre"
+        [value]="query()"
+        (input)="query.set($any($event.target).value)"
+      />
+      <select aria-label="Rôle" [value]="filterRole()" (change)="filterRole.set($any($event.target).value)">
+        <option value="">Tous les rôles</option>
+        <option *ngFor="let r of allRoles()" [value]="r.code">{{ r.name }}</option>
+      </select>
     </div>
 
-    <form
-      class="panel invite-panel"
-      *ngIf="inviteOpen()"
-      [formGroup]="form"
-      (ngSubmit)="invite()"
-    >
-      <h2>Rattacher un utilisateur existant</h2>
-      <p class="hint">
-        L’utilisateur doit déjà avoir un compte (identifiant de connexion).
+    <div class="table-wrap">
+      <table class="stack" *ngIf="filteredMembers().length; else none">
+        <thead>
+          <tr>
+            <th>Membre</th>
+            <th>Identifiant</th>
+            <th>Rôles</th>
+            <th>Responsable</th>
+            <th>Statut</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            *ngFor="let m of filteredMembers()"
+            class="clickable"
+            [class.on]="selectedId() === m.id"
+            (click)="openMember(m)"
+          >
+            <td data-label="Membre">
+              <strong>{{ m.user_label || m.username }}</strong>
+              <small class="fin" *ngIf="m.can_approve_financial">Approuve les paiements</small>
+            </td>
+            <td data-label="Identifiant">{{ m.username }}</td>
+            <td data-label="Rôles">{{ roleNames(m).join(', ') }}</td>
+            <td data-label="Responsable">{{ managerOf(m) }}</td>
+            <td data-label="Statut">
+              <span class="badge" [class.grey]="!m.is_active">{{ m.is_active ? 'Actif' : 'Inactif' }}</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <ng-template #none><p class="empty-line">Aucun compte pour ce filtre.</p></ng-template>
+    </div>
+  </ng-container>
+
+  <!-- Détail d'un compte -->
+  <app-drawer
+    [title]="selected()?.user_label || selected()?.username || 'Compte'"
+    [subtitle]="selected()?.username || ''"
+    [open]="!!selected()"
+    (closed)="closeDetail()"
+  >
+    <ng-container *ngIf="selected() as m">
+      <h3 class="sub">Rôles</h3>
+      <ul class="role-list">
+        <li *ngFor="let r of allRoles()">
+          <label [class.locked]="!canToggleRole(r.code)">
+            <span>
+              {{ r.name }}
+              <small *ngIf="r.can_approve_financial">approuve les paiements</small>
+            </span>
+            <input
+              type="checkbox"
+              [checked]="draftHas(r.code)"
+              [disabled]="!canToggleRole(r.code)"
+              (change)="toggleDraftRole(r.code, $any($event.target).checked)"
+            />
+          </label>
+        </li>
+      </ul>
+      <p class="note" *ngIf="!isOwner()">
+        <app-icon name="shield" [size]="16"></app-icon> Seul le propriétaire nomme le gérant et l’administrateur.
       </p>
-      <div class="grid">
-        <label class="span-2">
-          Identifiant
-          <input
-            formControlName="username"
-            placeholder="nom d’utilisateur"
-            autocomplete="off"
-          />
-        </label>
+
+      <ng-container *ngIf="m.permissions?.length">
+        <h3 class="sub">Permissions obtenues</h3>
+        <div class="chips">
+          <span class="chip" *ngFor="let p of m.permissions">{{ p }}</span>
+        </div>
+      </ng-container>
+
+      <div class="fiche" *ngIf="selectedEmployee() as e">
+        Fiche RH : <a routerLink="/app/employees" [queryParams]="{ id: e.id }">{{ e.full_name }}</a>
+        <span *ngIf="e.job_title"> · {{ e.job_title }}</span>
       </div>
-      <fieldset class="role-pick">
-        <legend>Rôles (cumulables)</legend>
+
+      <section class="pwd" *ngIf="canResetPassword(m)">
+        <h3 class="sub">Mot de passe</h3>
+        <ng-container *ngIf="temporaryPassword() as code; else resetAction">
+          <p>Mot de passe provisoire : <strong class="temp-code">{{ code }}</strong></p>
+          <p class="muted">
+            Transmettez-le à {{ m.user_label || m.username }}. Il ne sera plus affiché et devra être changé à la
+            prochaine connexion.
+          </p>
+        </ng-container>
+        <ng-template #resetAction>
+          <button type="button" class="ghost" *ngIf="!resetAsked()" (click)="resetAsked.set(true)">
+            Donner un mot de passe provisoire
+          </button>
+          <div class="confirm" *ngIf="resetAsked()">
+            <p>L’ancien mot de passe ne fonctionnera plus. Continuer ?</p>
+            <button type="button" [disabled]="saving()" (click)="resetPassword(m)">Confirmer</button>
+            <button type="button" class="ghost" (click)="resetAsked.set(false)">Annuler</button>
+          </div>
+        </ng-template>
+      </section>
+
+      <div class="foot">
+        <button
+          type="button"
+          class="ghost"
+          [class.danger]="draftActive()"
+          (click)="setDraftActive(!draftActive())"
+        >
+          {{ draftActive() ? 'Désactiver' : 'Réactiver' }}
+        </button>
+        <button type="button" [disabled]="!isDirty() || saving()" (click)="saveMember()">
+          {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+        </button>
+      </div>
+      <p class="muted small" *ngIf="isDirty()">
+        Modifications non enregistrées<span *ngIf="!draftActive()"> : le compte sera désactivé</span>.
+        <button type="button" class="link" (click)="resetDraft()">Annuler</button>
+      </p>
+    </ng-container>
+  </app-drawer>
+
+  <!-- Ajout d'un compte -->
+  <app-drawer
+    title="Ajouter un compte"
+    subtitle="Rattacher un utilisateur existant à la ferme"
+    [open]="inviteOpen()"
+    (closed)="inviteOpen.set(false)"
+  >
+    <form class="drawer-form" [formGroup]="form" (ngSubmit)="invite()">
+      <label>
+        Identifiant de connexion
+        <input formControlName="username" autocomplete="off" placeholder="ex. compta.ferme" />
+      </label>
+      <p class="muted small">L’utilisateur doit déjà avoir un compte.</p>
+      <fieldset class="roles">
+        <legend>Rôles</legend>
         <label class="check" *ngFor="let r of roles()">
           <input
             type="checkbox"
             [checked]="inviteHas(r.code)"
             (change)="toggleInviteRole(r.code, $any($event.target).checked)"
           />
-          <span>
-            {{ r.name }}
-            <small *ngIf="r.can_approve_financial">finance</small>
-          </span>
+          {{ r.name }}
         </label>
       </fieldset>
-      <div class="actions">
-        <button type="submit" [disabled]="form.invalid">Attribuer</button>
-        <button type="button" class="ghost" (click)="inviteOpen.set(false)">
-          Annuler
-        </button>
-      </div>
+      <button type="submit" [disabled]="form.invalid">Ajouter</button>
     </form>
-
-    <div class="workspace" [class.with-detail]="!!selected()">
-      <div class="list-col">
-        <div class="toolbar">
-          <input
-            class="search"
-            type="search"
-            placeholder="Rechercher un compte…"
-            [value]="query()"
-            (input)="query.set($any($event.target).value)"
-          />
-          <div class="filters">
-            <button
-              type="button"
-              [class.active]="filterStatus() === 'all'"
-              (click)="filterStatus.set('all')"
-            >
-              Tous
-            </button>
-            <button
-              type="button"
-              [class.active]="filterStatus() === 'active'"
-              (click)="filterStatus.set('active')"
-            >
-              Actifs
-            </button>
-            <button
-              type="button"
-              [class.active]="filterStatus() === 'inactive'"
-              (click)="filterStatus.set('inactive')"
-            >
-              Inactifs
-            </button>
-          </div>
-          <select
-            class="role-filter"
-            [value]="filterRole()"
-            (change)="filterRole.set($any($event.target).value)"
-          >
-            <option value="">Tous les rôles</option>
-            <option *ngFor="let r of roles()" [value]="r.code">{{ r.name }}</option>
-          </select>
-        </div>
-
-        <ul class="member-list" *ngIf="filteredMembers().length; else emptyMembers">
-          <li
-            *ngFor="let m of filteredMembers()"
-            class="member-card"
-            [class.active]="selectedId() === m.id"
-            [class.inactive]="!m.is_active"
-            (click)="openMember(m)"
-          >
-            <span class="avatar">{{ initials(m) }}</span>
-            <div class="meta">
-              <strong>{{ m.user_label || m.username }}</strong>
-              <small>{{ '@' + m.username }}</small>
-              <div class="chips">
-                <span class="chip" *ngFor="let name of roleNames(m)">{{ name }}</span>
-                <span class="chip finance" *ngIf="m.can_approve_financial">Finance</span>
-              </div>
-            </div>
-            <span class="pill" [class.danger]="!m.is_active">
-              {{ m.is_active ? 'Actif' : 'Inactif' }}
-            </span>
-          </li>
-        </ul>
-        <ng-template #emptyMembers>
-          <app-empty-state message="Aucun compte pour ce filtre."></app-empty-state>
-        </ng-template>
-      </div>
-
-      <aside class="panel detail" *ngIf="selected() as m">
-        <div class="section-head">
-          <div class="detail-title">
-            <span class="avatar lg">{{ initials(m) }}</span>
-            <div>
-              <h2>{{ m.user_label || m.username }}</h2>
-              <p class="muted">{{ '@' + m.username }}</p>
-            </div>
-          </div>
-          <button type="button" class="ghost" (click)="closeDetail()">Fermer</button>
-        </div>
-
-        <div class="detail-stats">
-          <div>
-            <span>Statut actuel</span>
-            <strong>{{ m.is_active ? 'Compte actif' : 'Compte inactif' }}</strong>
-          </div>
-          <div>
-            <span>Approbation finance</span>
-            <strong>{{ m.can_approve_financial ? 'Oui (gérant)' : 'Non' }}</strong>
-          </div>
-        </div>
-
-        <section class="detail-block">
-          <h3>Statut du compte</h3>
-          <label class="check">
-            <input
-              type="checkbox"
-              [checked]="draftActive()"
-              (change)="setDraftActive($any($event.target).checked)"
-            />
-            <span>Compte actif</span>
-          </label>
-        </section>
-
-        <section class="detail-block" *ngIf="canResetPassword(m)">
-          <h3>Mot de passe</h3>
-          <ng-container *ngIf="temporaryPassword() as code; else resetAction">
-            <p>
-              Mot de passe provisoire : <strong class="temp-code">{{ code }}</strong>
-            </p>
-            <p class="muted">
-              Transmettez-le à {{ m.user_label || m.username }}. Il ne sera plus
-              affiché et devra être changé à la prochaine connexion.
-            </p>
-          </ng-container>
-          <ng-template #resetAction>
-            <button
-              type="button"
-              class="ghost"
-              *ngIf="!resetAsked()"
-              (click)="resetAsked.set(true)"
-            >
-              Donner un mot de passe provisoire
-            </button>
-            <div *ngIf="resetAsked()">
-              <p>L’ancien mot de passe ne fonctionnera plus. Continuer ?</p>
-              <div class="actions">
-                <button type="button" [disabled]="saving()" (click)="resetPassword(m)">
-                  Confirmer
-                </button>
-                <button type="button" class="ghost" (click)="resetAsked.set(false)">
-                  Annuler
-                </button>
-              </div>
-            </div>
-          </ng-template>
-        </section>
-
-        <section class="detail-block">
-          <h3>Rôles</h3>
-          <div class="role-pick">
-            <label class="check" *ngFor="let r of roles()">
-              <input
-                type="checkbox"
-                [checked]="draftHas(r.code)"
-                (change)="toggleDraftRole(r.code, $any($event.target).checked)"
-              />
-              <span>
-                {{ r.name }}{{ financeHint(r) }}
-              </span>
-            </label>
-          </div>
-        </section>
-
-        <section class="detail-block" *ngIf="selectedEmployee() as emp; else noFiche">
-          <h3>Fiche personnel liée</h3>
-          <p>
-            <strong>{{ emp.full_name || emp.last_name + ' ' + emp.first_name }}</strong>
-            · {{ emp.job_title || 'Sans poste' }}
-          </p>
-          <a class="link" [routerLink]="'/app/employees'" [queryParams]="{ id: emp.id }">
-            Voir la fiche complète
-          </a>
-        </section>
-        <ng-template #noFiche>
-          <section class="detail-block">
-            <h3>Fiche personnel</h3>
-            <p class="muted">Aucune fiche RH liée à ce compte.</p>
-            <a class="link" routerLink="/app/employees">Créer / lier depuis Personnel</a>
-          </section>
-        </ng-template>
-
-        <p class="dirty-hint" *ngIf="isDirty()">Modifications non enregistrées.</p>
-        <div class="actions">
-          <button
-            type="button"
-            [disabled]="!isDirty() || saving()"
-            (click)="saveMember()"
-          >
-            {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
-          </button>
-          <button
-            type="button"
-            class="ghost"
-            [disabled]="!isDirty() || saving()"
-            (click)="resetDraft()"
-          >
-            Annuler
-          </button>
-        </div>
-      </aside>
-    </div>
-  </ng-container>
+  </app-drawer>
 </section>

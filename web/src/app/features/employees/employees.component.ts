@@ -2,45 +2,60 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DatePipe, DecimalPipe, NgFor, NgIf } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { forkJoin, of } from 'rxjs';
+import { of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { AuthService } from '../../core/auth.service';
+import { CsvColumn } from '../../core/csv';
 import { FarmApiService } from '../../core/farm-api.service';
+import { ListStore } from '../../core/list-store';
 import {
   AttendanceRecord,
   AttendanceStatus,
-  CashAccount,
   Employee,
   FarmMembership,
   FarmRole,
   FarmTask,
-  PayrollDisbursement,
 } from '../../core/models';
-import {
-  EmptyStateComponent,
-  LoadingStateComponent,
-  PageHeaderComponent,
-  StatCardComponent,
-} from '../../shared';
+import { toastSignals } from '../../core/toast.service';
+import { DrawerComponent } from '../../shared/drawer.component';
+import { IconComponent } from '../../shared/icon.component';
 import { LabelPipe } from '../../shared/label.pipe';
+import { ListToolsComponent } from '../../shared/list-tools.component';
+import { PagerComponent } from '../../shared/pager.component';
+import { PayrollComponent } from '../payroll/payroll.component';
 
 type TabId = 'fiches' | 'presences' | 'paie';
+
+const STATUS: Record<string, string> = {
+  ACTIVE: 'Actif',
+  ON_LEAVE: 'En congé',
+  SUSPENDED: 'Suspendu',
+  TERMINATED: 'Départ',
+};
+
+const ATTENDANCE: Record<string, string> = {
+  PRESENT: 'Présent',
+  ABSENT: 'Absent',
+  HALF: 'Demi-journée',
+  LEAVE: 'Congé',
+};
 
 @Component({
   selector: 'app-employees',
   standalone: true,
   imports: [
-    LabelPipe,
     NgFor,
     NgIf,
     DatePipe,
     DecimalPipe,
     RouterLink,
     ReactiveFormsModule,
-    PageHeaderComponent,
-    StatCardComponent,
-    LoadingStateComponent,
-    EmptyStateComponent,
+    LabelPipe,
+    DrawerComponent,
+    IconComponent,
+    ListToolsComponent,
+    PagerComponent,
+    PayrollComponent,
   ],
   templateUrl: './employees.component.html',
   styleUrl: './employees.component.scss',
@@ -52,39 +67,50 @@ export class EmployeesComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
-  readonly canManage = computed(() =>
-    this.auth.hasPermission('employees.manage')
+  readonly canManage = computed(() => this.auth.hasPermission('employees.manage'));
+  readonly canViewTeam = computed(() => this.auth.hasPermission('users.manage'));
+  /** La paie (montants, avances) n'est montrée qu'aux profils qui voient les finances. */
+  readonly canSeePay = computed(
+    () =>
+      this.auth.canApproveFinancial() ||
+      this.auth.hasPermission('finance.view') ||
+      this.auth.hasPermission('payments.view')
   );
-  readonly canPay = computed(() => this.auth.canApproveFinancial());
-  readonly canViewTeam = computed(() =>
-    this.auth.hasPermission('users.manage')
-  );
+
+  readonly statuses = Object.keys(STATUS);
+  readonly attendanceStatuses = Object.keys(ATTENDANCE) as AttendanceStatus[];
 
   readonly tab = signal<TabId>('fiches');
-  readonly employees = signal<Employee[]>([]);
+  readonly people = new ListStore<Employee>((q) => this.api.list('employees', q));
   readonly members = signal<FarmMembership[]>([]);
-  readonly statusFilter = signal('');
-  readonly query = signal('');
-  readonly loading = signal(true);
-  readonly error = signal('');
-  readonly message = signal('');
-  readonly editingId = signal<string | null>(null);
-  readonly selectedId = signal<string | null>(null);
-  readonly formOpen = signal(false);
   readonly farmRoles = signal<FarmRole[]>([]);
-  readonly selectedRoleCodes = signal<string[]>(['EMPLOYEE']);
+
+  readonly message = signal('');
+  readonly error = signal('');
+  private readonly toasts = toastSignals(this.message, this.error);
+
+  /* Fiche ouverte */
+  readonly detail = signal<Employee | null>(null);
   readonly detailTasks = signal<FarmTask[]>([]);
-  readonly detailLoading = signal(false);
   readonly detailAttendance = signal<AttendanceRecord[]>([]);
+  readonly detailAccount = computed(() => {
+    const user = this.detail()?.user;
+    return user ? this.members().find((m) => m.user_id === user) ?? null : null;
+  });
+  readonly presentDays = computed(() => {
+    const rows = this.detailAttendance();
+    const worked = rows.reduce(
+      (s, r) => s + (r.status === 'PRESENT' ? 1 : r.status === 'HALF' ? 0.5 : 0),
+      0
+    );
+    return { worked, total: rows.length };
+  });
 
-  readonly attendanceDate = signal(new Date().toISOString().slice(0, 10));
-  readonly attendanceMap = signal<Record<string, AttendanceStatus>>({});
-  readonly attendanceSaving = signal(false);
-
-  readonly payroll = signal<PayrollDisbursement[]>([]);
-  readonly cashAccounts = signal<CashAccount[]>([]);
-  readonly payrollFormOpen = signal<'ADVANCE' | 'SALARY' | null>(null);
-
+  /* Formulaire */
+  readonly editing = signal<Employee | null>(null);
+  readonly formOpen = signal(false);
+  readonly saving = signal(false);
+  readonly roleCodes = signal<string[]>(['EMPLOYEE']);
   readonly form = this.fb.nonNullable.group({
     first_name: ['', Validators.required],
     last_name: ['', Validators.required],
@@ -98,507 +124,221 @@ export class EmployeesComponent implements OnInit {
     documents_note: [''],
   });
 
-  readonly advanceForm = this.fb.nonNullable.group({
-    employee_id: ['', Validators.required],
-    cash_account_id: ['', Validators.required],
-    amount_xof: ['', Validators.required],
-    notes: [''],
+  /* Présences */
+  readonly active = signal<Employee[]>([]);
+  readonly attendanceDate = signal(new Date().toISOString().slice(0, 10));
+  readonly attendance = signal<Record<string, AttendanceStatus>>({});
+  readonly attendanceSaved = signal(false);
+  readonly attendanceSaving = signal(false);
+  readonly attendanceCounts = computed(() => {
+    const counts: Record<string, number> = { PRESENT: 0, ABSENT: 0, HALF: 0, LEAVE: 0 };
+    for (const e of this.active()) counts[this.attendanceOf(e.id)] += 1;
+    return counts;
   });
 
-  readonly salaryForm = this.fb.nonNullable.group({
-    employee_id: ['', Validators.required],
-    cash_account_id: ['', Validators.required],
-    amount_xof: [''],
-    period_start: ['', Validators.required],
-    period_end: ['', Validators.required],
-    notes: [''],
-  });
-
-  readonly activeCount = computed(
-    () => this.employees().filter((e) => e.status === 'ACTIVE').length
-  );
-
-  readonly activeEmployees = computed(() =>
-    this.employees().filter((e) => e.status === 'ACTIVE')
-  );
-
-  readonly filtered = computed(() => {
-    let list = this.employees();
-    const status = this.statusFilter();
-    if (status) list = list.filter((e) => e.status === status);
-    const q = this.query().trim().toLowerCase();
-    if (q) {
-      list = list.filter((e) => {
-        const roles = (e.role_names || e.role_codes || []).join(' ');
-        const hay =
-          `${e.full_name} ${e.first_name} ${e.last_name} ${e.job_title} ${e.phone} ${roles}`.toLowerCase();
-        return hay.includes(q);
-      });
-    }
-    return list;
-  });
-
-  readonly selected = computed(() => {
-    const id = this.selectedId();
-    if (!id) return null;
-    return this.employees().find((e) => e.id === id) || null;
-  });
-
-  readonly selectedAccount = computed(() => {
-    const emp = this.selected();
-    if (!emp?.user) return null;
-    return this.members().find((m) => m.user_id === emp.user) || null;
-  });
-
-  readonly salaryPreviewAdvances = computed(() => {
-    const id = this.salaryForm.controls.employee_id.value;
-    if (!id) return '0';
-    const emp = this.employees().find((e) => e.id === id);
-    return emp?.open_advances_xof || '0';
-  });
+  readonly columns = computed<CsvColumn<Employee>[]>(() => [
+    { title: 'Nom', value: (e) => e.last_name },
+    { title: 'Prénom', value: (e) => e.first_name },
+    { title: 'Poste', value: (e) => e.job_title },
+    { title: 'Rôles', value: (e) => (e.role_names ?? []).join(', ') },
+    { title: 'Téléphone', value: (e) => e.phone },
+    { title: 'Embauche', value: (e) => e.hire_date },
+    { title: 'Statut', value: (e) => this.statusLabel(e.status) },
+    ...(this.canSeePay()
+      ? [
+          { title: 'Salaire (FCFA)', value: (e: Employee) => e.remuneration_xof },
+          { title: 'Avances (FCFA)', value: (e: Employee) => e.open_advances_xof },
+        ]
+      : []),
+  ]);
 
   ngOnInit(): void {
-    const tabParam = this.route.snapshot.queryParamMap.get('tab');
-    if (tabParam === 'presences' || tabParam === 'paie' || tabParam === 'fiches') {
-      this.tab.set(tabParam);
+    const params = this.route.snapshot.queryParamMap;
+    const tab = params.get('tab');
+    if (tab === 'presences' || tab === 'paie') this.tab.set(tab);
+    this.people.setFilter('status', 'ACTIVE');
+    if (this.tab() === 'presences') this.loadAttendance();
+    const id = params.get('id');
+    if (id) this.open(id);
+
+    this.api
+      .listFarmRoles()
+      .pipe(catchError(() => of([] as FarmRole[])))
+      .subscribe((roles) => this.farmRoles.set(roles ?? []));
+    if (this.canViewTeam()) {
+      this.api
+        .listFarmMembers()
+        .pipe(catchError(() => of([] as FarmMembership[])))
+        .subscribe((m) => this.members.set(m));
     }
-    this.reload(() => {
-      const id = this.route.snapshot.queryParamMap.get('id');
-      if (id) this.openDetail(id);
-      if (this.tab() === 'presences') this.loadAttendance();
-      if (this.tab() === 'paie') this.loadPayroll();
-    });
   }
 
-  setTab(t: TabId): void {
-    this.tab.set(t);
-    this.message.set('');
-    this.error.set('');
+  setTab(tab: TabId): void {
+    this.tab.set(tab);
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { tab: t === 'fiches' ? null : t },
+      queryParams: { tab: tab === 'fiches' ? null : tab, id: null },
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });
-    if (t === 'presences') this.loadAttendance();
-    if (t === 'paie') this.loadPayroll();
+    if (tab === 'presences') this.loadAttendance();
   }
 
-  reload(after?: () => void): void {
-    this.loading.set(true);
-    forkJoin({
-      employees: this.api
-        .listEmployees()
-        .pipe(catchError(() => of({ results: [] as Employee[] }))),
-      members: this.canViewTeam()
-        ? this.api
-            .listFarmMembers()
-            .pipe(catchError(() => of([] as FarmMembership[])))
-        : of([] as FarmMembership[]),
-      accounts: this.api
-        .listCashAccounts()
-        .pipe(catchError(() => of({ results: [] as CashAccount[] }))),
-      roles: this.api
-        .listFarmRoles()
-        .pipe(catchError(() => of([] as FarmRole[]))),
-    }).subscribe({
-      next: (res) => {
-        this.employees.set(res.employees.results || []);
-        this.members.set(res.members);
-        this.cashAccounts.set(res.accounts.results || []);
-        this.farmRoles.set(res.roles || []);
-        this.loading.set(false);
-        this.error.set('');
-        after?.();
-      },
-      error: () => {
-        this.loading.set(false);
-        this.error.set('Chargement du personnel impossible.');
-      },
-    });
-  }
+  /* ——— Fiche ——— */
 
-  setFilter(status: string): void {
-    this.statusFilter.set(status);
-  }
-
-  openDetail(id: string): void {
-    this.selectedId.set(id);
-    this.detailLoading.set(true);
+  open(id: string): void {
     this.detailTasks.set([]);
     this.detailAttendance.set([]);
     this.api.getEmployee(id).subscribe({
-      next: (emp) => {
-        this.employees.update((list) => {
-          const i = list.findIndex((e) => e.id === emp.id);
-          if (i >= 0) {
-            const next = [...list];
-            next[i] = emp;
-            return next;
-          }
-          return [...list, emp];
-        });
-        this.detailLoading.set(false);
-      },
-      error: () => {
-        this.detailLoading.set(false);
-        this.error.set('Impossible de charger la fiche.');
-      },
+      next: (e) => this.detail.set(e),
+      error: () => this.error.set('Fiche introuvable.'),
     });
     this.api.listTasks('', id).subscribe({
-      next: (res) => this.detailTasks.set((res.results || []).slice(0, 8)),
+      next: (res) => this.detailTasks.set((res.results ?? []).slice(0, 5)),
       error: () => this.detailTasks.set([]),
     });
-    const to = new Date().toISOString().slice(0, 10);
-    const fromDate = new Date();
-    fromDate.setDate(fromDate.getDate() - 14);
-    const from = fromDate.toISOString().slice(0, 10);
-    this.api.listAttendance({ employee: id, from, to }).subscribe({
-      next: (res) => this.detailAttendance.set((res.results || []).slice(0, 10)),
+    const now = new Date();
+    const from = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10);
+    this.api.listAttendance({ employee: id, from, to: now.toISOString().slice(0, 10) }).subscribe({
+      next: (res) => this.detailAttendance.set(res.results ?? []),
       error: () => this.detailAttendance.set([]),
-    });
-    void this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams: { id },
-      queryParamsHandling: 'merge',
-      replaceUrl: true,
     });
   }
 
-  closeDetail(): void {
-    this.selectedId.set(null);
-    this.detailTasks.set([]);
-    this.detailAttendance.set([]);
-    void this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams: { id: null },
-      queryParamsHandling: 'merge',
-      replaceUrl: true,
-    });
+  close(): void {
+    this.detail.set(null);
   }
 
   startCreate(): void {
-    this.cancelEdit();
+    this.editing.set(null);
+    this.roleCodes.set(['EMPLOYEE']);
+    this.form.reset({ job_title: 'Ouvrier', status: 'ACTIVE' });
     this.formOpen.set(true);
-    this.closeDetail();
-    this.setTab('fiches');
   }
 
-  startEdit(emp: Employee): void {
-    this.editingId.set(emp.id);
-    this.formOpen.set(true);
-    this.selectedRoleCodes.set(
-      emp.role_codes?.length ? [...emp.role_codes] : ['EMPLOYEE']
-    );
-    this.form.patchValue({
-      first_name: emp.first_name,
-      last_name: emp.last_name,
-      job_title: emp.job_title || '',
-      phone: emp.phone || '',
-      address: emp.address || '',
-      hire_date: emp.hire_date ? emp.hire_date.slice(0, 10) : '',
-      status: emp.status || 'ACTIVE',
-      remuneration_xof: emp.remuneration_xof || '',
-      observations: emp.observations || '',
-      documents_note: emp.documents_note || '',
-    });
-  }
-
-  cancelEdit(): void {
-    this.editingId.set(null);
-    this.formOpen.set(false);
-    this.selectedRoleCodes.set(['EMPLOYEE']);
+  startEdit(e: Employee): void {
+    this.editing.set(e);
+    this.roleCodes.set(e.role_codes?.length ? [...e.role_codes] : ['EMPLOYEE']);
     this.form.reset({
-      first_name: '',
-      last_name: '',
-      job_title: 'Ouvrier',
-      phone: '',
-      address: '',
-      hire_date: '',
-      status: 'ACTIVE',
-      remuneration_xof: '',
-      observations: '',
-      documents_note: '',
+      first_name: e.first_name,
+      last_name: e.last_name,
+      job_title: e.job_title || '',
+      phone: e.phone || '',
+      address: e.address || '',
+      hire_date: e.hire_date ? e.hire_date.slice(0, 10) : '',
+      status: e.status || 'ACTIVE',
+      remuneration_xof: e.remuneration_xof ? String(Math.round(+e.remuneration_xof)) : '',
+      observations: e.observations || '',
+      documents_note: e.documents_note || '',
     });
-  }
-
-  roleHas(code: string): boolean {
-    return this.selectedRoleCodes().includes(code);
+    this.detail.set(null);
+    this.formOpen.set(true);
   }
 
   toggleRole(code: string, checked: boolean): void {
-    const cur = new Set(this.selectedRoleCodes());
-    if (checked) cur.add(code);
-    else cur.delete(code);
-    if (!cur.size) {
-      this.error.set('Sélectionnez au moins un rôle.');
-      return;
-    }
-    this.error.set('');
-    this.selectedRoleCodes.set([...cur]);
-  }
-
-  roleLabels(emp: Employee): string[] {
-    if (emp.role_names?.length) return emp.role_names;
-    if (emp.role_codes?.length) return emp.role_codes;
-    return [];
+    const next = new Set(this.roleCodes());
+    if (checked) next.add(code);
+    else if (next.size > 1) next.delete(code);
+    this.roleCodes.set([...next]);
   }
 
   save(): void {
-    if (this.form.invalid) return;
-    const role_codes = this.selectedRoleCodes();
-    if (!role_codes.length) {
-      this.error.set('Sélectionnez au moins un rôle.');
-      return;
-    }
+    if (this.form.invalid || this.saving()) return;
     const v = this.form.getRawValue();
-    const payload: Record<string, unknown> = {
-      first_name: v.first_name,
-      last_name: v.last_name,
-      job_title: v.job_title,
-      phone: v.phone,
-      address: v.address,
+    const payload = {
+      ...v,
       hire_date: v.hire_date || null,
-      status: v.status,
       remuneration_xof: v.remuneration_xof || null,
-      observations: v.observations,
-      documents_note: v.documents_note,
-      role_codes,
+      role_codes: this.roleCodes(),
     };
-    const id = this.editingId();
-    const req = id
-      ? this.api.updateEmployee(id, payload)
-      : this.api.createEmployee(payload);
-
-    req.subscribe({
-      next: (emp) => {
-        this.message.set(id ? 'Employé mis à jour.' : 'Employé enregistré.');
-        this.error.set('');
-        this.cancelEdit();
-        this.reload(() => {
-          if (emp?.id) this.openDetail(emp.id);
-        });
+    const editing = this.editing();
+    this.saving.set(true);
+    (editing ? this.api.updateEmployee(editing.id, payload) : this.api.createEmployee(payload)).subscribe({
+      next: (e) => {
+        this.saving.set(false);
+        this.formOpen.set(false);
+        this.message.set(editing ? 'Fiche mise à jour.' : 'Employé ajouté.');
+        this.people.reload();
+        if (e?.id) this.open(e.id);
       },
-      error: () =>
-        this.error.set(
-          id ? 'Mise à jour impossible.' : 'Création employé impossible.'
-        ),
+      error: (err) => {
+        this.saving.set(false);
+        this.error.set(err?.error?.detail || 'Enregistrement impossible. Vérifiez les champs.');
+      },
     });
-  }
-
-  statusLabel(s: string): string {
-    const map: Record<string, string> = {
-      ACTIVE: 'Actif',
-      ON_LEAVE: 'En congé',
-      SUSPENDED: 'Suspendu',
-      TERMINATED: 'Départ',
-    };
-    return map[s] || s;
-  }
-
-  statusTone(s: string): string {
-    if (s === 'ACTIVE') return '';
-    if (s === 'ON_LEAVE') return 'info';
-    if (s === 'SUSPENDED') return 'warn';
-    if (s === 'TERMINATED') return 'danger';
-    return '';
-  }
-
-  displayName(e: Employee): string {
-    return e.full_name || `${e.last_name} ${e.first_name}`.trim();
-  }
-
-  initials(e: Employee): string {
-    const a = (e.first_name || '?').charAt(0);
-    const b = (e.last_name || '').charAt(0);
-    return (a + b).toUpperCase();
   }
 
   /* ——— Présences ——— */
 
   loadAttendance(): void {
-    const d = this.attendanceDate();
-    this.api.listAttendance({ date: d }).subscribe({
+    this.attendanceSaved.set(false);
+    this.api.listEmployees().subscribe({
       next: (res) => {
-        const map: Record<string, AttendanceStatus> = {};
-        for (const emp of this.activeEmployees()) {
-          map[emp.id] = 'PRESENT';
-        }
-        for (const row of res.results || []) {
-          map[row.employee] = row.status as AttendanceStatus;
-        }
-        this.attendanceMap.set(map);
+        this.active.set(res.results.filter((e) => e.status === 'ACTIVE'));
+        this.api.listAttendance({ date: this.attendanceDate() }).subscribe({
+          next: (rows) => {
+            const map: Record<string, AttendanceStatus> = {};
+            for (const r of rows.results ?? []) map[r.employee] = r.status as AttendanceStatus;
+            this.attendanceSaved.set((rows.results ?? []).length > 0);
+            this.attendance.set(map);
+          },
+          error: () => this.error.set('Chargement des présences impossible.'),
+        });
       },
-      error: () => this.error.set('Chargement des présences impossible.'),
+      error: () => this.error.set('Chargement du personnel impossible.'),
     });
   }
 
-  onAttendanceDateChange(value: string): void {
+  setAttendanceDate(value: string): void {
+    if (!value) return;
     this.attendanceDate.set(value);
     this.loadAttendance();
   }
 
-  setAttendanceStatus(employeeId: string, status: AttendanceStatus): void {
-    this.attendanceMap.update((m) => ({ ...m, [employeeId]: status }));
+  attendanceOf(id: string): AttendanceStatus {
+    return this.attendance()[id] ?? 'PRESENT';
   }
 
-  attendanceStatus(employeeId: string): AttendanceStatus {
-    return this.attendanceMap()[employeeId] || 'PRESENT';
+  mark(id: string, status: AttendanceStatus): void {
+    this.attendance.update((m) => ({ ...m, [id]: status }));
   }
 
-  attendanceLabel(s: string): string {
-    const map: Record<string, string> = {
-      PRESENT: 'Présent',
-      ABSENT: 'Absent',
-      HALF: 'Demi-journée',
-      LEAVE: 'Congé',
-    };
-    return map[s] || s;
-  }
-
-  saveAttendanceDay(): void {
-    if (!this.canManage()) return;
-    const items = this.activeEmployees().map((e) => ({
-      employee_id: e.id,
-      status: this.attendanceStatus(e.id),
-    }));
-    if (!items.length) {
-      this.error.set('Aucun employé actif à pointer.');
-      return;
-    }
+  saveAttendance(): void {
+    const items = this.active().map((e) => ({ employee_id: e.id, status: this.attendanceOf(e.id) }));
+    if (!items.length || this.attendanceSaving()) return;
     this.attendanceSaving.set(true);
-    this.api
-      .saveAttendanceBulk({ date: this.attendanceDate(), items })
-      .subscribe({
-        next: (res) => {
-          this.attendanceSaving.set(false);
-          this.message.set(`${res.count} présence(s) enregistrée(s).`);
-          this.error.set('');
-          this.loadAttendance();
-        },
-        error: () => {
-          this.attendanceSaving.set(false);
-          this.error.set('Enregistrement des présences impossible.');
-        },
-      });
-  }
-
-  markAllPresent(): void {
-    const map: Record<string, AttendanceStatus> = {};
-    for (const e of this.activeEmployees()) map[e.id] = 'PRESENT';
-    this.attendanceMap.set(map);
-  }
-
-  /* ——— Paie ——— */
-
-  loadPayroll(): void {
-    this.api.listPayroll().subscribe({
-      next: (res) => this.payroll.set(res.results || []),
-      error: () => this.error.set('Chargement de la paie impossible.'),
+    this.api.saveAttendanceBulk({ date: this.attendanceDate(), items }).subscribe({
+      next: (res) => {
+        this.attendanceSaving.set(false);
+        this.attendanceSaved.set(true);
+        this.message.set(`${res.count} présence${res.count > 1 ? 's' : ''} enregistrée${res.count > 1 ? 's' : ''}.`);
+      },
+      error: () => {
+        this.attendanceSaving.set(false);
+        this.error.set('Enregistrement des présences impossible.');
+      },
     });
   }
 
-  openPayrollForm(kind: 'ADVANCE' | 'SALARY'): void {
-    this.payrollFormOpen.set(kind);
-    const accounts = this.cashAccounts();
-    const firstAccount = accounts[0]?.id || '';
-    const firstEmp = this.activeEmployees()[0]?.id || '';
-    if (kind === 'ADVANCE') {
-      this.advanceForm.reset({
-        employee_id: firstEmp,
-        cash_account_id: firstAccount,
-        amount_xof: '',
-        notes: '',
-      });
-    } else {
-      const now = new Date();
-      const start = new Date(now.getFullYear(), now.getMonth(), 1)
-        .toISOString()
-        .slice(0, 10);
-      const end = now.toISOString().slice(0, 10);
-      const emp = this.activeEmployees()[0];
-      this.salaryForm.reset({
-        employee_id: emp?.id || '',
-        cash_account_id: firstAccount,
-        amount_xof: emp?.remuneration_xof || '',
-        period_start: start,
-        period_end: end,
-        notes: '',
-      });
-    }
+  /* ——— Libellés ——— */
+
+  statusLabel(s: string): string {
+    return STATUS[s] ?? s;
   }
 
-  cancelPayrollForm(): void {
-    this.payrollFormOpen.set(null);
+  statusTone(s: string): string {
+    return s === 'ACTIVE' ? 'ok' : s === 'TERMINATED' ? 'danger' : 'warn';
   }
 
-  onSalaryEmployeeChange(): void {
-    const id = this.salaryForm.controls.employee_id.value;
-    const emp = this.employees().find((e) => e.id === id);
-    if (emp?.remuneration_xof) {
-      this.salaryForm.patchValue({ amount_xof: emp.remuneration_xof });
-    }
+  attendanceLabel(s: string): string {
+    return ATTENDANCE[s] ?? s;
   }
 
-  submitAdvance(): void {
-    if (!this.canPay() || this.advanceForm.invalid) return;
-    const v = this.advanceForm.getRawValue();
-    this.api
-      .createPayroll({
-        kind: 'ADVANCE',
-        employee_id: v.employee_id,
-        cash_account_id: v.cash_account_id,
-        amount_xof: v.amount_xof,
-        notes: v.notes,
-      })
-      .subscribe({
-        next: () => {
-          this.message.set('Avance enregistrée (décaissement caisse).');
-          this.error.set('');
-          this.cancelPayrollForm();
-          this.loadPayroll();
-          this.reload();
-        },
-        error: (err) => {
-          const detail =
-            err?.error?.detail || 'Décaissement avance impossible.';
-          this.error.set(detail);
-        },
-      });
+  roles(e: Employee): string[] {
+    return e.role_names?.length ? e.role_names : e.role_codes ?? [];
   }
 
-  submitSalary(): void {
-    if (!this.canPay() || this.salaryForm.invalid) return;
-    const v = this.salaryForm.getRawValue();
-    this.api
-      .createPayroll({
-        kind: 'SALARY',
-        employee_id: v.employee_id,
-        cash_account_id: v.cash_account_id,
-        amount_xof: v.amount_xof || null,
-        period_start: v.period_start,
-        period_end: v.period_end,
-        notes: v.notes,
-      })
-      .subscribe({
-        next: (row) => {
-          this.message.set(
-            `Salaire payé : ${row.net_xof} FCFA net (avances déduites : ${row.advances_deducted_xof}).`
-          );
-          this.error.set('');
-          this.cancelPayrollForm();
-          this.loadPayroll();
-          this.reload();
-        },
-        error: (err) => {
-          const detail =
-            err?.error?.detail || 'Décaissement salaire impossible.';
-          this.error.set(detail);
-        },
-      });
-  }
-
-  payrollKindLabel(k: string): string {
-    return k === 'ADVANCE' ? 'Avance' : k === 'SALARY' ? 'Salaire' : k;
+  initials(e: Employee): string {
+    return `${(e.first_name || '?').charAt(0)}${(e.last_name || '').charAt(0)}`.toUpperCase();
   }
 }

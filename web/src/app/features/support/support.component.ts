@@ -11,9 +11,11 @@ import {
   SupportTicket,
 } from '../../core/models';
 import {
+  DrawerComponent,
   EmptyStateComponent,
+  IconComponent,
+  KpiComponent,
   LoadingStateComponent,
-  PageHeaderComponent,
 } from '../../shared';
 import { LabelPipe } from '../../shared/label.pipe';
 
@@ -28,7 +30,9 @@ type TabId = 'backups' | 'tickets' | 'notifications';
     NgIf,
     DatePipe,
     ReactiveFormsModule,
-    PageHeaderComponent,
+    IconComponent,
+    KpiComponent,
+    DrawerComponent,
     LoadingStateComponent,
     EmptyStateComponent,
   ],
@@ -52,6 +56,15 @@ export class SupportComponent implements OnInit {
   readonly message = signal('');
 
   readonly backups = signal<FarmBackup[]>([]);
+  readonly restoring = signal(false);
+  readonly busy = signal(false);
+  readonly lastBackup = computed(() => this.backups()[0] || null);
+
+  readonly titles: Record<TabId, { crumb: string; title: string; sub: string }> = {
+    backups: { crumb: 'Système / Sauvegarde', title: 'Sauvegarde et restauration', sub: 'Animaux, partenaires, stocks et documents.' },
+    tickets: { crumb: 'Aide / Support', title: 'Support', sub: 'Posez une question à l’équipe de la plateforme.' },
+    notifications: { crumb: 'Aide / Notifications', title: 'Notifications', sub: 'Alertes et messages reçus par la ferme.' },
+  };
   readonly tickets = signal<SupportTicket[]>([]);
   readonly notifications = signal<InAppNotification[]>([]);
   readonly unreadCount = signal(0);
@@ -161,13 +174,19 @@ export class SupportComponent implements OnInit {
 
   createBackup(): void {
     if (!this.canManage()) return;
+    if (this.busy()) return;
+    this.busy.set(true);
     this.api.createBackup().subscribe({
       next: (b) => {
-        this.message.set(`Sauvegarde « ${b.label} » créée.`);
+        this.busy.set(false);
+        this.message.set(b.label ? `Sauvegarde « ${b.label} » créée.` : 'Sauvegarde créée.');
         this.backups.update((list) => [b, ...list]);
         this.loadNotifications();
       },
-      error: () => this.error.set('Sauvegarde impossible.'),
+      error: () => {
+        this.busy.set(false);
+        this.error.set('Sauvegarde impossible.');
+      },
     });
   }
 
@@ -186,16 +205,12 @@ export class SupportComponent implements OnInit {
   }
 
   restoreBackup(b: FarmBackup): void {
-    if (!this.canManage()) return;
-    if (
-      !confirm(
-        'Restauration additive : recrée uniquement les fiches absentes (animaux, partenaires, stocks). Continuer ?'
-      )
-    ) {
-      return;
-    }
+    if (!this.canManage() || this.busy()) return;
+    this.busy.set(true);
     this.api.restoreBackup(b.id).subscribe({
       next: (res) => {
+        this.busy.set(false);
+        this.restoring.set(false);
         const r = res.report || {};
         this.message.set(
           `Restauré : +${r['animals_created'] || 0} animaux, +${r['partners_created'] || 0} partenaires, +${r['inventory_created'] || 0} articles.`
@@ -205,7 +220,10 @@ export class SupportComponent implements OnInit {
         );
         this.loadNotifications();
       },
-      error: () => this.error.set('Restauration impossible.'),
+      error: () => {
+        this.busy.set(false);
+        this.error.set('Restauration impossible.');
+      },
     });
   }
 

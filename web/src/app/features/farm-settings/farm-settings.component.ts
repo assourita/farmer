@@ -4,11 +4,7 @@ import { NgFor, NgIf } from '@angular/common';
 import { AuthService } from '../../core/auth.service';
 import { FarmApiService } from '../../core/farm-api.service';
 import { FarmSettings } from '../../core/models';
-import {
-  EmptyStateComponent,
-  LoadingStateComponent,
-  PageHeaderComponent,
-} from '../../shared';
+import { IconComponent, LoadingStateComponent } from '../../shared';
 
 const ALL_METHODS = [
   { code: 'CASH', label: 'Espèces' },
@@ -24,9 +20,8 @@ const ALL_METHODS = [
     NgIf,
     NgFor,
     ReactiveFormsModule,
-    PageHeaderComponent,
+    IconComponent,
     LoadingStateComponent,
-    EmptyStateComponent,
   ],
   templateUrl: './farm-settings.component.html',
   styleUrl: './farm-settings.component.scss',
@@ -42,6 +37,16 @@ export class FarmSettingsComponent implements OnInit {
   readonly error = signal('');
   readonly message = signal('');
   readonly selectedMethods = signal<string[]>(['CASH', 'MOBILE_MONEY', 'BANK', 'CHECK']);
+  private saved: FarmSettings | null = null;
+
+  readonly countries = [
+    { code: 'ML', label: 'Mali' },
+    { code: 'SN', label: 'Sénégal' },
+    { code: 'CI', label: 'Côte d’Ivoire' },
+    { code: 'BF', label: 'Burkina Faso' },
+    { code: 'NE', label: 'Niger' },
+    { code: 'GN', label: 'Guinée' },
+  ];
 
   readonly form = this.fb.nonNullable.group({
     currency: ['XOF', Validators.required],
@@ -73,6 +78,7 @@ export class FarmSettingsComponent implements OnInit {
   }
 
   applySettings(s: FarmSettings): void {
+    this.saved = s;
     this.form.patchValue({
       currency: s.currency || 'XOF',
       language: s.language || 'fr',
@@ -88,6 +94,13 @@ export class FarmSettingsComponent implements OnInit {
         ? [...s.payment_methods]
         : ['CASH', 'MOBILE_MONEY', 'BANK', 'CHECK']
     );
+  }
+
+  /** Annuler : revenir aux valeurs enregistrées. */
+  cancel(): void {
+    if (this.saved) this.applySettings(this.saved);
+    this.message.set('');
+    this.error.set('');
   }
 
   toggleMethod(code: string): void {
@@ -118,7 +131,7 @@ export class FarmSettingsComponent implements OnInit {
       .subscribe({
         next: (s) => {
           this.applySettings(s);
-          this.message.set('Paramètres régionaux enregistrés.');
+          this.message.set('Paramètres de la ferme enregistrés.');
           this.saving.set(false);
           // Rafraîchir la ferme active (settings nested)
           this.auth.loadFarms().subscribe();

@@ -1,0 +1,190 @@
+<section [class.page]="!embedded">
+  <header class="page-header" [class.embedded]="embedded">
+    <div>
+      <ng-container *ngIf="!embedded">
+        <p class="crumb">Finance</p>
+        <h1>Paie · {{ title() }}</h1>
+      </ng-container>
+      <h2 *ngIf="embedded">Paie · {{ title() }}</h2>
+      <p>Salaires du mois, avances déduites automatiquement</p>
+    </div>
+    <div class="header-actions">
+      <div class="month-nav">
+        <button type="button" class="ghost" aria-label="Mois précédent" (click)="shiftMonth(-1)">‹</button>
+        <input type="month" [ngModel]="month()" (ngModelChange)="setMonth($event)" aria-label="Mois" />
+        <button type="button" class="ghost" aria-label="Mois suivant" (click)="shiftMonth(1)">›</button>
+      </div>
+      <button type="button" class="ghost with-icon" [disabled]="!rows().length" (click)="export()">
+        <app-icon name="download" [size]="16"></app-icon> Excel
+      </button>
+      <button type="button" class="ghost" *ngIf="canPay()" (click)="openAdvance()">Avance</button>
+      <button type="button" *ngIf="canPay()" [disabled]="!selectedRows().length" (click)="openPay()">
+        Enregistrer les versements
+      </button>
+    </div>
+  </header>
+
+  <div class="kpi-row">
+    <div class="kpi">
+      <span class="tile blue"><app-icon name="users"></app-icon></span>
+      <span class="kpi-body">
+        <span class="kpi-label">Employés</span>
+        <strong class="kpi-value">{{ totals().count }}</strong>
+      </span>
+    </div>
+    <div class="kpi">
+      <span class="tile amber"><app-icon name="wallet"></app-icon></span>
+      <span class="kpi-body">
+        <span class="kpi-label">Masse salariale</span>
+        <strong class="kpi-value">{{ totals().gross | number: '1.0-0' }}</strong>
+      </span>
+    </div>
+    <div class="kpi">
+      <span class="tile red"><app-icon name="arrow-left-right"></app-icon></span>
+      <span class="kpi-body">
+        <span class="kpi-label">Avances déduites</span>
+        <strong class="kpi-value">{{ totals().advances | number: '1.0-0' }}</strong>
+      </span>
+    </div>
+    <div class="kpi">
+      <span class="tile"><app-icon name="check"></app-icon></span>
+      <span class="kpi-body">
+        <span class="kpi-label">Reste à verser</span>
+        <strong class="kpi-value">{{ totals().toPay | number: '1.0-0' }}</strong>
+      </span>
+    </div>
+  </div>
+
+  <p class="muted" *ngIf="loading()">Chargement…</p>
+  <p class="muted" *ngIf="failed()">
+    Chargement impossible. <button type="button" class="ghost" (click)="reload()">Réessayer</button>
+  </p>
+  <p class="muted" *ngIf="!canPay() && !loading()">
+    Les versements de salaires et d’avances sont faits par le gérant.
+  </p>
+
+  <section class="card" *ngIf="!loading() && !failed()">
+    <table class="stack" *ngIf="rows().length; else none">
+      <thead>
+        <tr>
+          <th *ngIf="canPay()" class="pick">
+            <input
+              type="checkbox"
+              aria-label="Tout sélectionner"
+              [checked]="due().length && selectedRows().length === due().length"
+              [disabled]="!due().length"
+              (change)="toggleAll()"
+            />
+          </th>
+          <th>Employé</th>
+          <th>Poste</th>
+          <th class="num">Salaire</th>
+          <th class="num">Avances</th>
+          <th class="num">Net</th>
+          <th>Statut</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let r of rows()">
+          <td *ngIf="canPay()" class="pick">
+            <input
+              type="checkbox"
+              [attr.aria-label]="'Verser le salaire de ' + r.employee.full_name"
+              [checked]="selected().has(r.employee.id)"
+              [disabled]="r.state !== 'due'"
+              (change)="toggle(r.employee.id)"
+            />
+          </td>
+          <td data-label="Employé"><strong>{{ r.employee.full_name }}</strong></td>
+          <td data-label="Poste">{{ r.employee.job_title || '—' }}</td>
+          <td data-label="Salaire" class="num">{{ r.gross | number: '1.0-0' }}</td>
+          <td data-label="Avances" class="num" [class.minus]="r.advances">
+            {{ r.advances ? '−' + (r.advances | number: '1.0-0') : '—' }}
+          </td>
+          <td data-label="Net" class="num"><strong>{{ r.net | number: '1.0-0' }}</strong></td>
+          <td data-label="Statut">
+            <span class="badge" [class.amber]="r.state === 'due'" [class.grey]="r.state === 'leave'"
+              [class.red]="r.state === 'missing'">
+              {{ stateLabel(r.state) }}
+            </span>
+            <small *ngIf="r.paid">{{ r.paid.paid_at | date: 'dd/MM' }} · {{ r.paid.cash_account_name }}</small>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <ng-template #none>
+      <p class="empty-line">Aucun employé actif. Ajoutez les fiches dans Employés.</p>
+    </ng-template>
+  </section>
+
+  <app-drawer
+    title="Verser les salaires"
+    [subtitle]="title()"
+    [open]="drawer() === 'pay'"
+    (closed)="drawer.set(null)"
+  >
+    <form class="drawer-form" [formGroup]="payForm" (ngSubmit)="paySelected()">
+      <ul class="recap">
+        <li *ngFor="let r of selectedRows()">
+          <span>{{ r.employee.full_name }}</span>
+          <strong>{{ r.net | number: '1.0-0' }} FCFA</strong>
+        </li>
+        <li class="total">
+          <span>Total à verser</span>
+          <strong>{{ selectedNet() | number: '1.0-0' }} FCFA</strong>
+        </li>
+      </ul>
+      <label>
+        Payé depuis
+        <select formControlName="cash_account_id">
+          <option *ngFor="let a of accounts()" [value]="a.id">
+            {{ a.name }} · {{ a.balance_xof | number: '1.0-0' }} FCFA
+          </option>
+        </select>
+      </label>
+      <p class="hint warn" *ngIf="payForm.value.cash_account_id && accountBalance(payForm.value.cash_account_id) < selectedNet()">
+        Le solde de ce compte est inférieur au total : certains versements risquent d’être refusés.
+      </p>
+      <p class="hint">Les avances en cours sont déduites et soldées. Chaque versement crée une sortie dans la trésorerie.</p>
+      <button type="submit" [disabled]="saving() || payForm.invalid || !selectedRows().length">
+          {{ saving() ? 'Versement…' : 'Confirmer ' + selectedRows().length + ' versement' + (selectedRows().length > 1 ? 's' : '') }}
+        </button>
+    </form>
+  </app-drawer>
+
+  <app-drawer
+    title="Verser une avance"
+    subtitle="Déduite du prochain salaire"
+    [open]="drawer() === 'advance'"
+    (closed)="drawer.set(null)"
+  >
+    <form class="drawer-form" [formGroup]="advanceForm" (ngSubmit)="payAdvance()">
+      <label>
+        Employé
+        <select formControlName="employee_id">
+          <option value="" disabled>Choisir</option>
+          <option *ngFor="let r of rows()" [value]="r.employee.id">{{ r.employee.full_name }}</option>
+        </select>
+      </label>
+      <div class="two">
+        <label>
+          Montant (FCFA)
+          <input type="number" min="1" inputmode="numeric" formControlName="amount_xof" />
+        </label>
+        <label>
+          Payé depuis
+          <select formControlName="cash_account_id">
+            <option *ngFor="let a of accounts()" [value]="a.id">{{ a.name }}</option>
+          </select>
+        </label>
+      </div>
+      <label>
+        Motif
+        <input type="text" formControlName="notes" placeholder="Facultatif" />
+      </label>
+      <button type="submit" [disabled]="saving() || advanceForm.invalid">
+          {{ saving() ? 'Versement…' : 'Verser l’avance' }}
+        </button>
+    </form>
+  </app-drawer>
+</section>

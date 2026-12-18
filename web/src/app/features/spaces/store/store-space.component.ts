@@ -53,6 +53,13 @@ export class StoreSpaceComponent implements OnInit {
   readonly busy = signal<string | null>(null);
   readonly form = signal<'' | 'move' | 'item'>('');
   readonly lowTotal = signal(0);
+  /** Pas encore sous le seuil, mais épuisés dans 7 jours au rythme actuel. */
+  readonly soonOut = computed(() =>
+    this.items()
+      .filter((i) => !i.is_low_stock && i.days_left != null && i.days_left <= 7)
+      .sort((a, b) => (a.days_left ?? 0) - (b.days_left ?? 0))
+      .slice(0, 5)
+  );
   readonly firstName = computed(
     () => this.auth.user()?.first_name || this.auth.user()?.username || ''
   );
@@ -191,28 +198,45 @@ export class StoreSpaceComponent implements OnInit {
       });
   }
 
-  requestRestock(item: InventoryItem): void {
-    this.busy.set(item.id);
+  /** Quantité proposée : 30 jours de consommation, au moins deux fois le seuil. */
+  suggested(item: InventoryItem): number {
+    return Math.max(1, item.suggested_qty || Number(item.alert_threshold || 1) * 2);
+  }
+
+  requestRestockAll(): void {
+    this.requestRestock(...this.lowStock());
+  }
+
+  /** Une seule demande d'achat pour un ou plusieurs articles, envoyée au gérant. */
+  requestRestock(...list: InventoryItem[]): void {
+    if (!list.length) return;
+    const cats = new Set(list.map((i) => i.category || 'OTHER'));
+    const label = list.length === 1 ? list[0].code : `${list.length} articles`;
+    this.busy.set(list.length === 1 ? list[0].id : 'all');
     this.api
       .createPurchaseRequest({
-        category: item.category || 'OTHER',
-        notes: `[Magasin] Réappro ${item.code} — stock ${item.quantity_on_hand}`,
-        items: [
-          {
-            description: `${item.name} (${item.code})`,
-            quantity: String(
-              Math.max(1, Number(item.alert_threshold || 1) * 2)
-            ),
-            unit: item.unit || 'u',
-            unit_price_xof: '0',
-          },
-        ],
+        category: cats.size === 1 ? [...cats][0] : 'OTHER',
+        notes:
+          '[Magasin] Réapprovisionnement : ' +
+          list
+            .map(
+              (i) =>
+                `${i.name} ${Number(i.quantity_on_hand)} ${i.unit} (seuil ${Number(i.alert_threshold)}` +
+                (i.days_left != null ? `, ${i.days_left} j restants)` : ')')
+            )
+            .join(' ; '),
+        items: list.map((item) => ({
+          description: `${item.name} (${item.code})`,
+          quantity: String(this.suggested(item)),
+          unit: item.unit || 'u',
+          unit_price_xof: String(Math.round(Number(item.indicative_purchase_price || 0))),
+        })),
       })
       .subscribe({
         next: (pr) => {
           this.api.submitPurchaseRequest(pr.id).subscribe({
             next: () => {
-              this.msg.set(`Demande de réappro soumise pour ${item.code}.`);
+              this.msg.set(`Demande d'achat envoyée au gérant (${label}).`);
               this.busy.set(null);
             },
             error: () => {

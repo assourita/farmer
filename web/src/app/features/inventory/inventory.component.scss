@@ -25,3 +25,8 @@ td.reason {
     }
   }
 }
+
+small.late {
+  color: var(--danger, #b42318);
+  font-weight: 600;
+}

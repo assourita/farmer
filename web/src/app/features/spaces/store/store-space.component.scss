@@ -1,1 +1,12 @@
 /* Styles communs dans styles.scss (kit maquettes). */
+
+.late {
+  color: var(--danger, #b42318);
+  font-weight: 700;
+}
+
+.sub-h {
+  margin: 1rem 0 0.25rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}

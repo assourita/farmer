@@ -1,148 +1,340 @@
-<section class="page trace-page">
-  <app-page-header
-    eyebrow="Élevage & commercial"
-    title="Traçabilité"
-    subtitle="Origine → parcours → ventes — certificats PDF pour clients et contrôles."
-  ></app-page-header>
+<section class="page dash trace-page">
+  <header class="dash-head">
+    <div>
+      <p class="eyebrow">{{ titles[tab()].crumb }}</p>
+      <h1>{{ titles[tab()].title }}</h1>
+      <p class="sub">{{ titles[tab()].sub }}</p>
+    </div>
+    <div class="acts" *ngIf="canRecord()">
+      <button type="button" class="btn-p" *ngIf="tab() === 'mouvements'" (click)="open('movement')">
+        <app-icon name="truck" [size]="16"></app-icon> Nouveau mouvement
+      </button>
+      <button type="button" class="btn-p" *ngIf="tab() === 'pesees'" (click)="open('weight')">
+        <app-icon name="scale" [size]="16"></app-icon> Nouvelle pesée
+      </button>
+    </div>
+  </header>
 
   <p class="error" *ngIf="error()">{{ error() }}</p>
   <p class="ok" *ngIf="message()">{{ message() }}</p>
 
-  <section class="panel">
-    <h2>Rechercher un animal ou un lot</h2>
-    <div class="search-row">
-      <input
-        type="search"
-        placeholder="N° interne, boucle, code lot…"
-        [ngModel]="query()"
-        (ngModelChange)="query.set($event)"
-        (keyup.enter)="search()"
-      />
-      <button type="button" (click)="search()">Chercher</button>
+  <nav class="utabs">
+    <button type="button" [class.active]="tab() === 'mouvements'" (click)="setTab('mouvements')">
+      Mouvements <span class="count">{{ movements().length }}</span>
+    </button>
+    <button type="button" [class.active]="tab() === 'pesees'" (click)="setTab('pesees')">
+      Pesées <span class="count">{{ weights().length }}</span>
+    </button>
+    <button type="button" [class.active]="tab() === 'tracabilite'" (click)="setTab('tracabilite')">Traçabilité</button>
+  </nav>
+
+  <app-loading-state *ngIf="listLoading() && tab() !== 'tracabilite'" message="Chargement…"></app-loading-state>
+
+  <!-- Mouvements -->
+  <ng-container *ngIf="tab() === 'mouvements' && !listLoading()">
+    <div class="filters-row">
+      <input type="search" placeholder="Rechercher…" [value]="mvSearch()" (input)="mvSearch.set($any($event.target).value)" />
+      <select aria-label="Type" [value]="mvType()" (change)="mvType.set($any($event.target).value)">
+        <option value="">Type : tous</option>
+        <option *ngFor="let t of movementTypes" [value]="t.code">{{ t.label }}</option>
+      </select>
+      <select aria-label="Période" [value]="mvPeriod()" (change)="mvPeriod.set($any($event.target).value)">
+        <option value="30">Période : 30 jours</option>
+        <option value="90">Période : 90 jours</option>
+        <option value="">Période : tout</option>
+      </select>
     </div>
-
-    <app-loading-state *ngIf="loading() && !dossier()" message="Recherche…"></app-loading-state>
-
-    <div class="lookup-grid" *ngIf="lookup() as L">
-      <div>
-        <h3>Animaux ({{ L.animals.length }})</h3>
-        <ul class="hit-list" *ngIf="L.animals.length; else noA">
-          <li *ngFor="let a of L.animals">
-            <button type="button" class="hit" (click)="openAnimal(a.id)">
-              <strong>{{ a.label }}</strong>
-              <small>{{ a.species }} · {{ a.origin || 'origine —' }} · {{ a.status | label }}</small>
-            </button>
-          </li>
-        </ul>
-        <ng-template #noA>
-          <p class="muted">Aucun animal.</p>
-        </ng-template>
-      </div>
-      <div>
-        <h3>Lots ({{ L.batches.length }})</h3>
-        <ul class="hit-list" *ngIf="L.batches.length; else noB">
-          <li *ngFor="let b of L.batches">
-            <button type="button" class="hit" (click)="openBatch(b.id)">
-              <strong>{{ b.label }}</strong>
-              <small>{{ b.species }} · {{ b.origin || 'origine —' }} · {{ b.status | label }}</small>
-            </button>
-          </li>
-        </ul>
-        <ng-template #noB>
-          <p class="muted">Aucun lot.</p>
-        </ng-template>
-      </div>
+    <div class="table-wrap">
+      <table class="dt stack" *ngIf="visibleMovements().length; else noMv">
+        <thead>
+          <tr><th>Date</th><th>Type</th><th>Concerne</th><th>De</th><th>Vers</th><th>Motif</th></tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let m of visibleMovements()">
+            <td data-label="Date">{{ m.moved_at | date: 'dd/MM' }}</td>
+            <td data-label="Type">{{ typeLabel(m.movement_type) }}</td>
+            <td data-label="Concerne">
+              <a *ngIf="m.animal" class="link" [routerLink]="['/app/animals', m.animal]">{{ subject(m) }}</a>
+              <span *ngIf="!m.animal">{{ subject(m) }}</span>
+            </td>
+            <td data-label="De">{{ m.origin || '—' }}</td>
+            <td data-label="Vers">{{ m.destination || '—' }}</td>
+            <td data-label="Motif" class="wrap">{{ m.reason || m.comment || '—' }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <ng-template #noMv>
+        <app-empty-state message="Aucun mouvement sur ces critères."></app-empty-state>
+      </ng-template>
     </div>
-  </section>
-
-  <ng-container *ngIf="dossier() as d">
-    <section class="panel">
-      <div class="section-head">
-        <div>
-          <h2>{{ d.label }}</h2>
-          <p class="muted">
-            {{ d.subject_type === 'ANIMAL' ? 'Animal' : 'Lot' }}
-            · {{ d.species || '—' }}
-            · Origine : {{ d.origin || 'non renseignée' }}
-          </p>
-        </div>
-        <button type="button" class="ghost" (click)="clearDossier()">Fermer</button>
-      </div>
-
-      <div class="meta-row">
-        <a
-          *ngIf="d.animal_id"
-          class="link"
-          [routerLink]="['/app/animals', d.animal_id]"
-        >
-          Fiche animal
-        </a>
-        <a *ngIf="d.batch_id" class="link" routerLink="/app/batches">Lots</a>
-      </div>
-
-      <h3>Chronologie</h3>
-      <ul class="timeline" *ngIf="d.events?.length; else noEv">
-        <li *ngFor="let e of d.events">
-          <span class="when">{{ e.date | date: 'dd/MM/yyyy' }}</span>
-          <span class="pill">{{ kindLabel(e.kind) }}</span>
-          <div class="body">
-            <strong>{{ e.title }}</strong>
-            <small *ngIf="e.detail">{{ e.detail }}</small>
-          </div>
-        </li>
-      </ul>
-      <ng-template #noEv>
-        <app-empty-state message="Aucun événement enregistré."></app-empty-state>
-      </ng-template>
-
-      <div class="issue-box" *ngIf="canIssue()">
-        <h3>Émettre un certificat</h3>
-        <label>
-          Notes (optionnel)
-          <input
-            [ngModel]="notes()"
-            (ngModelChange)="notes.set($event)"
-            placeholder="Ex. vente client Bamako"
-          />
-        </label>
-        <button type="button" (click)="issue()">Générer PDF certificat</button>
-      </div>
-      <p class="muted" *ngIf="!canIssue()">
-        Consultation seule — l’émission de certificat est réservée au gérant / commercial.
-      </p>
-    </section>
-
-    <section class="panel">
-      <h2>Certificats ({{ certificates().length }})</h2>
-      <div class="table-wrap" *ngIf="certificates().length; else noCert">
-        <table>
-          <thead>
-            <tr>
-              <th>N°</th>
-              <th>Date</th>
-              <th>Client</th>
-              <th>Commande</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let c of certificates()">
-              <td><strong>{{ c.number }}</strong></td>
-              <td>{{ c.issued_at | date: 'dd/MM/yyyy' }}</td>
-              <td>{{ c.customer_name || '—' }}</td>
-              <td>{{ c.sales_order_number || '—' }}</td>
-              <td>
-                <button type="button" class="ghost" (click)="downloadPdf(c.id, c.number)">
-                  PDF
-                </button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <ng-template #noCert>
-        <app-empty-state message="Aucun certificat pour ce sujet."></app-empty-state>
-      </ng-template>
-    </section>
   </ng-container>
+
+  <!-- Pesées -->
+  <ng-container *ngIf="tab() === 'pesees' && !listLoading()">
+    <div class="g-3-2" *ngIf="weights().length">
+      <section class="card">
+        <div class="card-h">
+          <h2>Croissance (poids, kg)</h2>
+          <select class="compact" aria-label="Animal" *ngIf="weighedAnimals().length > 1" [value]="chartId()" (change)="chartAnimal.set($any($event.target).value)">
+            <option *ngFor="let a of weighedAnimals()" [value]="a.id">{{ a.label }}</option>
+          </select>
+        </div>
+        <ng-container *ngIf="chart().length >= 2; else noChart">
+          <p class="chart-sub">{{ animalLabel(chartId()) }}</p>
+          <div class="bars">
+            <div class="bar-group" *ngFor="let p of chart()">
+              <div class="bar-pair">
+                <span class="bar" [class.amber]="p.last" [style.height.%]="p.pct" [title]="p.label + ' · ' + p.kg + ' kg'"></span>
+              </div>
+              <span class="bar-label">{{ p.label }}</span>
+            </div>
+          </div>
+        </ng-container>
+        <ng-template #noChart>
+          <p class="empty-line">La courbe s’affiche dès qu’un animal a deux pesées.</p>
+        </ng-template>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h2>Derniers poids</h2></div>
+        <div class="rw" *ngFor="let l of latestByAnimal()">
+          <span class="tile sm"><app-icon name="scale" [size]="16"></app-icon></span>
+          <div class="rw-main">
+            <strong>{{ l.label }}</strong>
+            <small>{{ l.date | date: 'dd/MM/yyyy' }}</small>
+          </div>
+          <span class="rw-end">
+            {{ l.kg | number: '1.0-2' }} kg
+            <small class="delta" *ngIf="l.delta != null" [class.down]="l.delta < 0">{{ l.delta > 0 ? '+' : '' }}{{ l.delta | number: '1.0-2' }}</small>
+          </span>
+        </div>
+      </section>
+    </div>
+
+    <div class="table-wrap">
+      <table class="dt stack" *ngIf="weightRows().length; else noW">
+        <thead>
+          <tr><th>Date</th><th>Concerne</th><th class="num">Poids</th><th class="num">Évolution</th><th>Note</th></tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let w of weightRows()">
+            <td data-label="Date">{{ w.recorded_at | date: 'dd/MM' }}</td>
+            <td data-label="Concerne"><a class="link" [routerLink]="['/app/animals', w.animal]">{{ animalLabel(w.animal) }}</a></td>
+            <td data-label="Poids" class="num">{{ w.kg | number: '1.0-2' }} kg</td>
+            <td data-label="Évolution" class="num">
+              <span class="delta" *ngIf="w.delta != null; else dash" [class.down]="w.delta < 0">{{ w.delta > 0 ? '+' : '' }}{{ w.delta | number: '1.0-2' }}</span>
+              <ng-template #dash>—</ng-template>
+            </td>
+            <td data-label="Note" class="wrap">{{ w.notes || '—' }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <ng-template #noW>
+        <app-empty-state message="Aucune pesée enregistrée."></app-empty-state>
+      </ng-template>
+    </div>
+  </ng-container>
+
+  <!-- Traçabilité -->
+  <ng-container *ngIf="tab() === 'tracabilite'">
+    <section class="card">
+      <div class="card-h"><h2>Rechercher un animal ou un lot</h2></div>
+      <div class="search-row">
+        <input
+          type="search"
+          placeholder="N° interne, boucle, code lot…"
+          [ngModel]="query()"
+          (ngModelChange)="query.set($event)"
+          (keyup.enter)="search()"
+        />
+        <button type="button" class="btn-p" (click)="search()">Chercher</button>
+      </div>
+
+      <app-loading-state *ngIf="loading() && !dossier()" message="Recherche…"></app-loading-state>
+
+      <div class="lookup-grid" *ngIf="lookup() as L">
+        <div>
+          <h3>Animaux ({{ L.animals.length }})</h3>
+          <ul class="hit-list" *ngIf="L.animals.length; else noA">
+            <li *ngFor="let a of L.animals">
+              <button type="button" class="hit" (click)="openAnimal(a.id)">
+                <strong>{{ a.label }}</strong>
+                <small>{{ a.species }} · {{ a.origin || 'origine —' }} · {{ a.status | label }}</small>
+              </button>
+            </li>
+          </ul>
+          <ng-template #noA>
+            <p class="muted">Aucun animal.</p>
+          </ng-template>
+        </div>
+        <div>
+          <h3>Lots ({{ L.batches.length }})</h3>
+          <ul class="hit-list" *ngIf="L.batches.length; else noB">
+            <li *ngFor="let b of L.batches">
+              <button type="button" class="hit" (click)="openBatch(b.id)">
+                <strong>{{ b.label }}</strong>
+                <small>{{ b.species }} · {{ b.origin || 'origine —' }} · {{ b.status | label }}</small>
+              </button>
+            </li>
+          </ul>
+          <ng-template #noB>
+            <p class="muted">Aucun lot.</p>
+          </ng-template>
+        </div>
+      </div>
+    </section>
+
+    <ng-container *ngIf="dossier() as d">
+      <section class="card">
+        <div class="section-head">
+          <div>
+            <h2>{{ d.label }}</h2>
+            <p class="muted">
+              {{ d.subject_type === 'ANIMAL' ? 'Animal' : 'Lot' }}
+              · {{ d.species || '—' }}
+              · Origine : {{ d.origin || 'non renseignée' }}
+            </p>
+          </div>
+          <button type="button" class="ghost" (click)="clearDossier()">Fermer</button>
+        </div>
+
+        <div class="meta-row">
+          <a
+            *ngIf="d.animal_id"
+            class="link"
+            [routerLink]="['/app/animals', d.animal_id]"
+          >
+            Fiche animal
+          </a>
+          <a *ngIf="d.batch_id" class="link" routerLink="/app/batches">Lots</a>
+        </div>
+
+        <h3>Chronologie</h3>
+        <ul class="timeline" *ngIf="d.events?.length; else noEv">
+          <li *ngFor="let e of d.events">
+            <span class="when">{{ e.date | date: 'dd/MM/yyyy' }}</span>
+            <span class="pill">{{ kindLabel(e.kind) }}</span>
+            <div class="body">
+              <strong>{{ e.title }}</strong>
+              <small *ngIf="e.detail">{{ e.detail }}</small>
+            </div>
+          </li>
+        </ul>
+        <ng-template #noEv>
+          <app-empty-state message="Aucun événement enregistré."></app-empty-state>
+        </ng-template>
+
+        <div class="issue-box" *ngIf="canIssue()">
+          <h3>Émettre un certificat</h3>
+          <label>
+            Notes (optionnel)
+            <input
+              [ngModel]="notes()"
+              (ngModelChange)="notes.set($event)"
+              placeholder="Ex. vente client Bamako"
+            />
+          </label>
+          <button type="button" class="btn-p" (click)="issue()">Générer le certificat PDF</button>
+        </div>
+        <p class="muted" *ngIf="!canIssue()">
+          Consultation seule — l’émission de certificat est réservée au gérant / commercial.
+        </p>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h2>Certificats ({{ certificates().length }})</h2></div>
+        <div class="table-wrap" *ngIf="certificates().length; else noCert">
+          <table>
+            <thead>
+              <tr>
+                <th>N°</th>
+                <th>Date</th>
+                <th>Client</th>
+                <th>Commande</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let c of certificates()">
+                <td><strong>{{ c.number }}</strong></td>
+                <td>{{ c.issued_at | date: 'dd/MM/yyyy' }}</td>
+                <td>{{ c.customer_name || '—' }}</td>
+                <td>{{ c.sales_order_number || '—' }}</td>
+                <td>
+                  <button type="button" class="ghost" (click)="downloadPdf(c.id, c.number)">
+                    PDF
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <ng-template #noCert>
+          <app-empty-state message="Aucun certificat pour ce sujet."></app-empty-state>
+        </ng-template>
+      </section>
+    </ng-container>
+  </ng-container>
+
+  <app-drawer title="Nouveau mouvement" subtitle="Déplacement, entrée ou sortie" [open]="panel() === 'movement'" (closed)="panel.set('')">
+    <form class="drawer-form" [formGroup]="movementForm" (ngSubmit)="addMovement()">
+      <div>
+        <p class="field-title">Concerne</p>
+        <div class="chips-pick">
+          <button type="button" [class.active]="movementForm.value.subject === 'animal'" (click)="movementForm.patchValue({ subject: 'animal' })">Un animal</button>
+          <button type="button" [class.active]="movementForm.value.subject === 'batch'" (click)="movementForm.patchValue({ subject: 'batch' })">Un lot</button>
+        </div>
+      </div>
+      <label *ngIf="movementForm.value.subject === 'animal'">
+        Animal
+        <select formControlName="animal">
+          <option value="">Choisir…</option>
+          <option *ngFor="let a of animals()" [value]="a.id">{{ a.internal_id }}{{ a.name ? ' · ' + a.name : '' }}</option>
+        </select>
+      </label>
+      <div class="two" *ngIf="movementForm.value.subject === 'batch'">
+        <label>
+          Lot
+          <select formControlName="batch">
+            <option value="">Choisir…</option>
+            <option *ngFor="let b of batches()" [value]="b.id">{{ b.code }} · {{ b.name }}</option>
+          </select>
+        </label>
+        <label>Nombre de sujets <input formControlName="quantity" inputmode="numeric" /></label>
+      </div>
+      <label>
+        Type
+        <select formControlName="movement_type">
+          <option *ngFor="let t of movementTypes" [value]="t.code">{{ t.label }}</option>
+        </select>
+      </label>
+      <div class="two">
+        <label>De <input formControlName="origin" placeholder="Ex. Quarantaine" /></label>
+        <label>Vers <input formControlName="destination" placeholder="Ex. Enclos ovins" /></label>
+      </div>
+      <div class="two">
+        <label>Date <input type="date" formControlName="moved_at" /></label>
+        <label>Motif <input formControlName="reason" /></label>
+      </div>
+      <button type="submit" class="btn-p" [disabled]="busy()">Enregistrer le mouvement</button>
+    </form>
+  </app-drawer>
+
+  <app-drawer title="Nouvelle pesée" subtitle="Poids d’un animal" [open]="panel() === 'weight'" (closed)="panel.set('')">
+    <form class="drawer-form" [formGroup]="weightForm" (ngSubmit)="addWeight()">
+      <label>
+        Animal
+        <select formControlName="animal">
+          <option value="">Choisir…</option>
+          <option *ngFor="let a of animals()" [value]="a.id">{{ a.internal_id }}{{ a.name ? ' · ' + a.name : '' }}</option>
+        </select>
+      </label>
+      <div class="two">
+        <label>Poids (kg) <input formControlName="weight_kg" inputmode="decimal" placeholder="Ex. 312" /></label>
+        <label>Date <input type="date" formControlName="recorded_at" /></label>
+      </div>
+      <label>Note <input formControlName="notes" /></label>
+      <button type="submit" class="btn-p" [disabled]="weightForm.invalid || busy()">Enregistrer la pesée</button>
+    </form>
+  </app-drawer>
 </section>

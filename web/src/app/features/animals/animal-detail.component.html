@@ -1,157 +1,177 @@
-<section class="page">
-  <header class="page-header">
+<section class="page dash animal-page">
+  <header class="dash-head">
     <div>
-      <p class="back"><a routerLink="/app/animals">← Animaux</a></p>
-      <h1 *ngIf="animal() as a">{{ a.internal_id }} — {{ a.name || a.species_name }}</h1>
-      <p *ngIf="animal() as a">
-        {{ a.species_name }} · {{ a.sex | label }} ·
-        <span class="pill" [class]="a.status | tone">{{ a.status | label }}</span>
-        <span *ngIf="a.is_archived"> · archivé</span>
+      <p class="eyebrow"><a routerLink="/app/animals">Élevage / Animaux</a></p>
+      <h1 *ngIf="animal() as a">{{ a.internal_id }}{{ a.name ? ' « ' + a.name + ' »' : '' }}</h1>
+      <p class="sub" *ngIf="animal() as a">
+        {{ a.species_name }}{{ a.breed_name ? ' · ' + a.breed_name : '' }}{{ a.sex ? ' · ' + (a.sex | label) : '' }}{{ ageLabel(a) ? ' · ' + ageLabel(a) : '' }}{{ a.enclosure_label ? ' · ' + a.enclosure_label : '' }}
       </p>
     </div>
-    <button
-      type="button"
-      class="danger"
-      *ngIf="canUpdate() && animal() && !animal()!.is_archived"
-      (click)="archive()"
-    >
-      Archiver
-    </button>
+    <div class="acts" *ngIf="animal() as a">
+      <button type="button" class="btn-o" *ngIf="canUpdate() && !a.is_archived" (click)="archive()">Archiver</button>
+      <button type="button" class="btn-o" *ngIf="canUpdate()" (click)="open('edit')">Modifier</button>
+      <button type="button" class="btn-o" *ngIf="canUpdate()" (click)="open('weight')">
+        <app-icon name="scale" [size]="16"></app-icon> Pesée
+      </button>
+      <button type="button" class="btn-o" *ngIf="canUpdate()" (click)="open('movement')">
+        <app-icon name="truck" [size]="16"></app-icon> Mouvement
+      </button>
+      <button type="button" class="btn-p" *ngIf="canHealth()" (click)="open('health')">
+        <app-icon name="plus" [size]="16"></app-icon> Nouvel acte
+      </button>
+    </div>
   </header>
 
   <p class="error" *ngIf="error()">{{ error() }}</p>
   <p class="ok" *ngIf="message()">{{ message() }}</p>
-  <p *ngIf="loading()">Chargement…</p>
+  <p class="empty-line" *ngIf="loading()">Chargement…</p>
 
   <ng-container *ngIf="!loading() && animal() as a">
-    <form
-      class="panel"
-      *ngIf="canUpdate(); else identityView"
-      [formGroup]="editForm"
-      (ngSubmit)="saveIdentity()"
-    >
-      <h2>Identité</h2>
-      <div class="grid">
-        <label>Nom <input formControlName="name" /></label>
-        <label>N° boucle <input formControlName="tag_number" /></label>
-        <label>
-          Statut
-          <select formControlName="status">
-            <option value="ACTIVE">Actif</option>
-            <option value="SICK">Malade</option>
-            <option value="QUARANTINE">Quarantaine</option>
-            <option value="SOLD">Vendu</option>
-            <option value="DEAD">Mort</option>
-            <option value="TRANSFERRED">Transféré</option>
-            <option value="OTHER">Autre</option>
-          </select>
-        </label>
-        <label>Enclos <input formControlName="enclosure_label" /></label>
-        <label>Poids actuel (kg) <input formControlName="current_weight_kg" /></label>
-        <label>Observations <input formControlName="observations" /></label>
-      </div>
-      <p class="meta">
-        Acquisition : {{ a.acquisition_date || '—' }}
-        · Prix : {{ a.acquisition_price || '—' }} FCFA
-        · Origine : {{ a.origin || '—' }}
-      </p>
-      <button type="submit">Enregistrer</button>
-    </form>
-    <ng-template #identityView>
-      <section class="panel">
-        <h2>Identité</h2>
-        <p class="meta">
-          {{ a.name || '—' }} · {{ a.tag_number || 'sans boucle' }} ·
-          {{ a.status | label }} · {{ a.enclosure_label || '—' }}
-        </p>
-      </section>
-    </ng-template>
-
-    <div class="split">
-      <section class="panel">
-        <h2>Poids</h2>
-        <form
-          class="inline"
-          *ngIf="canUpdate()"
-          [formGroup]="weightForm"
-          (ngSubmit)="addWeight()"
-        >
-          <label>kg <input formControlName="weight_kg" /></label>
-          <label>Note <input formControlName="notes" /></label>
-          <button type="submit" [disabled]="weightForm.invalid">Ajouter</button>
-        </form>
-        <ul>
-          <li *ngFor="let w of weights()">
-            {{ w.recorded_at | slice: 0:10 }} — {{ w.weight_kg }} kg
-            <span *ngIf="w.notes"> ({{ w.notes }})</span>
-          </li>
-        </ul>
-        <p class="muted" *ngIf="!weights().length">Aucun poids enregistré.</p>
+    <div class="g-1-1">
+      <section class="card">
+        <div class="card-h"><h2>Situation</h2></div>
+        <div class="kv"><span>Statut</span><strong>{{ a.status | label }}{{ a.is_archived ? ' · archivé' : '' }}</strong></div>
+        <div class="kv">
+          <span>Traitement en cours</span>
+          <strong>{{ ongoingTreatment() ? (ongoingTreatment()!.medication || ongoingTreatment()!.diagnosis || 'Oui') : 'Aucun' }}</strong>
+        </div>
+        <div class="kv"><span>Coût santé 12 mois</span><strong>{{ healthCost12m() | number: '1.0-0' }} FCFA</strong></div>
+        <div class="kv"><span>Actes</span><strong>{{ health().length }}</strong></div>
+        <div class="kv">
+          <span>Prochain rappel</span>
+          <strong>
+            {{ nextReminder() ? (nextReminder()!.protocol_name || nextReminder()!.medication || typeLabel(nextReminder()!.record_type)) + ' · ' + (nextReminder()!.next_action_at | date: 'dd/MM') : '—' }}
+          </strong>
+        </div>
+        <div class="kv"><span>Poids actuel</span><strong>{{ a.current_weight_kg ? (a.current_weight_kg | number: '1.0-2') + ' kg' : '—' }}</strong></div>
+        <div class="kv"><span>N° boucle</span><strong>{{ a.tag_number || '—' }}</strong></div>
+        <div class="kv"><span>Origine</span><strong>{{ a.origin || '—' }}{{ a.acquisition_date ? ' · ' + (a.acquisition_date | date: 'dd/MM/yyyy') : '' }}</strong></div>
+        <p class="obs" *ngIf="a.observations">{{ a.observations }}</p>
       </section>
 
-      <section class="panel">
-        <h2>Sanitaire</h2>
-        <form
-          class="inline"
-          *ngIf="canHealth()"
-          [formGroup]="healthForm"
-          (ngSubmit)="addHealth()"
-        >
-          <label>
-            Type
-            <select formControlName="record_type">
-              <option value="TREATMENT">Traitement</option>
-              <option value="VACCINATION">Vaccination</option>
-              <option value="DISEASE">Maladie</option>
-              <option value="CONSULTATION">Consultation</option>
-              <option value="INTERVENTION">Intervention</option>
-            </select>
-          </label>
-          <label>Diagnostic <input formControlName="diagnosis" /></label>
-          <label>Médicament <input formControlName="medication" /></label>
-          <button type="submit">Ajouter</button>
-        </form>
-        <ul>
-          <li *ngFor="let h of health()">
-            {{ h.recorded_at | slice: 0:10 }} · {{ h.record_type | label }}
-            — {{ h.diagnosis || h.medication || h.observations || '—' }}
+      <section class="card">
+        <div class="card-h"><h2>Historique</h2></div>
+        <ul class="timeline" *ngIf="history().length; else noHealth">
+          <li *ngFor="let h of history()">
+            <span class="dot" [class.pending]="h.validation_status === 'PENDING' || h === ongoingTreatment()">
+              <app-icon [name]="h.validation_status === 'PENDING' || h === ongoingTreatment() ? 'clock' : 'check'" [size]="13"></app-icon>
+            </span>
+            <div>
+              <strong>{{ actTitle(h) }}</strong>
+              <small>
+                {{ h.recorded_at | date: 'dd/MM/yyyy' }}{{ h.validated_by || h.reported_by ? ' · ' + (h.validated_by || h.reported_by) : '' }}{{ h.cost_xof ? ' · ' + (h.cost_xof | number: '1.0-0') + ' FCFA' : '' }}{{ h.validation_status === 'PENDING' ? ' · en attente de validation' : '' }}
+              </small>
+            </div>
           </li>
         </ul>
-        <p class="muted" *ngIf="!health().length">Aucun acte sanitaire.</p>
+        <ng-template #noHealth><p class="empty-line">Aucun acte de santé.</p></ng-template>
       </section>
     </div>
 
-    <section class="panel">
-      <h2>Mouvements</h2>
-      <form
-        class="inline"
-        *ngIf="canUpdate()"
-        [formGroup]="movementForm"
-        (ngSubmit)="addMovement()"
-      >
-        <label>
-          Type
-          <select formControlName="movement_type">
-            <option value="ENCLOSURE_TRANSFER">Transfert enclos</option>
-            <option value="BUILDING_TRANSFER">Transfert bâtiment</option>
-            <option value="SALE">Vente</option>
-            <option value="DEATH">Décès</option>
-            <option value="FARM_ENTRY">Entrée ferme</option>
-            <option value="FARM_EXIT">Sortie ferme</option>
-            <option value="OTHER">Autre</option>
-          </select>
-        </label>
-        <label>Destination <input formControlName="destination" /></label>
-        <label>Motif <input formControlName="reason" /></label>
-        <button type="submit">Ajouter</button>
-      </form>
-      <ul>
-        <li *ngFor="let m of movements()">
-          {{ m.moved_at | slice: 0:10 }} · {{ m.movement_type | label }}
-          — {{ m.destination || m.origin || m.reason || '—' }}
-        </li>
-      </ul>
-      <p class="muted" *ngIf="!movements().length">Aucun mouvement.</p>
-    </section>
+    <div class="g-1-1">
+      <section class="card">
+        <div class="card-h"><h2>Poids (kg)</h2></div>
+        <div class="bars" *ngIf="weightBars().length >= 2">
+          <div class="bar-group" *ngFor="let p of weightBars(); let last = last">
+            <div class="bar-pair">
+              <span class="bar" [class.amber]="last" [style.height.%]="p.pct" [title]="p.label + ' · ' + p.kg + ' kg'"></span>
+            </div>
+            <span class="bar-label">{{ p.label }}</span>
+          </div>
+        </div>
+        <p class="empty-line" *ngIf="weightBars().length === 1">Une seule pesée : {{ weightBars()[0].kg }} kg le {{ weightBars()[0].label }}.</p>
+        <p class="empty-line" *ngIf="!weightBars().length">Aucune pesée enregistrée.</p>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h2>Mouvements</h2></div>
+        <div class="rw" *ngFor="let m of sortedMovements()">
+          <span class="tile sm"><app-icon name="truck" [size]="16"></app-icon></span>
+          <div class="rw-main">
+            <strong>{{ m.movement_type | label }}</strong>
+            <small>{{ m.origin || '—' }} → {{ m.destination || '—' }}{{ m.reason ? ' · ' + m.reason : '' }}</small>
+          </div>
+          <span class="rw-end">{{ m.moved_at | date: 'dd/MM/yyyy' }}</span>
+        </div>
+        <p class="empty-line" *ngIf="!movements().length">Aucun mouvement.</p>
+      </section>
+    </div>
   </ng-container>
+
+  <app-drawer title="Modifier la fiche" [open]="panel() === 'edit'" (closed)="panel.set('')">
+    <form class="drawer-form" [formGroup]="editForm" (ngSubmit)="saveIdentity()">
+      <div class="two">
+        <label>Nom <input formControlName="name" /></label>
+        <label>N° boucle <input formControlName="tag_number" /></label>
+      </div>
+      <label>
+        Statut
+        <select formControlName="status">
+          <option value="ACTIVE">Actif</option>
+          <option value="SICK">Malade</option>
+          <option value="QUARANTINE">Quarantaine</option>
+          <option value="SOLD">Vendu</option>
+          <option value="DEAD">Mort</option>
+          <option value="TRANSFERRED">Transféré</option>
+          <option value="OTHER">Autre</option>
+        </select>
+      </label>
+      <div class="two">
+        <label>Enclos <input formControlName="enclosure_label" /></label>
+        <label>Poids actuel (kg) <input formControlName="current_weight_kg" inputmode="decimal" /></label>
+      </div>
+      <label>Observations <input formControlName="observations" /></label>
+      <button type="submit" class="btn-p">Enregistrer</button>
+    </form>
+  </app-drawer>
+
+  <app-drawer title="Nouvel acte de santé" [subtitle]="animal()?.internal_id || ''" [open]="panel() === 'health'" (closed)="panel.set('')">
+    <form class="drawer-form" [formGroup]="healthForm" (ngSubmit)="addHealth()">
+      <div>
+        <p class="field-title">Type</p>
+        <div class="chips-pick">
+          <button type="button" *ngFor="let t of ['TREATMENT', 'VACCINATION', 'DISEASE', 'CONSULTATION', 'INTERVENTION']"
+            [class.active]="healthForm.value.record_type === t" (click)="healthForm.patchValue({ record_type: t })">
+            {{ typeLabel(t) }}
+          </button>
+        </div>
+      </div>
+      <label>Diagnostic <input formControlName="diagnosis" /></label>
+      <div class="two">
+        <label>Médicament <input formControlName="medication" /></label>
+        <label>Coût (FCFA) <input formControlName="cost_xof" inputmode="numeric" /></label>
+      </div>
+      <label>Prochain rappel <input type="date" formControlName="next_action_at" /></label>
+      <label>Observations <input formControlName="observations" /></label>
+      <button type="submit" class="btn-p">Enregistrer l’acte</button>
+    </form>
+  </app-drawer>
+
+  <app-drawer title="Nouvelle pesée" [subtitle]="animal()?.internal_id || ''" [open]="panel() === 'weight'" (closed)="panel.set('')">
+    <form class="drawer-form" [formGroup]="weightForm" (ngSubmit)="addWeight()">
+      <label>Poids (kg) <input formControlName="weight_kg" inputmode="decimal" /></label>
+      <label>Note <input formControlName="notes" /></label>
+      <button type="submit" class="btn-p" [disabled]="weightForm.invalid">Enregistrer la pesée</button>
+    </form>
+  </app-drawer>
+
+  <app-drawer title="Nouveau mouvement" [subtitle]="animal()?.internal_id || ''" [open]="panel() === 'movement'" (closed)="panel.set('')">
+    <form class="drawer-form" [formGroup]="movementForm" (ngSubmit)="addMovement()">
+      <label>
+        Type
+        <select formControlName="movement_type">
+          <option value="ENCLOSURE_TRANSFER">Transfert enclos</option>
+          <option value="BUILDING_TRANSFER">Transfert bâtiment</option>
+          <option value="SALE">Vente</option>
+          <option value="DEATH">Décès</option>
+          <option value="FARM_ENTRY">Entrée ferme</option>
+          <option value="FARM_EXIT">Sortie ferme</option>
+          <option value="OTHER">Autre</option>
+        </select>
+      </label>
+      <label>Destination <input formControlName="destination" /></label>
+      <label>Motif <input formControlName="reason" /></label>
+      <button type="submit" class="btn-p">Enregistrer le mouvement</button>
+    </form>
+  </app-drawer>
 </section>

@@ -12,9 +12,9 @@
       <a class="btn-o" routerLink="/app/treasury">
         <app-icon name="refresh-cw" [size]="16"></app-icon> Transfert
       </a>
-      <a class="btn-p" routerLink="/app/invoices">
+      <button type="button" class="btn-p" (click)="openCollect()">
         <app-icon name="plus" [size]="16"></app-icon> Encaisser
-      </a>
+      </button>
     </div>
   </header>
 
@@ -48,7 +48,7 @@
       <app-kpi
         label="Créances"
         [value]="receivable() | number: '1.0-0'"
-        [hint]="clientOpenCount() + ' facture(s)'"
+        [hint]="overdueCount() ? overdueCount() + ' en retard · ' + (overdueTotal() | number: '1.0-0') : clientOpenCount() + ' facture(s)'"
         icon="file-text"
         tone="amber"
         link="/app/partners"
@@ -155,17 +155,28 @@
     <div class="g-1-1">
       <section class="card">
         <div class="card-h">
-          <h2>Créances clients à encaisser</h2>
+          <h2>À encaisser{{ overdueCount() ? ' · ' + overdueCount() + ' en retard' : '' }}</h2>
           <a routerLink="/app/partners">Créances &amp; dettes</a>
         </div>
         <div class="rw" *ngFor="let inv of receivableClients()">
           <span class="tile sm amber"><app-icon name="file-text" [size]="16"></app-icon></span>
           <span class="rw-main">
             <strong>{{ inv.number }}{{ inv.partner_name ? ' · ' + inv.partner_name : '' }}</strong>
-            <small>Reste {{ inv.balance_due_xof | number: '1.0-0' }} FCFA{{ inv.due_at ? ' · échéance ' + (inv.due_at | date: 'dd/MM') : '' }}</small>
+            <small [class.late]="inv.days_overdue">
+              Reste {{ inv.balance_due_xof | number: '1.0-0' }} FCFA{{ inv.days_overdue ? ' · en retard de ' + inv.days_overdue + ' j' : inv.due_at ? ' · échéance ' + (inv.due_at | date: 'dd/MM') : '' }}
+            </small>
           </span>
           <span class="rw-end">
-            <button type="button" class="btn-o rw-act" (click)="openPay(inv)">Encaisser</button>
+            <a
+              class="btn-o rw-act"
+              *ngIf="inv.days_overdue"
+              [href]="remindLink(inv)"
+              target="_blank"
+              rel="noopener"
+              title="Ouvre WhatsApp avec un message de relance"
+              >Relancer</a
+            >
+            <button type="button" class="btn-o rw-act" (click)="openCollect(inv.partner)">Encaisser</button>
           </span>
         </div>
         <p class="empty-line" *ngIf="!receivableClients().length">Aucune créance ouverte.</p>
@@ -195,4 +206,10 @@
       Clients : encaissement libre. Fournisseurs : décaissement seulement après autorisation du gérant.
     </p>
   </ng-container>
+  <app-collect-drawer
+    [open]="collectOpen()"
+    [partnerId]="collectPartner()"
+    (closed)="collectOpen.set(false)"
+    (done)="reload()"
+  ></app-collect-drawer>
 </section>

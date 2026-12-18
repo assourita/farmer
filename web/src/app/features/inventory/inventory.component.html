@@ -96,6 +96,9 @@
                 <span class="pill warn" *ngIf="i.is_low_stock">Stock bas</span>
                 seuil {{ i.alert_threshold | number: '1.0-3' }}
               </small>
+              <small *ngIf="i.days_left != null" [class.late]="i.days_left <= 7">
+                · reste ~{{ i.days_left }} j
+              </small>
             </td>
             <td class="num" data-label="Coût moyen">
               {{ i.indicative_purchase_price == null ? '—' : (i.indicative_purchase_price | number: '1.0-0') + ' FCFA' }}

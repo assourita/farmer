@@ -12,9 +12,9 @@
       <button type="button" class="btn-o" (click)="form.set(form() === 'quote' ? '' : 'quote')">
         <app-icon name="file-text" [size]="16"></app-icon> Nouveau devis
       </button>
-      <a class="btn-p" routerLink="/app/sales">
-        <app-icon name="plus" [size]="16"></app-icon> Nouvelle vente
-      </a>
+      <button type="button" class="btn-p" (click)="openSale()">
+        <app-icon name="plus" [size]="16"></app-icon> Vente rapide
+      </button>
     </div>
   </header>
 
@@ -167,39 +167,18 @@
           <span class="tile sm amber"><app-icon name="file-text" [size]="16"></app-icon></span>
           <span class="rw-main">
             <strong>{{ inv.number }}</strong>
-            <small>{{ partnerName(inv.partner) }} · reste {{ inv.balance_due_xof | number: '1.0-0' }}</small>
+            <small [class.late]="inv.days_overdue">
+              {{ partnerName(inv.partner) }} · reste {{ inv.balance_due_xof | number: '1.0-0' }}{{ inv.days_overdue ? ' · retard ' + inv.days_overdue + ' j' : '' }}
+            </small>
           </span>
           <span class="rw-end">
-            <button type="button" class="btn-o rw-act" [disabled]="busy() === inv.id" (click)="openPay(inv)">Encaisser</button>
+            <a class="btn-o rw-act" [href]="sendLink(inv)" target="_blank" rel="noopener">
+              {{ inv.days_overdue ? 'Relancer' : 'Envoyer' }}
+            </a>
           </span>
         </div>
         <p class="empty-line" *ngIf="!openInvoices().length">Aucune facture ouverte.</p>
 
-        <form class="pay-box quick-form" *ngIf="payingInvoice() as inv" [formGroup]="payForm" (ngSubmit)="confirmPay()">
-          <strong>Encaisser {{ inv.number }}</strong>
-          <label>Montant <input formControlName="amount_xof" inputmode="decimal" /></label>
-          <label>
-            Mode
-            <select formControlName="method">
-              <option value="CASH">Espèces</option>
-              <option value="MOBILE_MONEY">Mobile Money</option>
-              <option value="BANK_TRANSFER">Virement</option>
-              <option value="CHECK">Chèque</option>
-            </select>
-          </label>
-          <label>
-            Compte
-            <select formControlName="cash_account_id">
-              <option value="">—</option>
-              <option *ngFor="let a of accounts()" [value]="a.id">{{ a.code }} · {{ a.name }}</option>
-            </select>
-          </label>
-          <div class="pay-actions">
-            <button type="button" class="ghost" (click)="cancelPay()">Annuler</button>
-            <button type="button" class="btn-o" (click)="downloadPdf(inv)">PDF</button>
-            <button type="submit" class="btn-p" [disabled]="payForm.invalid || busy() === inv.id">Confirmer</button>
-          </div>
-        </form>
       </section>
 
       <section class="card">
@@ -207,20 +186,31 @@
           <h2>Clients</h2>
           <a routerLink="/app/partners">Tous</a>
         </div>
-        <div class="rw" *ngFor="let p of customers().slice(0, 5)">
+        <button type="button" class="rw rw-btn" *ngFor="let p of customers().slice(0, 5)" (click)="openCard(p.id)">
           <span class="tile sm blue"><app-icon name="users" [size]="16"></app-icon></span>
           <span class="rw-main">
             <strong>{{ p.name }}</strong>
-            <small>{{ p.partner_type | label }}</small>
+            <small>{{ p.phone || (p.partner_type | label) }}</small>
           </span>
-        </div>
+          <span class="rw-end"><app-icon name="chevron-right" [size]="16"></app-icon></span>
+        </button>
         <p class="empty-line" *ngIf="!customers().length">Aucun client.</p>
       </section>
 
       <section class="card">
         <div class="card-h">
-          <h2>Dispo stock &amp; tâches</h2>
-          <a routerLink="/app/inventory">Catalogue</a>
+          <h2>Stock vendable &amp; tâches</h2>
+          <a routerLink="/app/inventory">Stocks</a>
+        </div>
+        <div class="rw" *ngFor="let c of sellable()">
+          <span class="tile sm" [class.red]="c.available !== null && +c.available <= 0"><app-icon name="package" [size]="16"></app-icon></span>
+          <span class="rw-main">
+            <strong>{{ c.name }}</strong>
+            <small>
+              {{ c.available === null ? 'Sans suivi de stock' : (c.available | number: '1.0-0') + ' ' + c.unit + ' dispo.' }}
+            </small>
+          </span>
+          <span class="rw-end">{{ c.sale_price_xof | number: '1.0-0' }}</span>
         </div>
         <div class="rw" *ngFor="let i of lowStock()">
           <span class="tile sm red"><app-icon name="alert-triangle" [size]="16"></app-icon></span>
@@ -239,8 +229,20 @@
             <button type="button" class="btn-o rw-act" [disabled]="busy() === t.id" (click)="completeTask(t)">OK</button>
           </span>
         </div>
-        <p class="empty-line" *ngIf="!lowStock().length && !tasks().length">Rien à signaler.</p>
+        <p class="empty-line" *ngIf="!sellable().length && !lowStock().length && !tasks().length">Rien à signaler.</p>
       </section>
     </div>
   </ng-container>
+  <app-quick-sale-drawer
+    [open]="saleOpen()"
+    [customerId]="saleCustomer()"
+    (closed)="saleOpen.set(false)"
+    (done)="reload()"
+  ></app-quick-sale-drawer>
+  <app-client-card-drawer
+    [open]="cardOpen()"
+    [partnerId]="cardPartner()"
+    (closed)="cardOpen.set(false)"
+    (newSale)="openSale($event)"
+  ></app-client-card-drawer>
 </section>

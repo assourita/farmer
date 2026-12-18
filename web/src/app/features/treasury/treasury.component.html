@@ -3,63 +3,168 @@
     <div>
       <p class="crumb">Finance</p>
       <h1>Trésorerie</h1>
-      <p>Caisses, banques, Mobile Money — total
-        {{ totalBalance() | number: '1.0-0' }} FCFA</p>
+      <p>Solde de chaque compte après chaque opération</p>
+    </div>
+    <div class="header-actions" *ngIf="canManage()">
+      <button type="button" class="ghost with-icon" (click)="open('in')">
+        <app-icon name="plus" [size]="16"></app-icon> Entrée
+      </button>
+      <button type="button" class="ghost with-icon" *ngIf="canPayOut()" (click)="open('out')">
+        <app-icon name="wallet" [size]="16"></app-icon> Sortie
+      </button>
+      <button
+        type="button"
+        class="with-icon"
+        [disabled]="accounts().length < 2"
+        (click)="open('transfer')"
+      >
+        <app-icon name="refresh-cw" [size]="16"></app-icon> Transfert
+      </button>
     </div>
   </header>
 
-  <p class="error" *ngIf="error()">{{ error() }}</p>
-  <p class="ok" *ngIf="message()">{{ message() }}</p>
+  <div class="balances">
+    <button type="button" class="kpi" [class.on]="!activeAccount()" (click)="showAccount('')">
+      <span class="tile"><app-icon name="wallet"></app-icon></span>
+      <span class="kpi-body">
+        <span class="kpi-label">Solde total</span>
+        <strong class="kpi-value">{{ total() | number: '1.0-0' }}</strong>
+        <span class="kpi-hint">FCFA</span>
+      </span>
+    </button>
+    <button
+      type="button"
+      class="kpi"
+      *ngFor="let a of accounts()"
+      [class.on]="activeAccount() === a.id"
+      (click)="showAccount(a.id)"
+    >
+      <span
+        class="tile"
+        [class.amber]="a.account_type === 'MOBILE_MONEY'"
+        [class.blue]="a.account_type === 'BANK'"
+      >
+        <app-icon [name]="a.account_type === 'BANK' ? 'building' : 'wallet'"></app-icon>
+      </span>
+      <span class="kpi-body">
+        <span class="kpi-label">{{ a.name }} · {{ typeLabel(a.account_type) }}</span>
+        <strong class="kpi-value">{{ a.balance_xof | number: '1.0-0' }}</strong>
+        <span class="kpi-hint">FCFA</span>
+      </span>
+    </button>
+  </div>
 
-  <div class="split-forms" *ngIf="canManage()">
-    <form class="panel" [formGroup]="form" (ngSubmit)="create()">
-      <h2>Nouveau compte</h2>
-      <label>Code <input formControlName="code" /></label>
-      <label>Nom <input formControlName="name" /></label>
-      <label>
-        Type
-        <select formControlName="account_type">
-          <option value="CASH">Caisse</option>
-          <option value="BANK">Banque</option>
-          <option value="MOBILE_MONEY">Mobile Money</option>
-          <option value="OTHER">Autre</option>
-        </select>
-      </label>
-      <button type="submit" [disabled]="form.invalid">Créer</button>
-    </form>
+  <app-list-tools
+    [store]="journal"
+    placeholder="Libellé, catégorie ou pièce"
+    [columns]="columns"
+    fileName="tresorerie"
+  >
+    <select
+      aria-label="Compte"
+      [value]="activeAccount()"
+      (change)="showAccount($any($event.target).value)"
+    >
+      <option value="">Tous les comptes</option>
+      <option *ngFor="let a of accounts()" [value]="a.id" [selected]="activeAccount() === a.id">
+        {{ a.name }}
+      </option>
+    </select>
+    <select
+      aria-label="Sens"
+      [value]="journal.filters()['tx_type'] || ''"
+      (change)="journal.setFilter('tx_type', $any($event.target).value)"
+    >
+      <option value="">Entrées et sorties</option>
+      <option value="IN">Entrées</option>
+      <option value="OUT">Sorties</option>
+    </select>
+    <button type="button" class="ghost" *ngIf="canManage()" (click)="drawer.set('account')">
+      Nouveau compte
+    </button>
+  </app-list-tools>
 
-    <form class="panel" [formGroup]="moveForm" (ngSubmit)="move()">
-      <h2>Mouvement manuel</h2>
+  <div class="table-wrap">
+    <table class="stack" *ngIf="journal.items().length && !journal.failed()">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Libellé</th>
+          <th>Type</th>
+          <th class="num">Montant</th>
+          <th class="num">Solde après</th>
+          <th>Pièce</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let t of journal.items()">
+          <td data-label="Date">{{ t.occurred_at | date: 'dd/MM/yyyy HH:mm' }}</td>
+          <td class="wording" data-label="Libellé">
+            {{ wording(t) }} <small *ngIf="!activeAccount()">{{ accountName(t.account) }}</small>
+          </td>
+          <td data-label="Type">{{ kind(t) }}</td>
+          <td
+            class="num"
+            data-label="Montant"
+            [class.amount-in]="signed(t) > 0"
+            [class.amount-out]="signed(t) < 0"
+          >
+            {{ signed(t) > 0 ? '+' : '' }}{{ signed(t) | number: '1.0-0' }} FCFA
+          </td>
+          <td class="num" data-label="Solde après">
+            {{ t.balance_after_xof | number: '1.0-0' }} FCFA
+          </td>
+          <td data-label="Pièce">{{ t.reference || '—' }}</td>
+        </tr>
+      </tbody>
+    </table>
+    <app-pager
+      [store]="journal"
+      [empty]="accounts().length ? 'Aucune opération.' : 'Créez d’abord un compte : caisse, banque ou Mobile Money.'"
+    ></app-pager>
+  </div>
+
+  <app-drawer
+    [title]="drawer() === 'out' ? 'Sortie d’argent' : 'Entrée d’argent'"
+    [subtitle]="
+      drawer() === 'out'
+        ? 'Dépense payée hors facture. Les factures fournisseurs se paient depuis la page Factures.'
+        : 'Argent reçu hors facture. Les paiements des clients s’encaissent depuis la page Factures.'
+    "
+    [open]="drawer() === 'in' || drawer() === 'out'"
+    (closed)="drawer.set(null)"
+  >
+    <form class="drawer-form" [formGroup]="moveForm" (ngSubmit)="move()">
       <label>
         Compte
         <select formControlName="account_id">
           <option value="">Choisir…</option>
           <option *ngFor="let a of accounts()" [value]="a.id">
-            {{ a.code }} — {{ a.name }}
+            {{ a.name }} ({{ a.balance_xof | number: '1.0-0' }} FCFA)
           </option>
         </select>
       </label>
-      <label>
-        Type
-        <select formControlName="tx_type">
-          <option value="IN">Entrée</option>
-          <option value="OUT" *ngIf="canPayOut()">Sortie</option>
-        </select>
-      </label>
-      <label>Montant (FCFA) <input formControlName="amount_xof" /></label>
-      <label>Catégorie <input formControlName="category" /></label>
-      <label>Référence <input formControlName="reference" /></label>
-      <button type="submit" [disabled]="moveForm.invalid">Enregistrer</button>
+      <label>Montant (FCFA) <input inputmode="numeric" formControlName="amount_xof" /></label>
+      <label>Libellé <input formControlName="notes" placeholder="Ex. : apport du propriétaire" /></label>
+      <label>Catégorie <input formControlName="category" placeholder="Ex. : carburant, apport" /></label>
+      <label>Pièce <input formControlName="reference" placeholder="N° de reçu ou de facture" /></label>
+      <button type="submit" [disabled]="moveForm.invalid || saving()">Enregistrer</button>
     </form>
+  </app-drawer>
 
-    <form class="panel" [formGroup]="transferForm" (ngSubmit)="transfer()">
-      <h2>Transfert</h2>
+  <app-drawer
+    title="Transfert entre comptes"
+    subtitle="Ex. : dépôt de la caisse à la banque. Le solde total ne change pas."
+    [open]="drawer() === 'transfer'"
+    (closed)="drawer.set(null)"
+  >
+    <form class="drawer-form" [formGroup]="transferForm" (ngSubmit)="transfer()">
       <label>
-        De
+        Depuis
         <select formControlName="from_account_id">
           <option value="">Choisir…</option>
           <option *ngFor="let a of accounts()" [value]="a.id">
-            {{ a.code }} — {{ a.name }}
+            {{ a.name }} ({{ a.balance_xof | number: '1.0-0' }} FCFA)
           </option>
         </select>
       </label>
@@ -67,84 +172,31 @@
         Vers
         <select formControlName="to_account_id">
           <option value="">Choisir…</option>
-          <option *ngFor="let a of accounts()" [value]="a.id">
-            {{ a.code }} — {{ a.name }}
-          </option>
+          <option *ngFor="let a of accounts()" [value]="a.id">{{ a.name }}</option>
         </select>
       </label>
-      <label>Montant (FCFA) <input formControlName="amount_xof" /></label>
-      <label>Notes <input formControlName="notes" /></label>
-      <button type="submit" [disabled]="transferForm.invalid">Transférer</button>
+      <label>Montant (FCFA) <input inputmode="numeric" formControlName="amount_xof" /></label>
+      <label>Libellé <input formControlName="notes" /></label>
+      <button type="submit" [disabled]="transferForm.invalid || saving()">Transférer</button>
     </form>
-  </div>
+  </app-drawer>
 
-  <section class="panel">
-    <div class="section-head">
-      <h2>Comptes</h2>
-      <button type="button" class="ghost" *ngIf="filterAccountId()" (click)="clearFilter()">
-        Voir tout le journal
-      </button>
-    </div>
-    <div class="table-wrap flat">
-      <table>
-        <thead>
-          <tr>
-            <th>Code</th>
-            <th>Nom</th>
-            <th>Type</th>
-            <th>Solde (FCFA)</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let a of accounts()">
-            <td>{{ a.code }}</td>
-            <td>{{ a.name }}</td>
-            <td>{{ a.account_type | label }}</td>
-            <td>{{ a.balance_xof | number: '1.0-0' }}</td>
-            <td>
-              <button type="button" class="ghost" (click)="filterAccount(a.id)">
-                Journal
-              </button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-      <p class="empty" *ngIf="!accounts().length">Aucun compte.</p>
-    </div>
-  </section>
-
-  <section class="panel">
-    <h2>
-      Journal
-      <span class="muted" *ngIf="filterAccountId()"> (filtré)</span>
-    </h2>
-    <div class="table-wrap flat">
-      <table>
-        <thead>
-          <tr>
-            <th>Date</th>
-            <th>Compte</th>
-            <th>Type</th>
-            <th>Montant</th>
-            <th>Solde après</th>
-            <th>Catégorie</th>
-            <th>Réf.</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let t of transactions()">
-            <td>{{ t.occurred_at | slice: 0:16 }}</td>
-            <td>{{ accountLabel(t.account) }}</td>
-            <td><span class="pill" [class]="t.tx_type | tone">{{ t.tx_type | label }}</span></td>
-            <td>{{ t.amount_xof | number: '1.0-0' }}</td>
-            <td>{{ t.balance_after_xof | number: '1.0-0' }}</td>
-            <td>{{ t.category || '—' }}</td>
-            <td>{{ t.reference || '—' }}</td>
-          </tr>
-        </tbody>
-      </table>
-      <p class="empty" *ngIf="!transactions().length">Aucun mouvement.</p>
-    </div>
-  </section>
+  <app-drawer
+    title="Nouveau compte"
+    subtitle="Il commence à 0 FCFA. Ajoutez ensuite le solde de départ avec une entrée."
+    [open]="drawer() === 'account'"
+    (closed)="drawer.set(null)"
+  >
+    <form class="drawer-form" [formGroup]="accountForm" (ngSubmit)="createAccount()">
+      <label>Nom <input formControlName="name" placeholder="Ex. : Banque BDM" /></label>
+      <label>Code <input formControlName="code" placeholder="Ex. : BDM" /></label>
+      <label>
+        Type
+        <select formControlName="account_type">
+          <option *ngFor="let t of accountTypes" [value]="t[0]">{{ t[1] }}</option>
+        </select>
+      </label>
+      <button type="submit" [disabled]="accountForm.invalid || saving()">Créer le compte</button>
+    </form>
+  </app-drawer>
 </section>

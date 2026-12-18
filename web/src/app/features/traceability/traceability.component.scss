@@ -172,3 +172,32 @@ a.link {
     grid-template-columns: 1fr;
   }
 }
+
+.g-3-2 {
+  align-items: stretch;
+}
+
+.chart-sub {
+  margin: -0.4rem 0 0.4rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+select.compact {
+  width: auto;
+  padding: 0.35rem 0.6rem;
+  font-size: 0.8rem;
+}
+
+.delta {
+  color: #15803d;
+  font-weight: 600;
+
+  &.down {
+    color: #b91c1c;
+  }
+}
+
+.rw-end .delta {
+  font-size: 0.78rem;
+}

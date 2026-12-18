@@ -14,3 +14,15 @@ td small {
     }
   }
 }
+
+.late {
+  display: block;
+  color: var(--danger, #b42318);
+  font-weight: 600;
+}
+
+a.btn-link {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}

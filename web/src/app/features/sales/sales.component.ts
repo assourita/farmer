@@ -30,6 +30,8 @@ import {
 
 type Tab = 'quotes' | 'orders' | 'deliveries' | 'invoices';
 
+import { QuickSaleDrawerComponent } from '../../shared/quick-sale-drawer.component';
+
 @Component({
   selector: 'app-sales',
   standalone: true,
@@ -45,6 +47,7 @@ type Tab = 'quotes' | 'orders' | 'deliveries' | 'invoices';
     TonePipe,
     ListToolsComponent,
     PagerComponent,
+    QuickSaleDrawerComponent,
   ],
   templateUrl: './sales.component.html',
 })
@@ -59,6 +62,14 @@ export class SalesComponent implements OnInit {
   readonly canPay = computed(() => this.auth.hasPermission('payments.record'));
 
   readonly quotes = new ListStore<SalesQuote>((q) => this.api.list('sales/quotes', q));
+  readonly quickSale = signal(false);
+
+  /** Après une vente rapide : ouvrir les factures, où elle apparaît en premier. */
+  afterQuickSale(): void {
+    this.show('invoices');
+    this.invoices.reload();
+  }
+
   readonly orders = new ListStore<SalesOrder>((q) => this.api.list('sales/orders', q));
   readonly deliveries = new ListStore<DeliveryNote>((q) => this.api.list('deliveries', q));
   readonly invoices = new ListStore<Invoice>((q) =>

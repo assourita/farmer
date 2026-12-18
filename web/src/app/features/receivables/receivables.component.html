@@ -1,0 +1,132 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <p class="crumb">Finance</p>
+      <h1>Créances &amp; dettes</h1>
+      <p>Soldes calculés à partir des factures non réglées</p>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="ghost with-icon" [disabled]="!invoices().length" (click)="export()">
+        <app-icon name="download" [size]="16"></app-icon> Excel
+      </button>
+      <button type="button" class="with-icon" *ngIf="canCollect()" (click)="collect(null)">
+        <app-icon name="plus" [size]="16"></app-icon> Encaisser
+      </button>
+    </div>
+  </header>
+
+  <div class="kpi-row">
+    <div class="kpi">
+      <span class="tile amber"><app-icon name="file-text"></app-icon></span>
+      <span class="kpi-body">
+        <span class="kpi-label">Créances clients</span>
+        <strong class="kpi-value">{{ receivable() | number: '1.0-0' }}</strong>
+      </span>
+    </div>
+    <div class="kpi">
+      <span class="tile red"><app-icon name="alert-triangle"></app-icon></span>
+      <span class="kpi-body">
+        <span class="kpi-label">En retard</span>
+        <strong class="kpi-value">{{ overdueAmount() | number: '1.0-0' }}</strong>
+        <span class="kpi-hint down" *ngIf="overdue().length">
+          {{ overdue().length }} facture{{ overdue().length > 1 ? 's' : '' }}
+        </span>
+      </span>
+    </div>
+    <div class="kpi">
+      <span class="tile red"><app-icon name="receipt"></app-icon></span>
+      <span class="kpi-body">
+        <span class="kpi-label">Dettes fournisseurs</span>
+        <strong class="kpi-value">{{ payable() | number: '1.0-0' }}</strong>
+      </span>
+    </div>
+    <div class="kpi">
+      <span class="tile amber"><app-icon name="calendar"></app-icon></span>
+      <span class="kpi-body">
+        <span class="kpi-label">Échéance sous 7 jours</span>
+        <strong class="kpi-value">{{ dueSoon() | number: '1.0-0' }}</strong>
+      </span>
+    </div>
+  </div>
+
+  <p class="muted" *ngIf="loading()">Chargement…</p>
+  <p class="muted" *ngIf="failed()">
+    Chargement impossible. <button type="button" class="ghost" (click)="reload()">Réessayer</button>
+  </p>
+
+  <div class="g-1-1" *ngIf="!loading() && !failed()">
+    <section class="card">
+      <div class="card-h">
+        <h2>Créances clients</h2>
+        <a routerLink="/app/invoices">Factures</a>
+      </div>
+      <table class="dt" *ngIf="customers().length; else noCustomers">
+        <thead>
+          <tr>
+            <th>Client</th>
+            <th class="num">Factures</th>
+            <th class="num">Solde</th>
+            <th *ngIf="canCollect()"></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let c of customers()">
+            <td class="wrap">
+              {{ c.name }}
+              <small class="late" *ngIf="c.overdue">
+                {{ c.overdue | number: '1.0-0' }} FCFA en retard
+              </small>
+            </td>
+            <td class="num">{{ c.invoices }}</td>
+            <td class="num">{{ c.due | number: '1.0-0' }}</td>
+            <td class="act" *ngIf="canCollect()">
+              <button type="button" class="ghost" (click)="collect(c.partnerId)">Encaisser</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <ng-template #noCustomers>
+        <p class="empty-line">Aucun client ne doit d’argent à la ferme.</p>
+      </ng-template>
+    </section>
+
+    <section class="card">
+      <div class="card-h">
+        <h2>Dettes fournisseurs</h2>
+        <a routerLink="/app/invoices">Factures</a>
+      </div>
+      <table class="dt" *ngIf="suppliers().length; else noSuppliers">
+        <thead>
+          <tr>
+            <th>Fournisseur</th>
+            <th class="num">Factures</th>
+            <th class="num">Solde</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let s of suppliers()">
+            <td class="wrap">
+              {{ s.name }}
+              <small class="late" *ngIf="s.overdue">
+                {{ s.overdue | number: '1.0-0' }} FCFA en retard
+              </small>
+            </td>
+            <td class="num">{{ s.invoices }}</td>
+            <td class="num">{{ s.due | number: '1.0-0' }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <ng-template #noSuppliers>
+        <p class="empty-line">Aucune dette fournisseur.</p>
+      </ng-template>
+      <p class="muted note">Le paiement d’un fournisseur demande l’accord du gérant, depuis la page Factures.</p>
+    </section>
+  </div>
+
+  <app-collect-drawer
+    [open]="collecting()"
+    [partnerId]="collectFor()"
+    (closed)="collecting.set(false)"
+    (done)="collected()"
+  ></app-collect-drawer>
+</section>

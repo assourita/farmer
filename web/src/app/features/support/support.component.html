@@ -1,41 +1,39 @@
-<section class="page support-page">
-  <app-page-header
-    eyebrow="Administration"
-    title="Support &amp; sauvegardes"
-    subtitle="Tickets d’aide, notifications, export / restauration additive des données ferme."
-  ></app-page-header>
+<section class="page dash support-page">
+  <header class="dash-head">
+    <div>
+      <p class="eyebrow">{{ titles[tab()].crumb }}</p>
+      <h1>{{ titles[tab()].title }}</h1>
+      <p class="sub">{{ titles[tab()].sub }}</p>
+    </div>
+    <div class="acts" *ngIf="tab() === 'backups' && canManage()">
+      <button type="button" class="btn-o" (click)="restoring.set(true)" [disabled]="!backups().length">
+        <app-icon name="refresh-cw" [size]="16"></app-icon> Restaurer…
+      </button>
+      <button type="button" class="btn-p" (click)="createBackup()" [disabled]="busy()">
+        <app-icon name="refresh-cw" [size]="16"></app-icon> Sauvegarder maintenant
+      </button>
+    </div>
+  </header>
 
   <p class="error" *ngIf="error()">{{ error() }}</p>
   <p class="ok" *ngIf="message()">{{ message() }}</p>
 
-  <div class="tabs">
-    <button type="button" [class.active]="tab() === 'tickets'" (click)="setTab('tickets')">
-      Tickets
+  <nav class="utabs">
+    <button type="button" [class.active]="tab() === 'tickets'" (click)="setTab('tickets')">Tickets</button>
+    <button type="button" [class.active]="tab() === 'notifications'" (click)="setTab('notifications')">
+      Notifications <span class="count" *ngIf="unreadCount()">{{ unreadCount() }}</span>
     </button>
-    <button
-      type="button"
-      [class.active]="tab() === 'notifications'"
-      (click)="setTab('notifications')"
-    >
-      Notifications
-      <span class="badge" *ngIf="unreadCount()">{{ unreadCount() }}</span>
-    </button>
-    <button
-      type="button"
-      *ngIf="canManage()"
-      [class.active]="tab() === 'backups'"
-      (click)="setTab('backups')"
-    >
+    <button type="button" *ngIf="canManage()" [class.active]="tab() === 'backups'" (click)="setTab('backups')">
       Sauvegardes
     </button>
-  </div>
+  </nav>
 
   <app-loading-state *ngIf="loading()" message="Chargement…"></app-loading-state>
 
   <!-- Tickets -->
   <ng-container *ngIf="!loading() && tab() === 'tickets'">
-    <form class="panel" [formGroup]="ticketForm" (ngSubmit)="createTicket()">
-      <h2>Nouveau ticket</h2>
+    <form class="card" [formGroup]="ticketForm" (ngSubmit)="createTicket()">
+      <div class="card-h"><h2>Nouveau ticket</h2></div>
       <div class="grid">
         <label>
           Sujet
@@ -55,10 +53,10 @@
           <textarea rows="3" formControlName="body"></textarea>
         </label>
       </div>
-      <button type="submit" [disabled]="ticketForm.invalid">Envoyer</button>
+      <button type="submit" class="btn-p" [disabled]="ticketForm.invalid">Envoyer</button>
     </form>
 
-    <section class="panel">
+    <section class="card">
       <h2>Tickets ({{ tickets().length }})</h2>
       <ul class="ticket-list" *ngIf="tickets().length; else noT">
         <li *ngFor="let t of tickets()">
@@ -93,7 +91,7 @@
 
   <!-- Notifications -->
   <ng-container *ngIf="!loading() && tab() === 'notifications'">
-    <section class="panel">
+    <section class="card">
       <div class="section-head">
         <h2>Notifications ({{ unreadCount() }} non lues)</h2>
         <button type="button" class="ghost" (click)="markAllRead()">
@@ -116,58 +114,75 @@
     </section>
   </ng-container>
 
-  <!-- Backups -->
+  <!-- Sauvegardes -->
   <ng-container *ngIf="!loading() && tab() === 'backups' && canManage()">
-    <section class="panel">
-      <div class="section-head">
-        <h2>Sauvegardes</h2>
-        <button type="button" (click)="createBackup()">Créer une sauvegarde</button>
-      </div>
-      <p class="muted">
-        Export JSON (animaux, partenaires, stocks). Restauration <strong>additive</strong> :
-        ne recrée que les fiches absentes — aucune suppression.
-      </p>
-      <div class="table-wrap" *ngIf="backups().length; else noB">
-        <table>
-          <thead>
-            <tr>
-              <th>Libellé</th>
-              <th>Date</th>
-              <th>Contenu</th>
-              <th>Restauré</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let b of backups()">
-              <td><strong>{{ b.label }}</strong></td>
-              <td>{{ b.created_at | date: 'dd/MM/yyyy HH:mm' }}</td>
-              <td>
-                {{ b.animals_count }} an. · {{ b.partners_count }} part. ·
-                {{ b.inventory_count }} art.
-              </td>
-              <td>
-                {{
-                  b.restored_at
-                    ? (b.restored_at | date: 'dd/MM/yyyy HH:mm')
-                    : '—'
-                }}
-              </td>
-              <td class="actions">
-                <button type="button" class="ghost" (click)="downloadBackup(b)">
-                  JSON
-                </button>
-                <button type="button" class="ghost" (click)="restoreBackup(b)">
-                  Restaurer
-                </button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+    <div class="kpi-row">
+      <app-kpi
+        label="Dernière sauvegarde"
+        [value]="lastBackup() ? (lastBackup()!.created_at | date: 'dd/MM HH:mm') : 'Aucune'"
+        icon="check"
+      ></app-kpi>
+      <app-kpi label="Animaux" [value]="lastBackup()?.animals_count ?? '—'" icon="leaf"></app-kpi>
+      <app-kpi label="Partenaires" [value]="lastBackup()?.partners_count ?? '—'" icon="users"></app-kpi>
+      <app-kpi label="Articles" [value]="lastBackup()?.inventory_count ?? '—'" icon="package"></app-kpi>
+    </div>
+
+    <div class="table-wrap">
+      <table class="dt stack" *ngIf="backups().length; else noB">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Étiquette</th>
+            <th>Contenu</th>
+            <th>Statut</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let b of backups()">
+            <td data-label="Date">{{ b.created_at | date: 'dd/MM HH:mm' }}</td>
+            <td data-label="Étiquette">{{ b.label || '—' }}</td>
+            <td data-label="Contenu">
+              {{ b.animals_count }} animaux · {{ b.partners_count }} partenaires · {{ b.inventory_count }} articles
+            </td>
+            <td data-label="Statut">
+              <span [class]="b.restored_at ? 'badge blue' : 'badge'">
+                {{ b.restored_at ? 'Restaurée le ' + (b.restored_at | date: 'dd/MM') : 'OK' }}
+              </span>
+            </td>
+            <td class="actions">
+              <button type="button" class="rw-act ghost" (click)="downloadBackup(b)">
+                <app-icon name="download" [size]="14"></app-icon> Télécharger
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
       <ng-template #noB>
-        <app-empty-state message="Aucune sauvegarde."></app-empty-state>
+        <app-empty-state message="Aucune sauvegarde. Créez la première avec « Sauvegarder maintenant »."></app-empty-state>
       </ng-template>
-    </section>
+    </div>
+
+    <p class="info-banner">
+      La restauration est additive : elle recrée seulement les fiches absentes et ne supprime rien.
+    </p>
   </ng-container>
+
+  <app-drawer
+    title="Restaurer une sauvegarde"
+    subtitle="Recrée seulement les fiches absentes (animaux, partenaires, stocks). Rien n’est supprimé."
+    [open]="restoring()"
+    (closed)="restoring.set(false)"
+  >
+    <div class="drawer-form">
+      <div class="rw" *ngFor="let b of backups()">
+        <span class="tile sm"><app-icon name="refresh-cw" [size]="16"></app-icon></span>
+        <div class="rw-main">
+          <strong>{{ b.created_at | date: 'dd/MM/yyyy HH:mm' }}{{ b.label ? ' · ' + b.label : '' }}</strong>
+          <small>{{ b.animals_count }} animaux · {{ b.partners_count }} partenaires · {{ b.inventory_count }} articles</small>
+        </div>
+        <button type="button" class="rw-act" [disabled]="busy()" (click)="restoreBackup(b)">Restaurer</button>
+      </div>
+    </div>
+  </app-drawer>
 </section>

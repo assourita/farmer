@@ -267,6 +267,20 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'payroll',
+        canActivate: [permissionGuard('payroll')],
+        loadComponent: () =>
+          import('./features/payroll/payroll.component').then((m) => m.PayrollComponent),
+      },
+      {
+        path: 'receivables',
+        canActivate: [permissionGuard('treasury')],
+        loadComponent: () =>
+          import('./features/receivables/receivables.component').then(
+            (m) => m.ReceivablesComponent
+          ),
+      },
+      {
         path: 'treasury',
         canActivate: [permissionGuard('treasury')],
         loadComponent: () =>

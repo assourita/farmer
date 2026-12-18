@@ -6,8 +6,11 @@
       <p>Du devis à l’encaissement.</p>
     </div>
     <div class="header-actions" *ngIf="canManage()">
-      <button type="button" class="with-icon" (click)="startQuote()">
+      <button type="button" class="with-icon ghost" (click)="startQuote()">
         <app-icon name="plus" [size]="16"></app-icon> Nouveau devis
+      </button>
+      <button type="button" class="with-icon" (click)="quickSale.set(true)">
+        <app-icon name="plus" [size]="16"></app-icon> Vente rapide
       </button>
     </div>
   </header>
@@ -203,4 +206,9 @@
       <button type="submit" [disabled]="payForm.invalid || busy() === 'pay'">Enregistrer l’encaissement</button>
     </form>
   </app-drawer>
+  <app-quick-sale-drawer
+    [open]="quickSale()"
+    (closed)="quickSale.set(false)"
+    (done)="afterQuickSale()"
+  ></app-quick-sale-drawer>
 </section>

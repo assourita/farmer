@@ -1,60 +1,39 @@
-.hint {
+.muted {
   color: var(--muted);
-  margin: 0 0 1rem;
 }
 
-.kpi-grid.secondary {
-  margin-top: 0.75rem;
-}
+td small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.78rem;
 
-.table-wrap {
-  overflow-x: auto;
-
-  table {
-    width: 100%;
-    border-collapse: collapse;
-
-    th,
-    td {
-      text-align: left;
-      padding: 0.6rem 0.7rem;
-      border-bottom: 1px solid var(--line);
-      font-size: 0.92rem;
-      vertical-align: middle;
-    }
-
-    th {
-      font-size: 0.78rem;
-      text-transform: uppercase;
-      color: var(--muted);
-    }
+  &.warn {
+    color: var(--warn-ink);
   }
 }
 
-.active-row {
-  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+td.pos {
+  color: var(--green-primary);
+  font-weight: 600;
 }
 
-.pill {
-  display: inline-block;
-  margin-left: 0.4rem;
-  font-size: 0.7rem;
-  font-weight: 700;
-  padding: 0.1rem 0.4rem;
-  border-radius: 999px;
-  background: var(--surface-3);
-  color: var(--ink);
+td.neg,
+.kpi-value.neg {
+  color: var(--danger);
+}
 
-  &.active {
-    background: color-mix(in srgb, var(--accent) 18%, var(--surface));
-    color: var(--accent);
+tr.on td {
+  background: var(--green-soft);
+}
+
+.alerts {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+@media (min-width: 701px) {
+  td.actions {
+    text-align: right;
   }
-}
-
-.warn-txt {
-  color: var(--warn-ink);
-}
-
-small {
-  display: inline;
 }

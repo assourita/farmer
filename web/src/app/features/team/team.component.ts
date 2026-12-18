@@ -9,12 +9,10 @@ import { AuthService } from '../../core/auth.service';
 import { FarmApiService } from '../../core/farm-api.service';
 import { Employee, FarmMembership, FarmRole } from '../../core/models';
 import { roleCodesFromMembership } from '../../core/role-space';
-import {
-  EmptyStateComponent,
-  LoadingStateComponent,
-  PageHeaderComponent,
-  StatCardComponent,
-} from '../../shared';
+import { downloadCsv, toCsv } from '../../core/csv';
+import { toastSignals } from '../../core/toast.service';
+import { DrawerComponent } from '../../shared/drawer.component';
+import { IconComponent } from '../../shared/icon.component';
 
 /** Rôles réservés au propriétaire (nomination). */
 const OWNER_GATED_ROLES = new Set(['OWNER', 'FARM_MANAGER', 'ADMIN']);
@@ -27,10 +25,8 @@ const OWNER_GATED_ROLES = new Set(['OWNER', 'FARM_MANAGER', 'ADMIN']);
     NgIf,
     RouterLink,
     ReactiveFormsModule,
-    PageHeaderComponent,
-    StatCardComponent,
-    LoadingStateComponent,
-    EmptyStateComponent,
+    DrawerComponent,
+    IconComponent,
   ],
   templateUrl: './team.component.html',
   styleUrl: './team.component.scss',
@@ -46,6 +42,7 @@ export class TeamComponent implements OnInit {
   readonly loading = signal(true);
   readonly error = signal('');
   readonly message = signal('');
+  private readonly toasts = toastSignals(this.message, this.error);
   readonly canManage = signal(false);
   readonly isOwner = computed(() =>
     roleCodesFromMembership(this.auth.activeMembership()).includes('OWNER')
@@ -56,7 +53,7 @@ export class TeamComponent implements OnInit {
   );
   readonly selectedInviteRoles = signal<string[]>(['EMPLOYEE']);
   readonly query = signal('');
-  readonly filterStatus = signal<'all' | 'active' | 'inactive'>('all');
+  readonly filterStatus = signal<'all' | 'active' | 'inactive'>('active');
   readonly filterRole = signal('');
   readonly selectedId = signal<string | null>(null);
   readonly inviteOpen = signal(false);
@@ -71,6 +68,9 @@ export class TeamComponent implements OnInit {
 
   readonly activeCount = computed(
     () => this.members().filter((m) => m.is_active).length
+  );
+  readonly inactiveCount = computed(
+    () => this.members().filter((m) => !m.is_active).length
   );
   readonly financeCount = computed(
     () => this.members().filter((m) => m.can_approve_financial).length
@@ -108,6 +108,30 @@ export class TeamComponent implements OnInit {
     if (!m?.user_id) return null;
     return this.employees().find((e) => e.user === m.user_id) || null;
   });
+
+  /** Nom du responsable hiérarchique, d'après la fiche RH liée au compte. */
+  managerOf(member: FarmMembership): string {
+    const emp = this.employees().find((e) => e.user === member.user_id);
+    if (!emp?.reports_to) return '—';
+    return this.employees().find((e) => e.id === emp.reports_to)?.full_name || '—';
+  }
+
+  export(): void {
+    downloadCsv(
+      'comptes-roles',
+      toCsv(
+        [
+          { title: 'Membre', value: (m: FarmMembership) => m.user_label || m.username },
+          { title: 'Identifiant', value: (m: FarmMembership) => m.username },
+          { title: 'Rôles', value: (m: FarmMembership) => this.roleNames(m).join(', ') },
+          { title: 'Responsable', value: (m: FarmMembership) => this.managerOf(m) },
+          { title: 'Finances', value: (m: FarmMembership) => (m.can_approve_financial ? 'Oui' : 'Non') },
+          { title: 'Statut', value: (m: FarmMembership) => (m.is_active ? 'Actif' : 'Inactif') },
+        ],
+        this.filteredMembers()
+      )
+    );
+  }
 
   readonly isDirty = computed(() => {
     const m = this.selected();

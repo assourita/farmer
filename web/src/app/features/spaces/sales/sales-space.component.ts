@@ -26,6 +26,10 @@ import {
   WeekBarsComponent,
 } from '../../../shared';
 import { LabelPipe } from '../../../shared/label.pipe';
+import { QuickSaleDrawerComponent } from '../../../shared/quick-sale-drawer.component';
+import { ClientCardDrawerComponent } from '../../../shared/client-card-drawer.component';
+import { invoiceMessage, whatsappLink } from '../../../core/whatsapp';
+import { CatalogEntry } from '../../../core/models';
 
 @Component({
   selector: 'app-sales-space',
@@ -42,6 +46,8 @@ import { LabelPipe } from '../../../shared/label.pipe';
     KpiComponent,
     LoadingStateComponent,
     WeekBarsComponent,
+    QuickSaleDrawerComponent,
+    ClientCardDrawerComponent,
   ],
   templateUrl: './sales-space.component.html',
   styleUrls: ['../shared/space-shell.scss', './sales-space.component.scss'],
@@ -63,6 +69,35 @@ export class SalesSpaceComponent implements OnInit {
   readonly deliverable = signal<SalesOrder[]>([]);
   readonly quotes = signal<SalesQuote[]>([]);
   readonly lowStock = signal<InventoryItem[]>([]);
+  /** Produits vendables avec leur stock réel. */
+  readonly sellable = signal<CatalogEntry[]>([]);
+  readonly saleOpen = signal(false);
+  readonly saleCustomer = signal<string | null>(null);
+  readonly cardOpen = signal(false);
+  readonly cardPartner = signal<string | null>(null);
+
+  openSale(customerId: string | null = null): void {
+    this.cardOpen.set(false);
+    this.saleCustomer.set(customerId);
+    this.saleOpen.set(true);
+  }
+
+  openCard(partnerId: string): void {
+    this.cardPartner.set(partnerId);
+    this.cardOpen.set(true);
+  }
+
+  sendLink(inv: Invoice): string {
+    const phone = inv.partner_phone || this.customers().find((c) => c.id === inv.partner)?.phone;
+    return whatsappLink(phone, invoiceMessage(inv, this.auth.activeFarm()?.name || 'La ferme'));
+  }
+
+  private loadSellable(): void {
+    this.api.salesCatalog().subscribe({
+      next: (c) => this.sellable.set(c.products.slice(0, 6)),
+      error: () => this.sellable.set([]),
+    });
+  }
   readonly openInvoices = signal<Invoice[]>([]);
   readonly tasks = signal<FarmTask[]>([]);
   readonly salesTotal = signal('0');
@@ -116,6 +151,7 @@ export class SalesSpaceComponent implements OnInit {
   }
 
   reload(): void {
+    this.loadSellable();
     this.loading.set(true);
     forkJoin({
       partners: this.api

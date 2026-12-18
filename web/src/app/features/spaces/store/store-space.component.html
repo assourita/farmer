@@ -101,17 +101,29 @@
       <section class="card">
         <div class="card-h">
           <h2>Stocks bas</h2>
+          <button
+            type="button"
+            class="btn-o"
+            *ngIf="lowStock().length > 1"
+            [disabled]="busy() === 'all'"
+            (click)="requestRestockAll()"
+          >
+            Tout demander au gérant
+          </button>
           <a routerLink="/app/inventory" [queryParams]="{ filtre: 'bas' }">Tout voir</a>
         </div>
         <table class="dt" *ngIf="lowStock().length; else noLow">
           <thead>
-            <tr><th>Article</th><th class="num">Stock</th><th class="num">Seuil</th><th class="act"></th></tr>
+            <tr><th>Article</th><th class="num">Stock</th><th class="num">Reste</th><th class="num">À commander</th><th class="act"></th></tr>
           </thead>
           <tbody>
             <tr *ngFor="let i of lowStock().slice(0, 6)">
               <td class="wrap">{{ i.name }} <small class="muted">· {{ i.code }}</small></td>
               <td class="num">{{ i.quantity_on_hand | number: '1.0-2' }} {{ i.unit }}</td>
-              <td class="num">{{ i.alert_threshold | number: '1.0-2' }}</td>
+              <td class="num" [class.late]="i.days_left != null && i.days_left <= 3">
+                {{ i.days_left != null ? i.days_left + ' j' : 'seuil ' + (i.alert_threshold | number: '1.0-2') }}
+              </td>
+              <td class="num">{{ suggested(i) }} {{ i.unit }}</td>
               <td class="act">
                 <button type="button" class="btn-o" [disabled]="busy() === i.id" (click)="requestRestock(i)">
                   Réapprovisionner
@@ -121,6 +133,17 @@
           </tbody>
         </table>
         <ng-template #noLow><p class="empty-line">Aucun article sous le seuil.</p></ng-template>
+        <ng-container *ngIf="soonOut().length">
+          <h3 class="sub-h">Bientôt épuisés (au rythme des 30 derniers jours)</h3>
+          <div class="rw" *ngFor="let i of soonOut()">
+            <span class="tile sm amber"><app-icon name="alert-triangle" [size]="16"></app-icon></span>
+            <span class="rw-main">
+              <strong>{{ i.name }}</strong>
+              <small>{{ i.quantity_on_hand | number: '1.0-2' }} {{ i.unit }} · environ {{ i.avg_daily_out | number: '1.0-1' }} {{ i.unit }}/jour</small>
+            </span>
+            <span class="rw-end late">{{ i.days_left }} j</span>
+          </div>
+        </ng-container>
       </section>
 
       <section class="card">

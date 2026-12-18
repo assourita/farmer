@@ -1,133 +1,239 @@
 <div class="landing">
-  <header class="top">
-    <a class="brand" routerLink="/">
-      <span class="mark">FM</span>
-      <strong>FARM MANAGER</strong>
-    </a>
-    <nav>
-      <a href="#modules">Modules</a>
-      <a href="#terrain">Terrain</a>
-      <ng-container *ngIf="auth.isAuthenticated(); else guestNav">
-        <a routerLink="/app" class="cta">Retour à l’application</a>
-      </ng-container>
-      <ng-template #guestNav>
-        <a routerLink="/login" class="ghost">Connexion</a>
-        <a routerLink="/register" class="cta">Créer une ferme</a>
-      </ng-template>
-    </nav>
-  </header>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></symbol>
+ <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+ <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+ <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M12 20h.01M8.5 16.43a5 5 0 0 1 7 0M2 8.82a15 15 0 0 1 4.17-2.65M10.66 5c4.01-.36 8.14.9 11.34 3.76M16.85 11.25a10 10 0 0 1 2.22 1.68M5 13a10 10 0 0 1 5.24-2.76M2 2l20 20"/></symbol>
+ <symbol id="i-sync" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></symbol>
+ <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+ <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+ <symbol id="i-egg" viewBox="0 0 24 24"><path d="M12 22c4.4 0 7-3.1 7-7.5C19 9 15.5 2 12 2S5 9 5 14.5C5 18.9 7.6 22 12 22Z"/></symbol>
+ <symbol id="i-heart" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M3.2 12h5.3l1.5-3 2 6 1.5-3h7.3"/></symbol>
+ <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></symbol>
+ <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+ <symbol id="i-cart" viewBox="0 0 24 24"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></symbol>
+ <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></symbol>
+ <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></symbol>
+ <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+ <symbol id="i-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M9 13h6M9 17h6"/></symbol>
+ <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></symbol>
+ <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+ <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+ <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+ <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></symbol>
+ <symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/></symbol>
+ <symbol id="i-phone" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></symbol>
+ <symbol id="i-scale" viewBox="0 0 24 24"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1ZM2 16l3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10M12 3v18M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></symbol>
+ <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></symbol>
+ <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+ <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+ <symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+ <symbol id="i-whatsapp" viewBox="0 0 24 24"><path d="M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21"/><path d="M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1"/></symbol>
+ <symbol id="i-truck" viewBox="0 0 24 24"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2M15 18H9M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></symbol>
+</svg>
 
-  <section class="hero">
-    <div class="hero-copy">
-      <p class="eyebrow">Mali · FCFA · Multi-fermes</p>
-      <h1>FARM MANAGER</h1>
-      <p class="lead">
-        Le logiciel professionnel de gestion d’élevage — cheptel, stocks,
-        commercial et trésorerie, du bureau au terrain.
-      </p>
-      <div class="cta-row">
-        <a
-          *ngIf="!auth.isAuthenticated(); else openApp"
-          routerLink="/login"
-          class="btn-primary"
-        >
-          Se connecter
-        </a>
-        <ng-template #openApp>
-          <a routerLink="/app" class="btn-primary">Ouvrir l’application</a>
-        </ng-template>
-        <a
-          *ngIf="!auth.isAuthenticated()"
-          routerLink="/register"
-          class="btn-secondary"
-        >
-          Créer une ferme
-        </a>
+<nav class="lp-top"><div class="lp-wrap">
+  <a class="lp-logo" routerLink="/" aria-label="FARM MANAGER — accueil"><div class="lp-logo-mark"><svg class="lp-i"><use href="#i-leaf"/></svg></div>FARM MANAGER</a>
+  <ul>
+    <li><a href="#fonctionnalites" (click)="scrollTo($event, 'fonctionnalites')">Fonctionnalités</a></li>
+    <li><a href="#terrain" (click)="scrollTo($event, 'terrain')">Terrain hors ligne</a></li>
+    <li><a href="#roles" (click)="scrollTo($event, 'roles')">Rôles</a></li>
+    <li><a href="#tarifs" (click)="scrollTo($event, 'tarifs')">Tarifs</a></li>
+    <li><a href="#faq" (click)="scrollTo($event, 'faq')">FAQ</a></li>
+  </ul>
+  <div class="lp-right">
+    @if (auth.isAuthenticated()) {
+      <a class="lp-btn lp-btn-primary" routerLink="/app">Ouvrir l'application</a>
+    } @else {
+      <a class="lp-link" routerLink="/login">Se connecter</a>
+      <a class="lp-btn lp-btn-primary" routerLink="/register">Essai gratuit</a>
+    }
+  </div>
+</div></nav>
+
+<header class="lp-hero"><div class="lp-wrap">
+  <div>
+    <span class="lp-tag"><svg class="lp-i" style="width:16px;height:16px"><use href="#i-leaf"/></svg> Conçu au Mali, pour les éleveurs</span>
+    <h1>Gérez toute votre ferme, <em>même sans réseau</em>.</h1>
+    <p class="lp-lead">Animaux, lots, santé, œufs, stocks, personnel, ventes et trésorerie dans une seule application, en français et en FCFA. Au bureau sur le web, au poulailler sur le téléphone.</p>
+    <div class="lp-ctas">
+      @if (auth.isAuthenticated()) {
+        <a class="lp-btn lp-btn-primary" routerLink="/app">Ouvrir l'application <svg class="lp-i"><use href="#i-arrow"/></svg></a>
+      } @else {
+        <a class="lp-btn lp-btn-primary" routerLink="/register">Démarrer l'essai gratuit <svg class="lp-i"><use href="#i-arrow"/></svg></a>
+      }
+      <a class="lp-btn lp-btn-ghost" href="#terrain" (click)="scrollTo($event, 'terrain')"><svg class="lp-i"><use href="#i-phone"/></svg> Voir l'application mobile</a>
+    </div>
+    <div class="lp-proof">
+      <div><svg class="lp-i"><use href="#i-wifi-off"/></svg> Fonctionne hors ligne</div>
+      <div><svg class="lp-i"><use href="#i-shield"/></svg> Dépenses approuvées par le gérant</div>
+      <div><svg class="lp-i"><use href="#i-whatsapp"/></svg> Rappels WhatsApp &amp; SMS</div>
+    </div>
+  </div>
+  <div class="lp-visual">
+    <div class="lp-dash">
+      <div class="lp-dash-bar"><span></span><span></span><span></span></div>
+      <div class="lp-dash-body">
+        <div class="lp-dash-side"><b>FARM MANAGER</b><span class="lp-on">Tableau de bord</span><span>Animaux</span><span>Lots</span><span>Santé</span><span>Stocks</span><span>Ventes</span><span>Trésorerie</span><span>Rapports</span></div>
+        <div class="lp-dash-main">
+          <h4>Ferme Familiale Assourita · Décembre</h4>
+          <div class="lp-kpis">
+            <div class="lp-kpi"><small>Effectif total</small><b>1 248</b> <i>+36</i></div>
+            <div class="lp-kpi"><small>Œufs / jour</small><b>42 plateaux</b></div>
+            <div class="lp-kpi"><small>Trésorerie</small><b>3,8 M FCFA</b></div>
+          </div>
+          <div class="lp-chart"><div style="height:40%"></div><div style="height:55%"></div><div class="lp-o" style="height:48%"></div><div style="height:70%"></div><div style="height:62%"></div><div style="height:80%"></div><div class="lp-o" style="height:66%"></div><div style="height:88%"></div><div style="height:76%"></div><div style="height:95%"></div></div>
+          <div class="lp-rows">
+            <div><span>Demande d'achat · Aliment ponte 20 sacs</span><span class="lp-pill lp-p-warn">À approuver</span></div>
+            <div><span>Vaccin Newcastle · Lot P-12</span><span class="lp-pill lp-p-red">Rappel demain</span></div>
+            <div><span>Facture FAC-0142 · 450 000 FCFA</span><span class="lp-pill lp-p-ok">Payée</span></div>
+          </div>
+        </div>
       </div>
     </div>
-    <div class="hero-visual" aria-hidden="true">
-      <div class="orb orb-a"></div>
-      <div class="orb orb-b"></div>
-      <div class="panel-float">
-        <span>Vue d’ensemble</span>
-        <strong>Pilotage en temps réel</strong>
-        <small>Animaux · Santé · Stocks · FCFA</small>
+    <div class="lp-phone-mini"><div class="lp-scr">
+      <div class="lp-pm-head"><b>FARM MANAGER</b><small>Ferme Assourita · Employé</small></div>
+      <div class="lp-pm-sync"><svg class="lp-i"><use href="#i-wifi-off"/></svg> Hors ligne · 3 saisies en attente</div>
+      <div class="lp-pm-card"><small style="color:var(--muted)">Collecte du jour</small><br><b>38 plateaux</b> <span style="color:var(--muted)">· 12 cassés</span></div>
+      <div class="lp-pm-big">
+        <div><svg class="lp-i"><use href="#i-egg"/></svg>Collecte œufs</div>
+        <div><svg class="lp-i"><use href="#i-list"/></svg>Mes tâches</div>
+        <div><svg class="lp-i"><use href="#i-heart"/></svg>Signaler</div>
+        <div><svg class="lp-i"><use href="#i-alert"/></svg>Urgence</div>
       </div>
-    </div>
-  </section>
+      <div style="margin:10px 10px 4px;font-weight:700;font-size:10px">Mes tâches du jour</div>
+      <div class="lp-pm-card" style="display:flex;justify-content:space-between;padding:8px 10px"><span>Nettoyer bâtiment A</span><span class="lp-pill lp-p-ok">Fait</span></div>
+      <div class="lp-pm-card" style="display:flex;justify-content:space-between;padding:8px 10px"><span>Eau · Lot P-12</span><span class="lp-pill lp-p-warn">À faire</span></div>
+      <div class="lp-pm-card" style="display:flex;justify-content:space-between;padding:8px 10px"><span>Pesée 24 sujets</span><span class="lp-pill lp-p-warn">À faire</span></div>
+    </div></div>
+    <div class="lp-float lp-f1"><div class="lp-ic" style="background:var(--g100);color:var(--g700)"><svg class="lp-i"><use href="#i-check"/></svg></div><div><b>Synchronisé</b><small>3 opérations envoyées</small></div></div>
+    <div class="lp-float lp-f2"><div class="lp-ic" style="background:var(--ochre-soft);color:var(--terra)"><svg class="lp-i"><use href="#i-box"/></svg></div><div><b>Stock bas</b><small>Aliment ponte · 4 sacs</small></div></div>
+  </div>
+</div></header>
 
-  <section class="strip">
-    <p><strong>Licence LIFETIME</strong> — paiement unique pour l’exploitation familiale</p>
-    <p><strong>Gérant</strong> — seule validation financière définitive</p>
-    <p><strong>Mobile</strong> — offline-first, sync contrôlée</p>
-  </section>
+<div class="lp-strip"><div class="lp-wrap">
+  <div class="lp-it"><b>9 rôles</b>du propriétaire à l'ouvrier</div>
+  <div class="lp-it"><b>22 modules</b>élevage, stocks, ventes, finance</div>
+  <div class="lp-it"><b>100 % FCFA</b>montants sans décimales</div>
+  <div class="lp-it"><b>0 opération perdue</b>à la synchronisation</div>
+</div></div>
 
-  <section id="modules" class="section">
-    <header class="section-head">
-      <h2>Tout l’essentiel de l’exploitation</h2>
-      <p>Une suite cohérente pour suivre l’élevage et la gestion au quotidien.</p>
-    </header>
-    <div class="module-grid">
-      <article *ngFor="let m of modules">
-        <span class="ico"><app-icon [name]="m.icon" [size]="20"></app-icon></span>
-        <h3>{{ m.title }}</h3>
-        <p>{{ m.text }}</p>
-      </article>
-    </div>
-  </section>
+<section><div class="lp-wrap">
+  <div class="lp-sec-head"><span class="lp-eyebrow">Le constat</span><h2>Fini le cahier papier et les dépenses sans contrôle</h2><p>Les informations de la ferme sont souvent dispersées entre carnets, tableurs et messages. FARM MANAGER les rassemble au même endroit.</p></div>
+  <div class="lp-pb">
+    <div class="lp-pb-card lp-pb-before"><h3>Avant</h3><ul>
+      <li><svg class="lp-i"><use href="#i-x"/></svg>Effectifs et mortalités notés à la main, souvent en retard</li>
+      <li><svg class="lp-i"><use href="#i-x"/></svg>Achats engagés sans validation, coûts difficiles à suivre</li>
+      <li><svg class="lp-i"><use href="#i-x"/></svg>Rappels de vaccins oubliés</li>
+      <li><svg class="lp-i"><use href="#i-x"/></svg>Le propriétaire doit appeler pour connaître la situation</li>
+    </ul></div>
+    <div class="lp-pb-card lp-pb-after"><h3>Avec FARM MANAGER</h3><ul>
+      <li><svg class="lp-i"><use href="#i-check"/></svg>Saisie sur le terrain, au moment où ça se passe, même hors réseau</li>
+      <li><svg class="lp-i"><use href="#i-check"/></svg>Chaque dépense passe par l'approbation du gérant</li>
+      <li><svg class="lp-i"><use href="#i-check"/></svg>Rappels automatiques et messages WhatsApp / SMS</li>
+      <li><svg class="lp-i"><use href="#i-check"/></svg>Tableau de bord du propriétaire en temps réel</li>
+    </ul></div>
+  </div>
+</div></section>
 
-  <section id="terrain" class="section terrain">
-    <div class="terrain-copy">
-      <h2>Conçu pour le terrain malien</h2>
-      <p>
-        Devise FCFA, interface en français, multi-fermes, rôles et permissions.
-        L’application mobile enregistre les observations, actes sanitaires et
-        tâches hors ligne — sans jamais valider un paiement hors connexion.
-      </p>
-      <ul>
-        <li>Isolation stricte des données par ferme</li>
-        <li>Approbation financière réservée au gérant</li>
-        <li>Rapports et factures PDF</li>
-        <li>Synchronisation PENDING → SYNCED</li>
-      </ul>
-    </div>
-    <div class="terrain-aside">
-      <div class="aside-block">
-        <h3>Web Angular</h3>
-        <p>Pilotage, commercial, trésorerie et rapports.</p>
-      </div>
-      <div class="aside-block">
-        <h3>Mobile Expo</h3>
-        <p>Animaux, santé, tâches et sync terrain.</p>
-      </div>
-      <div class="aside-block">
-        <h3>API Django</h3>
-        <p>JWT, X-Farm-Id, audit et permissions.</p>
-      </div>
-    </div>
-  </section>
+<section id="fonctionnalites" style="background:#fbfcfb;border-top:1px solid var(--line);border-bottom:1px solid var(--line)"><div class="lp-wrap">
+  <div class="lp-sec-head lp-center"><span class="lp-eyebrow">Fonctionnalités</span><h2>Tout ce qu'il faut pour piloter l'élevage</h2><p>Bovins, ovins, caprins et volailles. Chaque module suit les mêmes règles : français, FCFA, traçabilité.</p></div>
+  <div class="lp-feat">
+    <div class="lp-fc"><div class="lp-ic"><svg class="lp-i"><use href="#i-leaf"/></svg></div><h3>Élevage</h3><p>Fiches animaux, lots, pesées et courbes de poids, mouvements et archivage.</p><div class="lp-chips"><span>Animaux</span><span>Lots</span><span>Pesées</span><span>Enclos</span></div></div>
+    <div class="lp-fc lp-alt"><div class="lp-ic"><svg class="lp-i"><use href="#i-heart"/></svg></div><h3>Santé &amp; vaccination</h3><p>Actes validés par le vétérinaire, protocoles, rappels en retard ou à venir.</p><div class="lp-chips"><span>Traitements</span><span>Rappels</span><span>WhatsApp</span></div></div>
+    <div class="lp-fc"><div class="lp-ic"><svg class="lp-i"><use href="#i-egg"/></svg></div><h3>Œufs &amp; alimentation</h3><p>Collecte en plateaux, taux de casse, consommation et coût d'aliment par lot.</p><div class="lp-chips"><span>Plateaux</span><span>Calibres</span><span>Coût/lot</span></div></div>
+    <div class="lp-fc lp-alt"><div class="lp-ic"><svg class="lp-i"><use href="#i-box"/></svg></div><h3>Stocks</h3><p>Entrées, sorties, inventaires, valorisation au prix moyen pondéré et alertes de seuil.</p><div class="lp-chips"><span>PMP</span><span>Seuils</span><span>Réceptions</span></div></div>
+    <div class="lp-fc"><div class="lp-ic"><svg class="lp-i"><use href="#i-cart"/></svg></div><h3>Achats &amp; ventes</h3><p>Demande, commande, réception, devis, livraison et factures PDF, toujours liés entre eux.</p><div class="lp-chips"><span>Devis</span><span>Livraisons</span><span>PDF</span></div></div>
+    <div class="lp-fc lp-alt"><div class="lp-ic"><svg class="lp-i"><use href="#i-wallet"/></svg></div><h3>Finance &amp; trésorerie</h3><p>Caisse, banque et Mobile Money, créances et dettes, paiements partiels.</p><div class="lp-chips"><span>Mobile Money</span><span>Créances</span><span>Caisse</span></div></div>
+    <div class="lp-fc"><div class="lp-ic"><svg class="lp-i"><use href="#i-users"/></svg></div><h3>Personnel &amp; tâches</h3><p>Fiches, présences, avances et paie, tâches assignées à l'équipe.</p><div class="lp-chips"><span>Présences</span><span>Paie</span><span>Tâches</span></div></div>
+    <div class="lp-fc lp-alt"><div class="lp-ic"><svg class="lp-i"><use href="#i-chart"/></svg></div><h3>Rapports</h3><p>Tableau de bord, rapports élevage, stocks, commercial et finance, rapport au propriétaire.</p><div class="lp-chips"><span>KPIs</span><span>Graphiques</span><span>Export</span></div></div>
+    <div class="lp-fc"><div class="lp-ic"><svg class="lp-i"><use href="#i-shield"/></svg></div><h3>Traçabilité &amp; audit</h3><p>Certificats numérotés par animal ou lot, journal des actions sensibles.</p><div class="lp-chips"><span>Certificats</span><span>Journal</span><span>Sauvegarde</span></div></div>
+  </div>
+</div></section>
 
-  <section class="closing">
-    <h2>Prêt à gérer votre ferme</h2>
-    <p *ngIf="!auth.isAuthenticated()">
-      Connectez-vous ou créez votre ferme pour démarrer.
-    </p>
-    <p *ngIf="auth.isAuthenticated()">
-      Session active — reprenez le pilotage de votre exploitation.
-    </p>
-    <div class="cta-row center" *ngIf="!auth.isAuthenticated(); else closingAuthed">
-      <a routerLink="/login" class="btn-primary">Connexion</a>
-      <a routerLink="/register" class="btn-secondary light">Créer une ferme</a>
+<section id="terrain"><div class="lp-wrap">
+  <div class="lp-offline">
+    <div><span class="lp-eyebrow">Sur le terrain</span><h2>Pas de réseau ? Aucun problème.</h2><p>L'application Android enregistre chaque saisie sur le téléphone et l'envoie dès le retour du réseau. Rien n'est perdu, rien n'est envoyé deux fois. Grands boutons, peu de texte à taper, pensée pour les téléphones d'entrée de gamme.</p>
+      <p style="font-size:15px;color:#fcd34d;margin-top:18px"><svg class="lp-i" style="vertical-align:-4px"><use href="#i-lock"/></svg> Les approbations financières se font uniquement en ligne.</p></div>
+    <div class="lp-steps">
+      <div class="lp-step"><div class="lp-n"><svg class="lp-i"><use href="#i-egg"/></svg></div><div><b>Collecte d'œufs · Lot P-12</b><small>38 plateaux · 06:45</small></div><span class="lp-st lp-st-ok">Synchronisé</span></div>
+      <div class="lp-step"><div class="lp-n"><svg class="lp-i"><use href="#i-heart"/></svg></div><div><b>Signalement · Toux, bâtiment B</b><small>En attente du vétérinaire</small></div><span class="lp-st lp-st-s">Envoi…</span></div>
+      <div class="lp-step"><div class="lp-n"><svg class="lp-i"><use href="#i-scale"/></svg></div><div><b>Pesée · 24 sujets</b><small>Moyenne 1,82 kg</small></div><span class="lp-st lp-st-p">En attente</span></div>
+      <div class="lp-step"><div class="lp-n"><svg class="lp-i"><use href="#i-box"/></svg></div><div><b>Sortie stock · Aliment 2 sacs</b><small>Magasin principal</small></div><span class="lp-st lp-st-p">En attente</span></div>
     </div>
-    <ng-template #closingAuthed>
-      <div class="cta-row center">
-        <a routerLink="/app" class="btn-primary">Retour à l’application</a>
-      </div>
-    </ng-template>
-  </section>
+  </div>
+</div></section>
 
-  <footer class="foot">
-    <span>FARM MANAGER</span>
-    <span>Gestion d’élevage · Bamako · FCFA</span>
-  </footer>
+<section id="roles" style="padding-top:0"><div class="lp-wrap">
+  <div class="lp-sec-head"><span class="lp-eyebrow">Rôles</span><h2>Chacun voit son espace, et seulement le sien</h2><p>Un compte peut cumuler plusieurs rôles. Les droits sont vérifiés par le serveur, pas seulement masqués à l'écran.</p></div>
+  <div class="lp-roles">
+    <div class="lp-role"><div class="lp-av" style="background:#ede9fe;color:#5b21b6">PR</div><b>Propriétaire</b><small>KPIs, résultats, factures, rapports</small></div>
+    <div class="lp-role lp-key"><div class="lp-av" style="background:var(--g100);color:var(--g800)">GE</div><b>Gérant</b><small>Seul à approuver achats et dépenses</small></div>
+    <div class="lp-role"><div class="lp-av" style="background:#e0f2fe;color:#075985">AD</div><b>Administrateur</b><small>Comptes, rôles, réglages</small></div>
+    <div class="lp-role"><div class="lp-av" style="background:var(--ochre-soft);color:var(--terra)">EL</div><b>Resp. élevage</b><small>Lots, pesées, équipe terrain</small></div>
+    <div class="lp-role"><div class="lp-av" style="background:var(--danger-soft);color:var(--danger)">VE</div><b>Vétérinaire</b><small>Actes, validations, rappels</small></div>
+    <div class="lp-role"><div class="lp-av" style="background:#f1f5f9;color:#334155">MA</div><b>Magasinier</b><small>Stocks, réceptions, sorties</small></div>
+    <div class="lp-role"><div class="lp-av" style="background:#dcfce7;color:#166534">CO</div><b>Comptable</b><small>Paiements autorisés, trésorerie</small></div>
+    <div class="lp-role"><div class="lp-av" style="background:#fce7f3;color:#9d174d">CM</div><b>Commercial</b><small>Clients, devis, livraisons</small></div>
+    <div class="lp-role"><div class="lp-av" style="background:#fef9c3;color:#854d0e">EM</div><b>Employé</b><small>Tâches, œufs, signalements</small></div>
+    <div class="lp-role" style="border-style:dashed"><div class="lp-av" style="background:#f4f4f5;color:#52525b">+</div><b>Multi-fermes</b><small>Un compte, plusieurs fermes isolées</small></div>
+  </div>
+  <div style="margin-top:40px">
+    <h3 style="font-size:20px;margin-bottom:16px;color:var(--g900)">Le circuit d'un achat</h3>
+    <div class="lp-flow">
+      <div class="lp-s">Demande<b>Ouvrier, magasinier…</b></div><svg class="lp-i"><use href="#i-arrow"/></svg>
+      <div class="lp-s lp-g">Approbation<b>Gérant uniquement</b></div><svg class="lp-i"><use href="#i-arrow"/></svg>
+      <div class="lp-s">Commande<b>Fournisseur</b></div><svg class="lp-i"><use href="#i-arrow"/></svg>
+      <div class="lp-s">Réception<b>Stock mis à jour</b></div><svg class="lp-i"><use href="#i-arrow"/></svg>
+      <div class="lp-s">Facture<b>Autorisée par le gérant</b></div><svg class="lp-i"><use href="#i-arrow"/></svg>
+      <div class="lp-s">Paiement<b>Enregistré par le comptable</b></div>
+    </div>
+  </div>
+</div></section>
+
+<section style="background:#fbfcfb;border-top:1px solid var(--line)"><div class="lp-wrap">
+  <div class="lp-pilot">
+    <div class="lp-pilot-img"><div class="lp-hut" style="left:60px"></div><div class="lp-tree" style="right:70px"></div><div class="lp-hut" style="left:200px;width:80px;height:55px;bottom:90px"></div>
+      <div class="lp-badge"><b>Ferme Familiale Assourita</b>Ferme pilote · Mali</div></div>
+    <div><span class="lp-eyebrow">Ferme pilote</span><h2 style="font-size:36px;color:var(--g900);margin:10px 0 14px">Né sur une vraie exploitation</h2>
+      <p style="color:var(--muted);font-size:17px;line-height:1.6;margin:0">FARM MANAGER est développé avec la Ferme Familiale Assourita, qui l'utilise au quotidien. Chaque écran répond à un besoin rencontré sur le terrain avant d'être proposé aux autres fermes.</p>
+      <div class="lp-stats"><div><b>Volailles</b><small>pondeuses et chair</small></div><div><b>Ruminants</b><small>bovins, ovins, caprins</small></div><div><b>Web + Android</b><small>bureau et terrain</small></div><div><b>Licence permanente</b><small>pour la ferme pilote</small></div></div>
+    </div>
+  </div>
+</div></section>
+
+<section id="tarifs"><div class="lp-wrap">
+  <div class="lp-sec-head lp-center"><span class="lp-eyebrow">Tarifs</span><h2>Une formule pour chaque ferme</h2><p>Payez par Mobile Money, virement ou espèces. Sans engagement.</p></div>
+  <div class="lp-prices">
+    <div class="lp-pc"><h3>Essai</h3><div class="lp-price">0 <small>FCFA</small></div><p>30 jours pour tout tester</p><ul><li><svg class="lp-i"><use href="#i-check"/></svg>Toutes les fonctionnalités</li><li><svg class="lp-i"><use href="#i-check"/></svg>3 utilisateurs</li><li><svg class="lp-i"><use href="#i-check"/></svg>Application mobile</li></ul><a class="lp-btn lp-btn-ghost" routerLink="/register">Commencer</a></div>
+    <div class="lp-pc lp-best"><span class="lp-tag" style="align-self:flex-start;background:#fcd34d;color:#78350f">Le plus choisi</span><h3 style="margin-top:12px">Mensuel</h3><div class="lp-price">15 000 <small>FCFA / mois</small></div><p>Pour une ferme en activité</p><ul><li><svg class="lp-i"><use href="#i-check"/></svg>Jusqu'à 10 utilisateurs</li><li><svg class="lp-i"><use href="#i-check"/></svg>Jusqu'à 2 000 animaux</li><li><svg class="lp-i"><use href="#i-check"/></svg>Hors ligne + notifications</li><li><svg class="lp-i"><use href="#i-check"/></svg>Factures PDF et rapports</li></ul><a class="lp-btn lp-btn-ochre" routerLink="/register">Choisir Mensuel</a></div>
+    <div class="lp-pc"><h3>Annuel</h3><div class="lp-price">150 000 <small>FCFA / an</small></div><p>2 mois offerts</p><ul><li><svg class="lp-i"><use href="#i-check"/></svg>Utilisateurs illimités</li><li><svg class="lp-i"><use href="#i-check"/></svg>Plusieurs fermes</li><li><svg class="lp-i"><use href="#i-check"/></svg>Support prioritaire</li><li><svg class="lp-i"><use href="#i-check"/></svg>Sauvegarde et restauration</li></ul><a class="lp-btn lp-btn-ghost" routerLink="/register">Choisir Annuel</a></div>
+  </div>
+  <p class="lp-note">Prix indicatifs : les tarifs définitifs sont fixés par l'administrateur de la plateforme.</p>
+</div></section>
+
+<section id="faq" style="padding-top:0"><div class="lp-wrap">
+  <div class="lp-sec-head"><span class="lp-eyebrow">Questions fréquentes</span><h2>Vous vous demandez…</h2></div>
+  <div class="lp-faq">
+    <div class="lp-q"><b>L'application marche-t-elle sans internet ?</b><p>Oui. Sur Android, les saisies sont gardées sur le téléphone puis envoyées automatiquement au retour du réseau.</p></div>
+    <div class="lp-q"><b>Mes données sont-elles visibles par d'autres fermes ?</b><p>Non. Chaque ferme est isolée, et l'équipe de la plateforme n'accède pas à vos données métier.</p></div>
+    <div class="lp-q"><b>Qui peut dépenser l'argent de la ferme ?</b><p>Personne sans l'accord du gérant. Le comptable enregistre ensuite le paiement autorisé.</p></div>
+    <div class="lp-q"><b>Comment je paie l'abonnement ?</b><p>Par Mobile Money, virement ou espèces. Le paiement est confirmé par l'équipe de la plateforme.</p></div>
+  </div>
+</div></section>
+
+<div class="lp-wrap"><div class="lp-cta">
+  <div><h2>Prêt à quitter le cahier papier ?</h2><p>Créez votre ferme en quelques minutes. Vous devenez gérant et invitez votre équipe.</p></div>
+  <div style="display:flex;gap:12px;flex-wrap:nowrap" class="lp-cta-btns">@if (auth.isAuthenticated()) {
+    <a class="lp-btn lp-btn-primary" routerLink="/app">Ouvrir l'application</a>
+  } @else {
+    <a class="lp-btn lp-btn-primary" routerLink="/register">Démarrer l'essai gratuit</a>
+  }<a class="lp-btn lp-btn-ghost" href="#faq" (click)="scrollTo($event, 'faq')"><svg class="lp-i"><use href="#i-whatsapp"/></svg> Nous écrire</a></div>
+</div></div>
+
+<footer><div class="lp-wrap">
+  <div class="lp-logo"><div class="lp-logo-mark"><svg class="lp-i"><use href="#i-leaf"/></svg></div>FARM MANAGER</div>
+  <div>Fait pour le Mali · Français · FCFA</div>
+  <div>© 2026 FARM MANAGER</div>
+</div></footer>
 </div>

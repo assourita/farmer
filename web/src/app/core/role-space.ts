@@ -126,6 +126,7 @@ export const ROLE_NAV_GROUPS: Record<string, NavGroup[]> = {
       items: [
         { path: '/app/invoices', label: 'Autoriser paiements', icon: 'shield-check', badge: 'payments' },
         { path: '/app/treasury', label: 'Trésorerie', icon: 'wallet' },
+        { path: '/app/payroll', label: 'Paie', icon: 'users' },
         { path: '/app/owner-reports', label: 'Rapport au propriétaire', icon: 'file-text' },
       ],
     },
@@ -179,7 +180,8 @@ export const ROLE_NAV_GROUPS: Record<string, NavGroup[]> = {
         { path: '/app/animals', label: 'Animaux', icon: 'leaf' },
         { path: '/app/batches', label: 'Lots', icon: 'layers' },
         { path: '/app/eggs', label: 'Œufs / ponte', icon: 'egg' },
-        { path: '/app/traceability', label: 'Mouvements & traçabilité', icon: 'arrow-left-right' },
+        { path: '/app/traceability', label: 'Pesées', icon: 'scale', query: { tab: 'pesees' } },
+        { path: '/app/traceability', label: 'Mouvements', icon: 'truck', query: { tab: 'mouvements' } },
       ],
     },
     {
@@ -203,9 +205,10 @@ export const ROLE_NAV_GROUPS: Record<string, NavGroup[]> = {
       title: 'Sanitaire',
       items: [
         { path: '/app/spaces/vet', label: 'Accueil', icon: 'home' },
+        { path: '/app/health', label: 'Actes à valider', icon: 'check', query: { tab: 'valider' } },
         { path: '/app/health', label: 'Actes de santé', icon: 'heart-pulse', query: { tab: 'actes' } },
         { path: '/app/health', label: 'Rappels vaccins', icon: 'calendar', query: { tab: 'rappels' }, badge: 'reminders' },
-        { path: '/app/health', label: 'Protocoles & calendrier', icon: 'file-text', query: { tab: 'calendrier' } },
+        { path: '/app/health', label: 'Protocoles', icon: 'file-text', query: { tab: 'calendrier' } },
         { path: '/app/animals', label: 'Fiches animaux', icon: 'leaf' },
       ],
     },
@@ -215,6 +218,7 @@ export const ROLE_NAV_GROUPS: Record<string, NavGroup[]> = {
         { path: '/app/tasks', label: 'Tâches sanitaires', icon: 'list' },
         { path: '/app/purchasing', label: 'Besoin médical', icon: 'package' },
         { path: '/app/traceability', label: 'Traçabilité', icon: 'file-text' },
+        { path: '/app/health', label: 'Messages WhatsApp / SMS', icon: 'message-circle', query: { tab: 'messages' } },
       ],
     },
   ],
@@ -242,8 +246,8 @@ export const ROLE_NAV_GROUPS: Record<string, NavGroup[]> = {
         { path: '/app/spaces/accountant', label: 'Accueil', icon: 'home' },
         { path: '/app/invoices', label: 'Factures', icon: 'file-text' },
         { path: '/app/treasury', label: 'Encaissements & trésorerie', icon: 'wallet' },
-        { path: '/app/partners', label: 'Créances & dettes', icon: 'bar-chart-3' },
-        { path: '/app/employees', label: 'Paie', icon: 'users', query: { tab: 'paie' } },
+        { path: '/app/receivables', label: 'Créances & dettes', icon: 'bar-chart-3' },
+        { path: '/app/payroll', label: 'Paie', icon: 'users' },
       ],
     },
     {

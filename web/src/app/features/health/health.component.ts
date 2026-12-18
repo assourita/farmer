@@ -1,7 +1,7 @@
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { DatePipe, NgFor, NgIf } from '@angular/common';
+import { DatePipe, DecimalPipe, NgFor, NgIf } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
@@ -16,13 +16,16 @@ import {
   HealthReminder,
   VaccinationProtocol,
 } from '../../core/models';
+import { downloadCsv, toCsv } from '../../core/csv';
 import {
+  DrawerComponent,
   EmptyStateComponent,
+  IconComponent,
   LoadingStateComponent,
-  PageHeaderComponent,
 } from '../../shared';
 
-type TabId = 'actes' | 'calendrier' | 'rappels';
+type TabId = 'actes' | 'valider' | 'rappels' | 'calendrier' | 'messages';
+const TABS: TabId[] = ['actes', 'valider', 'rappels', 'calendrier', 'messages'];
 
 @Component({
   selector: 'app-health',
@@ -31,9 +34,11 @@ type TabId = 'actes' | 'calendrier' | 'rappels';
     NgFor,
     NgIf,
     DatePipe,
+    DecimalPipe,
     ReactiveFormsModule,
     RouterLink,
-    PageHeaderComponent,
+    DrawerComponent,
+    IconComponent,
     LoadingStateComponent,
     EmptyStateComponent,
   ],
@@ -71,6 +76,58 @@ export class HealthComponent implements OnInit {
   readonly error = signal('');
   readonly message = signal('');
   readonly preparedUrl = signal('');
+  /** Panneau de saisie ouvert. */
+  readonly panel = signal<'' | 'acte' | 'protocole'>('');
+  readonly search = signal('');
+  readonly period = signal<'' | '30' | '90'>('');
+  readonly reminderWindow = signal<'late' | '7' | '30'>('late');
+  readonly validationTab = signal<'PENDING' | 'VALIDATED' | 'REJECTED'>('PENDING');
+  readonly selectedId = signal<string | null>(null);
+  readonly selectedLog = signal<HealthNotifyLog | null>(null);
+  readonly reviewNote = signal('');
+  readonly busy = signal(false);
+
+  readonly tabTitles: Record<TabId, { crumb: string; title: string; sub: string }> = {
+    actes: { crumb: 'Sanitaire / Actes', title: 'Actes de santé', sub: 'Observation, maladie, consultation, traitement, vaccination, intervention.' },
+    valider: { crumb: 'Sanitaire / Validation', title: 'Actes à valider', sub: 'Les actes sensibles restent en attente jusqu’à votre validation.' },
+    rappels: { crumb: 'Sanitaire / Rappels', title: 'Rappels de vaccination', sub: 'Générés à partir des protocoles et des actes.' },
+    calendrier: { crumb: 'Sanitaire / Protocoles', title: 'Protocoles de vaccination', sub: 'Intervalle, premier rappel et cible.' },
+    messages: { crumb: 'Organisation / Messages', title: 'Messages de rappel', sub: 'Préparés ici, envoyés par WhatsApp ou SMS.' },
+  };
+
+  /** Actes filtrés par recherche et période (le type est filtré au chargement). */
+  readonly visibleRecords = computed(() => {
+    const q = this.search().trim().toLowerCase();
+    const days = Number(this.period());
+    const since = days ? new Date(Date.now() - days * 86400000).toISOString().slice(0, 10) : '';
+    return this.records().filter((r) => {
+      if (since && r.recorded_at.slice(0, 10) < since) return false;
+      if (!q) return true;
+      return [r.animal_label, r.batch_label, r.diagnosis, r.medication, r.protocol_name, r.observations, r.symptoms]
+        .some((v) => (v || '').toLowerCase().includes(q));
+    });
+  });
+
+  readonly validationRows = computed(() =>
+    this.allRecords().filter((r) => (r.validation_status || 'VALIDATED') === this.validationTab())
+  );
+  readonly pendingCount = computed(
+    () => this.allRecords().filter((r) => r.validation_status === 'PENDING').length
+  );
+  readonly selected = computed(
+    () => this.allRecords().find((r) => r.id === this.selectedId()) || null
+  );
+
+  readonly lateReminders = computed(() => this.reminders().filter((r) => this.isOverdue(r.next_action_at)));
+  readonly windowReminders = computed(() => {
+    const w = this.reminderWindow();
+    if (w === 'late') return this.lateReminders();
+    const limit = new Date(Date.now() + Number(w) * 86400000).toISOString().slice(0, 10);
+    return this.reminders().filter(
+      (r) => r.next_action_at && !this.isOverdue(r.next_action_at) && r.next_action_at.slice(0, 10) <= limit
+    );
+  });
+  readonly allRecords = signal<HealthRecord[]>([]);
 
   readonly calendarFrom = signal(
     new Date(new Date().getFullYear(), new Date().getMonth(), 1)
@@ -118,7 +175,7 @@ export class HealthComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((q) => {
         const t = q.get('tab') as TabId | null;
-        if (t && (['actes','calendrier','rappels'] as string[]).includes(t) && t !== this.tab()) this.setTab(t);
+        if (t && (TABS as string[]).includes(t) && t !== this.tab()) this.setTab(t);
       });
   }
 
@@ -129,7 +186,88 @@ export class HealthComponent implements OnInit {
     this.error.set('');
     this.preparedUrl.set('');
     if (t === 'calendrier') this.loadCalendarAndProtocols();
-    if (t === 'rappels') this.loadRemindersAndNotify();
+    if (t === 'rappels' || t === 'messages') this.loadRemindersAndNotify();
+    this.selectedId.set(null);
+    this.selectedLog.set(null);
+  }
+
+  open(panel: 'acte' | 'protocole'): void {
+    this.message.set('');
+    this.error.set('');
+    this.panel.set(panel);
+  }
+
+  select(r: HealthRecord): void {
+    this.selectedId.set(r.id);
+    this.reviewNote.set('');
+  }
+
+  review(r: HealthRecord, decision: 'validate' | 'reject'): void {
+    if (!this.canManage() || this.busy()) return;
+    this.busy.set(true);
+    const note = this.reviewNote().trim();
+    const call =
+      decision === 'validate'
+        ? this.api.validateHealthRecord(r.id, note)
+        : this.api.rejectHealthRecord(r.id, note);
+    call.subscribe({
+      next: () => {
+        this.busy.set(false);
+        this.message.set(decision === 'validate' ? 'Acte validé.' : 'Acte rejeté.');
+        this.selectedId.set(null);
+        this.reload();
+      },
+      error: (err) => {
+        this.busy.set(false);
+        this.error.set(err?.error?.detail || 'Décision impossible.');
+      },
+    });
+  }
+
+  /** Jours avant (négatif) ou après (positif) l'échéance : J+3 = 3 jours de retard. */
+  dueTag(date: string | null | undefined): string {
+    if (!date) return '—';
+    const [y, m, d] = date.slice(0, 10).split('-').map(Number);
+    const now = new Date();
+    const diff = Math.round(
+      (new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() - new Date(y, m - 1, d).getTime()) / 86400000
+    );
+    if (diff === 0) return 'Aujourd’hui';
+    return diff > 0 ? `J+${diff}` : `J${diff}`;
+  }
+
+  appliesLabel(a: string): string {
+    return a === 'ANIMAL' ? 'Animaux' : a === 'BATCH' ? 'Lots' : 'Animaux + lots';
+  }
+
+  statusTone(status?: string): string {
+    if (status === 'PENDING') return 'badge amber';
+    if (status === 'REJECTED') return 'badge red';
+    return 'badge';
+  }
+
+  dueTone(date: string | null | undefined): string {
+    const tag = this.dueTag(date);
+    if (tag.startsWith('J+') || tag === 'Aujourd’hui') return 'badge red';
+    const n = Number(tag.replace('J', ''));
+    return n >= -3 ? 'badge amber' : 'badge grey';
+  }
+
+  exportCsv(): void {
+    const csv = toCsv<HealthRecord>(
+      [
+        { title: 'Date', value: (r) => r.recorded_at },
+        { title: 'Type', value: (r) => this.typeLabel(r.record_type) },
+        { title: 'Concerne', value: (r) => r.animal_label || r.batch_label },
+        { title: 'Diagnostic', value: (r) => r.diagnosis || r.protocol_name },
+        { title: 'Produit', value: (r) => r.medication },
+        { title: 'Coût (FCFA)', value: (r) => r.cost_xof },
+        { title: 'Par', value: (r) => r.validated_by || r.reported_by },
+        { title: 'Statut', value: (r) => this.validationLabel(r.validation_status) },
+      ],
+      this.visibleRecords()
+    );
+    downloadCsv('actes-sante', csv);
   }
 
   reload(): void {
@@ -154,6 +292,7 @@ export class HealthComponent implements OnInit {
     }).subscribe({
       next: (res) => {
         let list = res.records.results || [];
+        this.allRecords.set(list);
         if (this.reportOnly()) {
           list = list.filter((r) => r.record_type === 'OBSERVATION');
         }
@@ -255,6 +394,7 @@ export class HealthComponent implements OnInit {
               ? ` Prochain rappel : ${row.next_action_at}.`
               : '';
           this.message.set('Acte sanitaire enregistré.' + extra);
+          this.panel.set('');
           this.error.set('');
           this.form.patchValue({
             diagnosis: '',
@@ -286,6 +426,7 @@ export class HealthComponent implements OnInit {
       .subscribe({
         next: () => {
           this.message.set('Protocole vaccinal enregistré.');
+          this.panel.set('');
           this.error.set('');
           this.protocolForm.reset({
             species: '',

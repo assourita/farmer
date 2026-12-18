@@ -14,3 +14,8 @@
   justify-content: flex-end;
   gap: 0.5rem;
 }
+
+small.late {
+  color: var(--danger, #b42318);
+  font-weight: 600;
+}

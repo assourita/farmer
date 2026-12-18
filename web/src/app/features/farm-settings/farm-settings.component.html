@@ -1,96 +1,110 @@
-<section class="page farm-settings-page">
-  <app-page-header
-    eyebrow="Configuration"
-    title="Paramètres régionaux"
-    subtitle="Devise, formats, modes de paiement, numérotation et conversion plateaux — appliqués aux PDF, exports et paiements."
-  ></app-page-header>
+<section class="page dash farm-settings-page">
+  <header class="dash-head">
+    <div>
+      <p class="eyebrow">Configuration / Paramètres</p>
+      <h1>Paramètres de la ferme</h1>
+      <p class="sub">S’appliquent à tous les membres, aux PDF, aux exports et aux paiements.</p>
+    </div>
+  </header>
 
   <p class="error" *ngIf="error()">{{ error() }}</p>
   <p class="ok" *ngIf="message()">{{ message() }}</p>
   <app-loading-state *ngIf="loading()" message="Chargement…"></app-loading-state>
 
-  <form
-    class="panel"
-    *ngIf="!loading() && auth.hasPermission('farm.settings')"
-    [formGroup]="form"
-    (ngSubmit)="save()"
-  >
-    <h2>Localisation</h2>
-    <div class="grid">
-      <label>
-        Devise
-        <select formControlName="currency">
-          <option value="XOF">XOF (FCFA)</option>
-          <option value="XAF">XAF (FCFA CEMAC)</option>
-          <option value="EUR">EUR</option>
-          <option value="USD">USD</option>
-        </select>
-      </label>
-      <label>
-        Langue
-        <select formControlName="language">
-          <option value="fr">Français</option>
-          <option value="en">English</option>
-        </select>
-      </label>
-      <label>
-        Pays
-        <input formControlName="country" maxlength="2" />
-      </label>
-      <label>
-        Fuseau
-        <select formControlName="timezone">
-          <option value="Africa/Bamako">Africa/Bamako</option>
-          <option value="Africa/Abidjan">Africa/Abidjan</option>
-          <option value="Africa/Dakar">Africa/Dakar</option>
-          <option value="UTC">UTC</option>
-        </select>
-      </label>
-      <label>
-        Format de date
-        <select formControlName="date_format">
-          <option value="DD/MM/YYYY">JJ/MM/AAAA</option>
-          <option value="YYYY-MM-DD">AAAA-MM-JJ</option>
-          <option value="MM/DD/YYYY">MM/JJ/AAAA</option>
-        </select>
-      </label>
-      <label>
-        Œufs / plateau
-        <input type="number" min="1" formControlName="eggs_per_tray" />
-      </label>
-    </div>
+  <div class="g-3-2" *ngIf="!loading() && auth.hasPermission('farm.settings')">
+    <form class="card" [formGroup]="form" (ngSubmit)="save()">
+      <div class="card-h"><h2>Informations</h2></div>
+      <div class="two">
+        <label>
+          Nom de la ferme
+          <input [value]="auth.activeFarm()?.name || ''" readonly title="Le nom se modifie à la création de la ferme" />
+        </label>
+        <label>
+          Pays
+          <select formControlName="country">
+            <option *ngFor="let c of countries" [value]="c.code">{{ c.label }}</option>
+          </select>
+        </label>
+        <label>
+          Devise
+          <select formControlName="currency">
+            <option value="XOF">FCFA (XOF)</option>
+            <option value="XAF">FCFA CEMAC (XAF)</option>
+            <option value="EUR">Euro (EUR)</option>
+            <option value="USD">Dollar (USD)</option>
+          </select>
+        </label>
+        <label>Œufs par plateau <input type="number" min="1" inputmode="numeric" formControlName="eggs_per_tray" /></label>
+        <label>
+          Format de date
+          <select formControlName="date_format">
+            <option value="DD/MM/YYYY">JJ/MM/AAAA</option>
+            <option value="YYYY-MM-DD">AAAA-MM-JJ</option>
+            <option value="MM/DD/YYYY">MM/JJ/AAAA</option>
+          </select>
+        </label>
+        <label>
+          Langue
+          <select formControlName="language">
+            <option value="fr">Français</option>
+            <option value="en">English</option>
+          </select>
+        </label>
+        <label>
+          Fuseau horaire
+          <select formControlName="timezone">
+            <option value="Africa/Bamako">Bamako</option>
+            <option value="Africa/Abidjan">Abidjan</option>
+            <option value="Africa/Dakar">Dakar</option>
+            <option value="UTC">UTC</option>
+          </select>
+        </label>
+      </div>
 
-    <h2>Modes de paiement autorisés</h2>
-    <div class="chips">
-      <button
-        type="button"
-        *ngFor="let m of methods"
-        [class.active]="isMethodOn(m.code)"
-        (click)="toggleMethod(m.code)"
-      >
-        {{ m.label }}
-      </button>
-    </div>
+      <div>
+        <p class="field-title">Modes de paiement acceptés</p>
+        <div class="chips-pick">
+          <button type="button" *ngFor="let m of methods" [class.active]="isMethodOn(m.code)" (click)="toggleMethod(m.code)">
+            {{ m.label }}
+          </button>
+        </div>
+      </div>
 
-    <h2>Numérotation</h2>
-    <div class="checks">
-      <label>
-        <input type="checkbox" formControlName="invoice_numbering_auto" />
-        Factures automatiques
-      </label>
-      <label>
-        <input type="checkbox" formControlName="quote_numbering_auto" />
-        Devis automatiques
-      </label>
-    </div>
-    <p class="muted">
-      Si la numérotation auto est désactivée, le numéro doit être saisi à la
-      création.
-    </p>
+      <div>
+        <p class="field-title">Numérotation automatique</p>
+        <label class="check"><input type="checkbox" formControlName="invoice_numbering_auto" /> Factures</label>
+        <label class="check"><input type="checkbox" formControlName="quote_numbering_auto" /> Devis</label>
+        <p class="hint">Sans numérotation automatique, le numéro se saisit à la création.</p>
+      </div>
 
-    <button type="submit" [disabled]="saving() || form.invalid">
-      {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
-    </button>
-  </form>
+      <div class="form-end">
+        <button type="button" class="btn-o" (click)="cancel()">Annuler</button>
+        <button type="submit" class="btn-p" [disabled]="saving() || form.invalid">
+          <app-icon name="check" [size]="16"></app-icon> {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+        </button>
+      </div>
+    </form>
 
+    <section class="card">
+      <div class="card-h"><h2>Ferme et licence</h2></div>
+      <div class="kv"><span>Localité</span><strong>{{ auth.activeFarm()?.city || '—' }}{{ auth.activeFarm()?.region ? ', ' + auth.activeFarm()?.region : '' }}</strong></div>
+      <div class="kv"><span>Code ferme</span><strong>{{ auth.activeFarm()?.code || auth.activeFarm()?.slug || '—' }}</strong></div>
+      <div class="kv"><span>Statut</span><strong>{{ auth.activeFarm()?.status === 'ACTIVE' ? 'Active' : (auth.activeFarm()?.status || '—') }}</strong></div>
+      <div class="rw licence" *ngIf="auth.activeFarm()?.has_lifetime_license">
+        <span class="tile sm"><app-icon name="shield-check" [size]="16"></app-icon></span>
+        <div class="rw-main">
+          <strong>Licence permanente</strong>
+          <small>Ferme pilote · jamais suspendue</small>
+        </div>
+        <span class="badge">LIFETIME</span>
+      </div>
+      <div class="rw licence" *ngIf="!auth.activeFarm()?.has_lifetime_license">
+        <span class="tile sm amber"><app-icon name="shield" [size]="16"></app-icon></span>
+        <div class="rw-main">
+          <strong>Abonnement</strong>
+          <small>Géré par l’équipe de la plateforme</small>
+        </div>
+      </div>
+    </section>
+  </div>
 </section>

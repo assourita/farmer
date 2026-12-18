@@ -1,7 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { NgFor, NgIf, SlicePipe } from '@angular/common';
+import { DatePipe, DecimalPipe, NgFor, NgIf } from '@angular/common';
 import { forkJoin } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import { FarmApiService } from '../../core/farm-api.service';
@@ -11,12 +11,12 @@ import {
   HealthRecord,
   WeightRecord,
 } from '../../core/models';
-import { LabelPipe, TonePipe } from '../../shared/label.pipe';
+import { DrawerComponent, IconComponent, LabelPipe } from '../../shared';
 
 @Component({
   selector: 'app-animal-detail',
   standalone: true,
-  imports: [LabelPipe, TonePipe, NgIf, NgFor, RouterLink, ReactiveFormsModule, SlicePipe],
+  imports: [LabelPipe, NgIf, NgFor, DatePipe, DecimalPipe, RouterLink, ReactiveFormsModule, DrawerComponent, IconComponent],
   templateUrl: './animal-detail.component.html',
   styleUrl: './animal-detail.component.scss',
 })
@@ -40,6 +40,85 @@ export class AnimalDetailComponent implements OnInit {
   readonly loading = signal(true);
   readonly error = signal('');
   readonly message = signal('');
+  /** Panneau de saisie ouvert. */
+  readonly panel = signal<'' | 'edit' | 'health' | 'weight' | 'movement'>('');
+
+  private readonly todayIso = new Date().toLocaleDateString('sv');
+
+  /** Actes de santé, du plus récent au plus ancien. */
+  readonly history = computed(() =>
+    [...this.health()].sort((a, b) => b.recorded_at.localeCompare(a.recorded_at))
+  );
+
+  /** Traitement dont la prochaine action n'est pas encore passée. */
+  readonly ongoingTreatment = computed(
+    () =>
+      this.history().find(
+        (h) => h.record_type === 'TREATMENT' && h.next_action_at && h.next_action_at.slice(0, 10) >= this.todayIso
+      ) || null
+  );
+
+  readonly healthCost12m = computed(() => {
+    const since = new Date(Date.now() - 365 * 86400000).toLocaleDateString('sv');
+    return this.health()
+      .filter((h) => h.recorded_at.slice(0, 10) >= since)
+      .reduce((acc, h) => acc + (Number(h.cost_xof) || 0), 0);
+  });
+
+  readonly nextReminder = computed(
+    () =>
+      this.health()
+        .filter((h) => h.next_action_at && h.next_action_at.slice(0, 10) >= this.todayIso)
+        .sort((a, b) => a.next_action_at!.localeCompare(b.next_action_at!))[0] || null
+  );
+
+  readonly weightBars = computed(() => {
+    const pts = [...this.weights()]
+      .sort((a, b) => a.recorded_at.localeCompare(b.recorded_at))
+      .slice(-8)
+      .map((w) => ({ label: w.recorded_at.slice(8, 10) + '/' + w.recorded_at.slice(5, 7), kg: Number(w.weight_kg) }));
+    const max = Math.max(1, ...pts.map((p) => p.kg));
+    return pts.map((p) => ({ ...p, pct: Math.round((p.kg / max) * 100) }));
+  });
+
+  readonly sortedMovements = computed(() =>
+    [...this.movements()].sort((a, b) => b.moved_at.localeCompare(a.moved_at))
+  );
+
+  ageLabel(a: Animal): string {
+    let months = a.estimated_age_months;
+    if (months == null && a.birth_date) {
+      const b = new Date(a.birth_date);
+      const n = new Date();
+      months = (n.getFullYear() - b.getFullYear()) * 12 + n.getMonth() - b.getMonth();
+    }
+    if (months == null) return '';
+    return months >= 24 ? `${Math.floor(months / 12)} ans` : `${months} mois`;
+  }
+
+  actTitle(h: HealthRecord): string {
+    const type = this.typeLabel(h.record_type);
+    const what = h.medication || h.diagnosis || h.protocol_name || '';
+    return what ? `${type} · ${what}` : type;
+  }
+
+  typeLabel(t: string): string {
+    const map: Record<string, string> = {
+      OBSERVATION: 'Observation',
+      DISEASE: 'Maladie',
+      CONSULTATION: 'Consultation',
+      TREATMENT: 'Traitement',
+      VACCINATION: 'Vaccination',
+      INTERVENTION: 'Intervention',
+    };
+    return map[t] || t;
+  }
+
+  open(panel: 'edit' | 'health' | 'weight' | 'movement'): void {
+    this.message.set('');
+    this.error.set('');
+    this.panel.set(panel);
+  }
 
   readonly editForm = this.fb.nonNullable.group({
     name: [''],
@@ -59,6 +138,8 @@ export class AnimalDetailComponent implements OnInit {
     record_type: ['TREATMENT', Validators.required],
     diagnosis: [''],
     medication: [''],
+    cost_xof: [''],
+    next_action_at: [''],
     observations: [''],
   });
 
@@ -126,6 +207,7 @@ export class AnimalDetailComponent implements OnInit {
         next: (animal) => {
           this.animal.set(animal);
           this.message.set('Fiche mise à jour.');
+          this.panel.set('');
         },
         error: (e) => this.error.set(e?.error?.detail || 'Mise à jour refusée.'),
       });
@@ -145,6 +227,7 @@ export class AnimalDetailComponent implements OnInit {
       .subscribe({
         next: () => {
           this.message.set('Poids enregistré.');
+          this.panel.set('');
           this.weightForm.reset({ weight_kg: '', notes: '' });
           this.reload();
         },
@@ -163,15 +246,20 @@ export class AnimalDetailComponent implements OnInit {
         recorded_at: today,
         diagnosis: v.diagnosis,
         medication: v.medication,
+        cost_xof: v.cost_xof || null,
+        next_action_at: v.next_action_at || null,
         observations: v.observations,
       })
       .subscribe({
         next: () => {
           this.message.set('Acte sanitaire enregistré.');
+          this.panel.set('');
           this.healthForm.reset({
             record_type: 'TREATMENT',
             diagnosis: '',
             medication: '',
+            cost_xof: '',
+            next_action_at: '',
             observations: '',
           });
           this.reload();
@@ -195,6 +283,7 @@ export class AnimalDetailComponent implements OnInit {
       .subscribe({
         next: () => {
           this.message.set('Mouvement enregistré.');
+          this.panel.set('');
           this.movementForm.reset({
             movement_type: 'ENCLOSURE_TRANSFER',
             destination: '',

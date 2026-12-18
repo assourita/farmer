@@ -1,49 +1,68 @@
-<section class="page">
-  <app-page-header
-    eyebrow="Gouvernance"
-    title="Journal d’audit"
-    subtitle="Historique des décisions et opérations sensibles — consultation uniquement."
-  ></app-page-header>
+<section class="page dash">
+  <header class="dash-head">
+    <div>
+      <p class="eyebrow">Système / Audit</p>
+      <h1>Journal d’audit</h1>
+      <p class="sub">Utilisateur, date, ancienne et nouvelle valeur, motif.</p>
+    </div>
+    <div class="acts">
+      <button type="button" class="btn-o" (click)="reload()">
+        <app-icon name="refresh-cw" [size]="16"></app-icon> Actualiser
+      </button>
+      <button type="button" class="btn-o" (click)="exportCsv()" [disabled]="!filtered().length">
+        <app-icon name="file-text" [size]="16"></app-icon> Exporter
+      </button>
+    </div>
+  </header>
 
   <p class="error" *ngIf="error()">{{ error() }}</p>
   <app-loading-state *ngIf="loading()" message="Chargement du journal…"></app-loading-state>
 
   <ng-container *ngIf="!loading() && !error()">
-    <div class="toolbar">
-      <input
-        class="search"
-        type="search"
-        placeholder="Filtrer (action, entité, utilisateur)…"
-        [value]="query()"
-        (input)="query.set($any($event.target).value)"
-      />
-      <button type="button" class="ghost" (click)="reload()">Actualiser</button>
+    <div class="filters-row">
+      <input type="search" placeholder="Rechercher…" [value]="query()" (input)="query.set($any($event.target).value)" />
+      <select aria-label="Domaine" [value]="domain()" (change)="domain.set($any($event.target).value)">
+        <option value="">Domaine : tous</option>
+        <option *ngFor="let d of domains()" [value]="d">{{ domainLabel(d) }}</option>
+      </select>
+      <select aria-label="Utilisateur" [value]="user()" (change)="user.set($any($event.target).value)">
+        <option value="">Utilisateur : tous</option>
+        <option *ngFor="let u of users()" [value]="u">{{ u }}</option>
+      </select>
+      <select aria-label="Période" [value]="period()" (change)="period.set($any($event.target).value)">
+        <option value="1">Période : 24 heures</option>
+        <option value="7">Période : 7 jours</option>
+        <option value="30">Période : 30 jours</option>
+        <option value="">Période : tout</option>
+      </select>
     </div>
 
-    <div class="table-wrap" *ngIf="filtered().length; else empty">
-      <table>
+    <div class="table-wrap">
+      <table class="dt stack" *ngIf="filtered().length; else empty">
         <thead>
           <tr>
             <th>Date</th>
             <th>Utilisateur</th>
             <th>Action</th>
-            <th>Entité</th>
-            <th>Réf.</th>
+            <th>Objet</th>
+            <th>Avant → après</th>
+            <th>Motif</th>
           </tr>
         </thead>
         <tbody>
           <tr *ngFor="let l of filtered()">
-            <td>{{ l.created_at | date: 'dd/MM/yyyy HH:mm' }}</td>
-            <td>{{ l.username || '—' }}</td>
-            <td>{{ l.action }}</td>
-            <td>{{ l.entity_type }}</td>
-            <td class="mono">{{ l.entity_id | slice: 0:8 }}…</td>
+            <td data-label="Date">{{ l.created_at | date: 'dd/MM HH:mm' }}</td>
+            <td data-label="Utilisateur">{{ l.username || 'Système' }}</td>
+            <td data-label="Action">{{ actionLabel(l.action) }}</td>
+            <td data-label="Objet">{{ objectLabel(l) }}</td>
+            <td data-label="Avant → après" class="wrap">{{ change(l) }}</td>
+            <td data-label="Motif" class="wrap">{{ reason(l) || '—' }}</td>
           </tr>
         </tbody>
       </table>
+      <ng-template #empty>
+        <app-empty-state message="Aucune entrée sur ces critères."></app-empty-state>
+      </ng-template>
     </div>
-    <ng-template #empty>
-      <app-empty-state message="Aucune entrée d’audit."></app-empty-state>
-    </ng-template>
   </ng-container>
 </section>
