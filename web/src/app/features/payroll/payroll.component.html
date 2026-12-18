@@ -63,7 +63,7 @@
     Les versements de salaires et d’avances sont faits par le gérant.
   </p>
 
-  <section class="card" *ngIf="!loading() && !failed()">
+  <div class="table-wrap" *ngIf="!loading() && !failed()">
     <table class="stack" *ngIf="rows().length; else none">
       <thead>
         <tr>
@@ -115,7 +115,7 @@
     <ng-template #none>
       <p class="empty-line">Aucun employé actif. Ajoutez les fiches dans Employés.</p>
     </ng-template>
-  </section>
+  </div>
 
   <app-drawer
     title="Verser les salaires"

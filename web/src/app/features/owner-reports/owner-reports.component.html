@@ -37,7 +37,7 @@
           <th>Période</th>
           <th>Envoyé</th>
           <th class="num">Ventes</th>
-          <th class="num">Dépenses</th>
+          <th class="num">Fournisseurs payés</th>
           <th>Statut</th>
         </tr>
       </thead>
@@ -52,7 +52,7 @@
           <td data-label="Période">{{ r.period_start | date: 'dd/MM' }} – {{ r.period_end | date: 'dd/MM/yy' }}</td>
           <td data-label="Envoyé">{{ r.submitted_at ? (r.submitted_at | date: 'dd/MM') : '—' }}</td>
           <td data-label="Ventes" class="num">{{ sales(r) | number: '1.0-0' }}</td>
-          <td data-label="Dépenses" class="num">{{ expenses(r) | number: '1.0-0' }}</td>
+          <td data-label="Fournisseurs payés" class="num">{{ expenses(r) | number: '1.0-0' }}</td>
           <td data-label="Statut">
             <span class="badge" [class.grey]="r.status !== 'SUBMITTED'" [class.blue]="r.status === 'SUBMITTED'">
               {{ statusLabel(r.status) }}
@@ -78,7 +78,7 @@
       <ng-container *ngIf="snap(r) as s">
         <dl class="facts">
           <div><dt>Ventes encaissées</dt><dd>{{ sales(r) | number: '1.0-0' }} FCFA</dd></div>
-          <div><dt>Dépenses payées</dt><dd>{{ expenses(r) | number: '1.0-0' }} FCFA</dd></div>
+          <div><dt>Fournisseurs payés</dt><dd>{{ expenses(r) | number: '1.0-0' }} FCFA</dd></div>
           <div *ngIf="s['finance']?.['tresorerie_xof'] != null">
             <dt>Trésorerie</dt><dd>{{ s['finance']?.['tresorerie_xof'] | number: '1.0-0' }} FCFA</dd>
           </div>

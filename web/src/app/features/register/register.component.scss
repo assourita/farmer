@@ -335,3 +335,40 @@ label {
     flex-wrap: wrap;
   }
 }
+
+/* Téléphone : bandeau compact pour que le formulaire soit visible sans défiler. */
+@media (max-width: 700px) {
+  .auth-aside {
+    gap: 0.75rem;
+    padding: 1rem 1.1rem;
+  }
+
+  .aside-body {
+    h1 {
+      margin: 0;
+      font-size: 1.35rem;
+    }
+
+    > p:not(.eyebrow),
+    .eyebrow {
+      display: none;
+    }
+  }
+
+  .step-rail {
+    gap: 0.35rem;
+    margin-top: 0.6rem;
+
+    li {
+      font-size: 0;
+    }
+
+    li.active {
+      font-size: 0.85rem;
+    }
+  }
+
+  .back {
+    display: none;
+  }
+}

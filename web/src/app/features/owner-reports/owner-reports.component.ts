@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DatePipe, DecimalPipe, NgFor, NgIf } from '@angular/common';
 import { AuthService } from '../../core/auth.service';
@@ -35,7 +35,7 @@ function iso(d: Date): string {
   templateUrl: './owner-reports.component.html',
   styleUrl: './owner-reports.component.scss',
 })
-export class OwnerReportsComponent {
+export class OwnerReportsComponent implements OnInit {
   private readonly api = inject(FarmApiService);
   private readonly auth = inject(AuthService);
   private readonly fb = inject(FormBuilder);
@@ -72,11 +72,15 @@ export class OwnerReportsComponent {
     { title: 'Fin', value: (r) => r.period_end },
     { title: 'Envoyé le', value: (r) => r.submitted_at?.slice(0, 10) },
     { title: 'Ventes (FCFA)', value: (r) => this.sales(r) },
-    { title: 'Dépenses (FCFA)', value: (r) => this.expenses(r) },
+    { title: 'Fournisseurs payés (FCFA)', value: (r) => this.expenses(r) },
     { title: 'Statut', value: (r) => this.statusLabel(r.status) },
     { title: 'Difficultés', value: (r) => r.difficulties },
     { title: 'Recommandations', value: (r) => r.recommendations },
   ];
+
+  ngOnInit(): void {
+    this.reports.reload();
+  }
 
   open(r: OwnerPeriodicReport): void {
     this.selected.set(r);

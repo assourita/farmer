@@ -68,7 +68,12 @@ tr.clickable {
 }
 
 .segmented {
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+
+  button {
+    padding: 0.35rem 0.7rem;
+    white-space: nowrap;
+  }
 }
 
 .facts {

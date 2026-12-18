@@ -17,9 +17,9 @@
   </header>
 
   <p class="muted" *ngIf="!canManage()">Accès réservé à la gestion des comptes et rôles.</p>
-  <p class="muted" *ngIf="loading()">Chargement des comptes…</p>
+  <p class="muted" *ngIf="loading() && !members().length">Chargement des comptes…</p>
 
-  <ng-container *ngIf="canManage() && !loading()">
+  <ng-container *ngIf="canManage() && (members().length || !loading())">
     <nav class="utabs" aria-label="Statut des comptes">
       <button type="button" [class.active]="filterStatus() === 'active'" (click)="filterStatus.set('active')">
         Actifs <span class="count">{{ activeCount() }}</span>

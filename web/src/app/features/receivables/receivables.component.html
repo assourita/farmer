@@ -66,7 +66,6 @@
             <th>Client</th>
             <th class="num">Factures</th>
             <th class="num">Solde</th>
-            <th *ngIf="canCollect()"></th>
           </tr>
         </thead>
         <tbody>
@@ -78,9 +77,9 @@
               </small>
             </td>
             <td class="num">{{ c.invoices }}</td>
-            <td class="num">{{ c.due | number: '1.0-0' }}</td>
-            <td class="act" *ngIf="canCollect()">
-              <button type="button" class="ghost" (click)="collect(c.partnerId)">Encaisser</button>
+            <td class="num">
+              {{ c.due | number: '1.0-0' }}
+              <button type="button" class="link" *ngIf="canCollect()" (click)="collect(c.partnerId)">Encaisser</button>
             </td>
           </tr>
         </tbody>

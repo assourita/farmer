@@ -31,7 +31,7 @@
         <span class="kpi-body">
           <span class="kpi-label">Animaux</span>
           <strong class="kpi-value">{{ d.totals.animals_total | number: '1.0-0' }}</strong>
-          <span class="kpi-hint down" *ngIf="d.totals.animals_sick">{{ d.totals.animals_sick }} malades</span>
+          <span class="kpi-hint down" *ngIf="d.totals.animals_sick">{{ d.totals.animals_sick }} malade{{ d.totals.animals_sick > 1 ? 's' : '' }}</span>
         </span>
       </div>
       <div class="kpi">
@@ -83,7 +83,7 @@
             <td data-label="Formule">{{ f.plan_label || '—' }}</td>
             <td data-label="Animaux" class="num">
               {{ f.animals_total | number: '1.0-0' }}
-              <small class="warn" *ngIf="f.animals_sick">{{ f.animals_sick }} malades</small>
+              <small class="warn" *ngIf="f.animals_sick">{{ f.animals_sick }} malade{{ f.animals_sick > 1 ? 's' : '' }}</small>
             </td>
             <td data-label="Membres" class="num">{{ f.members_count ?? '—' }}</td>
             <td data-label="Résultat mois" class="num" [class.neg]="num(f.month_result_xof) < 0" [class.pos]="num(f.month_result_xof) > 0">

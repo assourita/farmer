@@ -30,7 +30,7 @@
         (change)="people.setFilter('status', $any($event.target).value)"
       >
         <option value="">Tous les statuts</option>
-        <option *ngFor="let s of statuses" [value]="s">{{ statusLabel(s) }}</option>
+        <option *ngFor="let s of statuses" [value]="s" [selected]="people.filters()['status'] === s">{{ statusLabel(s) }}</option>
       </select>
     </app-list-tools>
 
@@ -123,7 +123,7 @@
                   [class.active]="attendanceOf(e.id) === s"
                   (click)="mark(e.id, s)"
                 >
-                  {{ attendanceLabel(s) }}
+                  {{ s === 'HALF' ? 'Demi' : attendanceLabel(s) }}
                 </button>
               </div>
               <ng-template #readOnly>{{ attendanceLabel(attendanceOf(e.id)) }}</ng-template>
