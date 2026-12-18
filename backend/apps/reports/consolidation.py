@@ -13,7 +13,40 @@ from apps.livestock.models import Animal
 from apps.permissions.models import Role
 from apps.permissions.services import membership_role_codes
 from apps.tasks.models import Task
-from apps.treasury.models import CashAccount
+from apps.treasury.models import CashAccount, FinancialTransaction
+
+
+def _plan_label(farm) -> str:
+    """Formule commerciale de la ferme : abonnement en cours, sinon licence."""
+    from apps.subscriptions.models import License, Subscription
+
+    sub = (
+        Subscription.objects.filter(farm=farm)
+        .exclude(status__in=("CANCELLED", "EXPIRED"))
+        .select_related("plan")
+        .order_by("-starts_at")
+        .first()
+    )
+    if sub:
+        return sub.plan.name
+    lic = License.objects.filter(farm=farm).first()
+    return lic.get_license_type_display() if lic else ""
+
+
+def _month_flows(farm) -> tuple[Decimal, Decimal]:
+    """Entrées et sorties de trésorerie du mois en cours, hors transferts internes."""
+    start = timezone.localtime().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    qs = FinancialTransaction.objects.filter(farm=farm, occurred_at__gte=start).exclude(
+        category="TRANSFER"
+    )
+    flows = {
+        row["tx_type"]: row["total"] or Decimal("0")
+        for row in qs.values("tx_type").annotate(total=Sum("amount_xof"))
+    }
+    return (
+        flows.get(FinancialTransaction.TxType.IN, Decimal("0")),
+        flows.get(FinancialTransaction.TxType.OUT, Decimal("0")),
+    )
 
 
 def _owned_memberships(*, user):
@@ -63,6 +96,8 @@ def farm_snapshot(*, farm) -> dict:
     overdue_tasks = Task.objects.filter(
         farm=farm, status=Task.Status.OVERDUE
     ).count()
+    members = FarmMembership.objects.filter(farm=farm, is_active=True).count()
+    month_in, month_out = _month_flows(farm)
 
     return {
         "farm_id": str(farm.id),
@@ -78,6 +113,11 @@ def farm_snapshot(*, farm) -> dict:
         "payable_xof": str(payable.quantize(Decimal("1"))),
         "low_stock_count": low_stock,
         "overdue_tasks": overdue_tasks,
+        "members_count": members,
+        "plan_label": _plan_label(farm),
+        "month_in_xof": str(month_in.quantize(Decimal("1"))),
+        "month_out_xof": str(month_out.quantize(Decimal("1"))),
+        "month_result_xof": str((month_in - month_out).quantize(Decimal("1"))),
     }
 
 
@@ -93,6 +133,8 @@ def owner_consolidation(*, user) -> dict:
         "payable_xof": Decimal("0"),
         "low_stock_count": 0,
         "overdue_tasks": 0,
+        "members_count": 0,
+        "month_result_xof": Decimal("0"),
     }
     for m in memberships:
         snap = farm_snapshot(farm=m.farm)
@@ -107,6 +149,8 @@ def owner_consolidation(*, user) -> dict:
         totals["payable_xof"] += Decimal(snap["payable_xof"])
         totals["low_stock_count"] += snap["low_stock_count"]
         totals["overdue_tasks"] += snap["overdue_tasks"]
+        totals["members_count"] += snap["members_count"]
+        totals["month_result_xof"] += Decimal(snap["month_result_xof"])
 
     return {
         "generated_at": timezone.now().isoformat(),
@@ -116,5 +160,6 @@ def owner_consolidation(*, user) -> dict:
             "treasury_xof": str(totals["treasury_xof"].quantize(Decimal("1"))),
             "receivable_xof": str(totals["receivable_xof"].quantize(Decimal("1"))),
             "payable_xof": str(totals["payable_xof"].quantize(Decimal("1"))),
+            "month_result_xof": str(totals["month_result_xof"].quantize(Decimal("1"))),
         },
     }

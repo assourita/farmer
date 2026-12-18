@@ -15,7 +15,44 @@ from apps.permissions.rbac import HasFarmPermission
 
 from .models import SalesOrder, SalesQuote
 from .serializers import SalesOrderSerializer, SalesQuoteSerializer
+from .quick import QuickSaleSerializer, quick_sale, sales_catalog
 from .services import create_customer_invoice_from_order
+
+
+class QuickSaleView(APIView):
+    """Vente en un écran : commande, livraison et facture client."""
+
+    permission_classes = [IsAuthenticated, HasFarmPermission]
+    required_any_permissions = ("sales.manage",)
+
+    def post(self, request):
+        farm = get_request_farm(request)
+        ser = QuickSaleSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        try:
+            order, delivery, invoice = quick_sale(
+                farm=farm, user=request.user, **ser.validated_data
+            )
+        except ValueError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(
+            {
+                "order": SalesOrderSerializer(order).data,
+                "delivery_number": delivery.number,
+                "invoice": InvoiceSerializer(invoice).data,
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class SalesCatalogView(APIView):
+    """Produits avec stock vendable, et lots d'animaux disponibles."""
+
+    permission_classes = [IsAuthenticated, HasFarmPermission]
+    required_any_permissions = ("sales.view", "sales.manage")
+
+    def get(self, request):
+        return Response(sales_catalog(farm=get_request_farm(request)))
 
 
 class SalesQuoteListCreateView(FarmQuerysetMixin, generics.ListCreateAPIView):

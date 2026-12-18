@@ -1,4 +1,9 @@
-from django.db.models import F
+from datetime import timedelta
+from decimal import Decimal
+
+from django.db.models import DecimalField, F, OuterRef, Subquery, Sum, Value
+from django.db.models.functions import Coalesce
+from django.utils import timezone
 from rest_framework import generics, status
 from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
@@ -17,6 +22,27 @@ from .serializers import (
 )
 from .services import apply_physical_inventory, apply_stock_movement
 
+CONSUMPTION_DAYS = 30
+
+
+def with_consumption(qs):
+    """Ajoute out_30d : quantités sorties sur les 30 derniers jours."""
+    since = timezone.now() - timedelta(days=CONSUMPTION_DAYS)
+    out = (
+        StockMovement.objects.filter(
+            item=OuterRef("pk"),
+            movement_type=StockMovement.MovementType.OUT,
+            moved_at__gte=since,
+        )
+        .values("item")
+        .annotate(total=Sum("quantity"))
+        .values("total")
+    )
+    dec = DecimalField(max_digits=14, decimal_places=3)
+    return qs.annotate(
+        out_30d=Coalesce(Subquery(out, output_field=dec), Value(Decimal("0")), output_field=dec)
+    )
+
 
 class InventoryItemListCreateView(FarmQuerysetMixin, generics.ListCreateAPIView):
     permission_classes = [IsAuthenticated, HasFarmPermission]
@@ -27,6 +53,9 @@ class InventoryItemListCreateView(FarmQuerysetMixin, generics.ListCreateAPIView)
     serializer_class = InventoryItemSerializer
     queryset = InventoryItem.objects.all()
     filterset_fields = ("category", "is_active")
+
+    def get_queryset(self):
+        return with_consumption(super().get_queryset())
     search_fields = ("code", "name", "location")
 
     def perform_create(self, serializer):
@@ -63,10 +92,12 @@ class LowStockListView(FarmQuerysetMixin, generics.ListAPIView):
 
     def get_queryset(self):
         farm = self.get_farm()
-        return InventoryItem.objects.filter(
-            farm=farm,
-            is_active=True,
-            quantity_on_hand__lte=F("alert_threshold"),
+        return with_consumption(
+            InventoryItem.objects.filter(
+                farm=farm,
+                is_active=True,
+                quantity_on_hand__lte=F("alert_threshold"),
+            )
         )
 
 

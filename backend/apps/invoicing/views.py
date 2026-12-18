@@ -1,3 +1,4 @@
+from django.utils import timezone
 from rest_framework import generics
 from rest_framework.permissions import IsAuthenticated
 
@@ -18,6 +19,19 @@ class InvoiceListCreateView(FarmQuerysetMixin, generics.ListCreateAPIView):
     queryset = Invoice.objects.prefetch_related("items").select_related("partner")
     filterset_fields = ("invoice_type", "status", "partner")
     search_fields = ("number", "partner__name")
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        if self.request.query_params.get("overdue") in ("1", "true"):
+            qs = qs.filter(
+                due_at__lt=timezone.localdate(),
+                status__in=(Invoice.Status.ISSUED, Invoice.Status.PARTIALLY_PAID),
+            )
+        if self.request.query_params.get("open") in ("1", "true"):
+            qs = qs.filter(
+                status__in=(Invoice.Status.ISSUED, Invoice.Status.PARTIALLY_PAID)
+            )
+        return qs
 
     def get_serializer_context(self):
         ctx = super().get_serializer_context()

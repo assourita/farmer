@@ -29,6 +29,8 @@ class InvoiceSerializer(serializers.ModelSerializer):
         max_digits=14, decimal_places=0, read_only=True
     )
     partner_name = serializers.CharField(source="partner.name", read_only=True)
+    partner_phone = serializers.CharField(source="partner.phone", read_only=True)
+    days_overdue = serializers.SerializerMethodField()
 
     class Meta:
         model = Invoice
@@ -39,6 +41,8 @@ class InvoiceSerializer(serializers.ModelSerializer):
             "status",
             "partner",
             "partner_name",
+            "partner_phone",
+            "days_overdue",
             "purchase_order",
             "sales_order",
             "delivery_note",
@@ -65,6 +69,17 @@ class InvoiceSerializer(serializers.ModelSerializer):
             "created_at",
         )
         extra_kwargs = {"number": {"required": False, "allow_blank": True}}
+
+    def get_days_overdue(self, obj) -> int:
+        """Jours de retard après l'échéance, 0 si payée, annulée ou pas échue."""
+        from django.utils import timezone
+
+        if not obj.due_at or obj.status not in (
+            Invoice.Status.ISSUED,
+            Invoice.Status.PARTIALLY_PAID,
+        ):
+            return 0
+        return max((timezone.localdate() - obj.due_at).days, 0)
 
     def create(self, validated_data):
         from apps.farms.regional import get_farm_settings

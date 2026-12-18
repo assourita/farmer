@@ -50,6 +50,7 @@ class TransactionListView(FarmQuerysetMixin, generics.ListAPIView):
     serializer_class = FinancialTransactionSerializer
     queryset = FinancialTransaction.objects.select_related("account")
     filterset_fields = ("account", "tx_type")
+    search_fields = ("reference", "notes", "category")
 
 
 class TransferView(APIView):

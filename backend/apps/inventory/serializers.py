@@ -1,3 +1,6 @@
+import math
+from decimal import Decimal
+
 from rest_framework import serializers
 
 from apps.common.api import assert_same_farm
@@ -7,6 +10,9 @@ from .models import InventoryItem, StockMovement
 
 class InventoryItemSerializer(serializers.ModelSerializer):
     is_low_stock = serializers.BooleanField(read_only=True)
+    avg_daily_out = serializers.SerializerMethodField()
+    days_left = serializers.SerializerMethodField()
+    suggested_qty = serializers.SerializerMethodField()
 
     class Meta:
         model = InventoryItem
@@ -24,6 +30,9 @@ class InventoryItemSerializer(serializers.ModelSerializer):
             "is_active",
             "notes",
             "is_low_stock",
+            "avg_daily_out",
+            "days_left",
+            "suggested_qty",
             "created_at",
             "updated_at",
         )
@@ -34,6 +43,31 @@ class InventoryItemSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         )
+
+
+    # Consommation : moyenne des sorties sur 30 jours (si la liste l'a calculée).
+    def _avg(self, obj):
+        out = getattr(obj, "out_30d", None)
+        if out is None:
+            return None
+        return Decimal(out) / 30
+
+    def get_avg_daily_out(self, obj):
+        avg = self._avg(obj)
+        return None if avg is None else str(avg.quantize(Decimal("0.01")))
+
+    def get_days_left(self, obj):
+        avg = self._avg(obj)
+        if not avg:
+            return None
+        return int(Decimal(obj.quantity_on_hand) / avg)
+
+    def get_suggested_qty(self, obj):
+        """Assez pour 30 jours de consommation, et au moins deux fois le seuil."""
+        avg = self._avg(obj) or Decimal("0")
+        target = max(Decimal(obj.alert_threshold) * 2, avg * 30)
+        need = target - Decimal(obj.quantity_on_hand)
+        return math.ceil(need) if need > 0 else 0
 
 
 class StockMovementSerializer(serializers.ModelSerializer):

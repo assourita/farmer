@@ -28,6 +28,8 @@ class OwnerPeriodicReportListCreateView(FarmQuerysetMixin, generics.ListCreateAP
     required_any_permissions = ("reports.view", "reports.owner_submit")
     serializer_class = OwnerPeriodicReportSerializer
     queryset = OwnerPeriodicReport.objects.select_related("created_by")
+    filterset_fields = ("status",)
+    search_fields = ("title",)
 
     def get_queryset(self):
         qs = super().get_queryset()
