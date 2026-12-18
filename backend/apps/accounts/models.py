@@ -18,6 +18,16 @@ class User(AbstractUser):
         help_text="Mot de passe provisoire : à remplacer à la prochaine connexion.",
     )
 
+    two_factor_enabled = models.BooleanField(
+        default=False,
+        help_text="Code à usage unique envoyé par SMS / WhatsApp à chaque connexion.",
+    )
+    two_factor_channel = models.CharField(
+        max_length=16,
+        choices=[("SMS", "SMS"), ("WHATSAPP", "WhatsApp")],
+        default="WHATSAPP",
+    )
+
     class Meta:
         ordering = ["username"]
 

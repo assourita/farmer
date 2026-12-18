@@ -45,13 +45,25 @@ class UserSerializer(serializers.ModelSerializer):
             "phone",
             "is_platform_admin",
             "must_change_password",
+            "two_factor_enabled",
+            "two_factor_channel",
+            "two_factor_suggested",
         )
         read_only_fields = (
             "id",
             "username",
             "is_platform_admin",
             "must_change_password",
+            "two_factor_enabled",
+            "two_factor_channel",
         )
+
+    two_factor_suggested = serializers.SerializerMethodField()
+
+    def get_two_factor_suggested(self, user) -> bool:
+        from .twofactor import should_suggest
+
+        return should_suggest(user)
 
 
 class ProfileUpdateSerializer(serializers.ModelSerializer):
@@ -95,4 +107,18 @@ class PasswordResetSerializer(serializers.Serializer):
 
 class PasswordChangeSerializer(serializers.Serializer):
     current_password = serializers.CharField(max_length=128, trim_whitespace=False)
+    password = serializers.CharField(max_length=128, trim_whitespace=False)
+
+
+class TwoFactorVerifySerializer(serializers.Serializer):
+    challenge = serializers.CharField(max_length=512)
+    code = serializers.CharField(max_length=12)
+
+
+class TwoFactorSetupSerializer(serializers.Serializer):
+    phone = serializers.CharField(max_length=32, required=False, allow_blank=True)
+    channel = serializers.ChoiceField(choices=["SMS", "WHATSAPP"], default="WHATSAPP")
+
+
+class TwoFactorDisableSerializer(serializers.Serializer):
     password = serializers.CharField(max_length=128, trim_whitespace=False)

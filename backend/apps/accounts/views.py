@@ -3,6 +3,7 @@ from rest_framework import generics, permissions, serializers
 from rest_framework.exceptions import Throttled
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from rest_framework_simplejwt.exceptions import InvalidToken, TokenError
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from .passwords import email_enabled, request_reset, user_from_reset_link
@@ -19,8 +20,18 @@ from .serializers import (
     PasswordResetSerializer,
     ProfileUpdateSerializer,
     RegisterSerializer,
+    TwoFactorDisableSerializer,
+    TwoFactorSetupSerializer,
+    TwoFactorVerifySerializer,
     UserSerializer,
     check_new_password,
+)
+from .twofactor import (
+    ChallengeError,
+    resend_allowed,
+    start_challenge,
+    user_from_challenge,
+    verify_challenge,
 )
 
 User = get_user_model()
@@ -57,7 +68,122 @@ class LoginView(TokenObtainPairView):
             raise Throttled(
                 wait=wait, detail="Trop de tentatives de connexion."
             )
-        return super().post(request, *args, **kwargs)
+        serializer = self.get_serializer(data=request.data)
+        try:
+            serializer.is_valid(raise_exception=True)
+        except TokenError as exc:
+            raise InvalidToken(exc.args[0]) from exc
+        user = serializer.user
+        if user.two_factor_enabled:
+            # Mot de passe correct : les jetons ne partent qu'après le code.
+            return Response({"two_factor_required": True, **start_challenge(user)})
+        return Response(serializer.validated_data)
+
+
+def _tokens_for(user) -> dict:
+    refresh = LoginTokenObtainPairSerializer.get_token(user)
+    return {
+        "access": str(refresh.access_token),
+        "refresh": str(refresh),
+        "must_change_password": user.must_change_password,
+    }
+
+
+class TwoFactorVerifyView(APIView):
+    """Second temps de la connexion : échange le code contre les jetons."""
+
+    permission_classes = [permissions.AllowAny]
+    authentication_classes = []
+    throttle_classes = [PasswordResetThrottle]
+
+    def post(self, request):
+        serializer = TwoFactorVerifySerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            user_id = verify_challenge(
+                serializer.validated_data["challenge"], serializer.validated_data["code"]
+            )
+        except ChallengeError as exc:
+            raise serializers.ValidationError({"detail": str(exc)}) from exc
+        user = User.objects.filter(pk=user_id, is_active=True).first()
+        if user is None:
+            raise serializers.ValidationError({"detail": "Compte désactivé."})
+        from django.contrib.auth.models import update_last_login
+
+        update_last_login(None, user)
+        return Response(_tokens_for(user))
+
+
+class TwoFactorResendView(APIView):
+    permission_classes = [permissions.AllowAny]
+    authentication_classes = []
+    throttle_classes = [PasswordResetThrottle]
+
+    def post(self, request):
+        challenge = str(request.data.get("challenge") or "")
+        user, purpose = user_from_challenge(challenge)
+        if user is None:
+            raise serializers.ValidationError({"detail": "Code expiré. Reconnectez-vous."})
+        if not resend_allowed(challenge):
+            raise Throttled(wait=30, detail="Patientez avant de redemander un code.")
+        return Response(start_challenge(user, purpose or "login"))
+
+
+class TwoFactorSetupView(APIView):
+    """Étape 1 de l'activation : enregistre le numéro et envoie un code."""
+
+    throttle_classes = [PasswordResetThrottle]
+
+    def post(self, request):
+        serializer = TwoFactorSetupSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = request.user
+        phone = (serializer.validated_data.get("phone") or "").strip()
+        if phone:
+            user.phone = phone
+        if not user.phone:
+            raise serializers.ValidationError(
+                {"phone": "Indiquez le numéro qui recevra les codes."}
+            )
+        user.two_factor_channel = serializer.validated_data["channel"]
+        user.save(update_fields=["phone", "two_factor_channel"])
+        return Response(start_challenge(user, purpose="setup"))
+
+
+class TwoFactorConfirmView(APIView):
+    throttle_classes = [PasswordResetThrottle]
+
+    def post(self, request):
+        serializer = TwoFactorVerifySerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            user_id = verify_challenge(
+                serializer.validated_data["challenge"],
+                serializer.validated_data["code"],
+                purpose="setup",
+            )
+        except ChallengeError as exc:
+            raise serializers.ValidationError({"detail": str(exc)}) from exc
+        if user_id != str(request.user.pk):
+            raise serializers.ValidationError({"detail": "Code invalide."})
+        request.user.two_factor_enabled = True
+        request.user.save(update_fields=["two_factor_enabled"])
+        return Response(UserSerializer(request.user).data)
+
+
+class TwoFactorDisableView(APIView):
+    throttle_classes = [PasswordResetThrottle]
+
+    def post(self, request):
+        serializer = TwoFactorDisableSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        if not request.user.check_password(serializer.validated_data["password"]):
+            raise serializers.ValidationError(
+                {"detail": "Le mot de passe est incorrect."}
+            )
+        request.user.two_factor_enabled = False
+        request.user.save(update_fields=["two_factor_enabled"])
+        return Response(UserSerializer(request.user).data)
 
 
 class RefreshTokenView(TokenRefreshView):
