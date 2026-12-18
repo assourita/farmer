@@ -18,6 +18,7 @@ import {
   FarmOnboardPayload,
   FarmOnboardResponse,
   TokenResponse,
+  TwoFactorChallenge,
   User,
 } from './models';
 
@@ -161,14 +162,44 @@ export class AuthService {
     }
   }
 
+  /**
+   * Premier temps de la connexion. Si la double authentification est active,
+   * aucun jeton n'est stocké : la réponse contient le défi à valider par code.
+   */
   login(username: string, password: string) {
     return this.http
-      .post<TokenResponse>(`${this.api}/auth/login/`, { username, password })
+      .post<TokenResponse | TwoFactorChallenge>(`${this.api}/auth/login/`, { username, password })
       .pipe(
-        tap((tokens) => {
-          this.storeTokens(tokens.access, tokens.refresh);
+        tap((res) => {
+          if ('access' in res) this.storeTokens(res.access, res.refresh);
         })
       );
+  }
+
+  verifyTwoFactor(challenge: string, code: string) {
+    return this.http
+      .post<TokenResponse>(`${this.api}/auth/login/verify/`, { challenge, code })
+      .pipe(tap((t) => this.storeTokens(t.access, t.refresh)));
+  }
+
+  resendTwoFactor(challenge: string) {
+    return this.http.post<TwoFactorChallenge>(`${this.api}/auth/login/resend/`, { challenge });
+  }
+
+  setupTwoFactor(phone: string, channel: 'SMS' | 'WHATSAPP') {
+    return this.http.post<TwoFactorChallenge>(`${this.api}/auth/2fa/setup/`, { phone, channel });
+  }
+
+  confirmTwoFactor(challenge: string, code: string) {
+    return this.http
+      .post<User>(`${this.api}/auth/2fa/confirm/`, { challenge, code })
+      .pipe(tap((u) => this.user.set(u)));
+  }
+
+  disableTwoFactor(password: string) {
+    return this.http
+      .post<User>(`${this.api}/auth/2fa/disable/`, { password })
+      .pipe(tap((u) => this.user.set(u)));
   }
 
   register(payload: Record<string, string>) {

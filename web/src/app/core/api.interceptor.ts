@@ -7,6 +7,8 @@ import { AuthService, isServerUnavailable } from './auth.service';
 /** Points d'entrée publics : un ancien jeton les ferait refuser. */
 const PUBLIC_PATHS = [
   '/auth/login/',
+  '/auth/login/verify/',
+  '/auth/login/resend/',
   '/auth/refresh/',
   '/auth/register/',
   '/auth/password/forgot/',
