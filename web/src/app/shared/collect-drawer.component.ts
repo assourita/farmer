@@ -39,7 +39,7 @@ type Method = 'CASH' | 'MOBILE_MONEY' | 'BANK_TRANSFER' | 'CHECK';
           Client
           <select [value]="partnerSel()" (change)="pickPartner($any($event.target).value)">
             <option value="">Choisir un client…</option>
-            <option *ngFor="let c of clients()" [value]="c.id">
+            <option *ngFor="let c of clients()" [value]="c.id" [selected]="c.id === partnerSel()">
               {{ c.name }} · {{ c.due | number: '1.0-0' }} FCFA
             </option>
           </select>
@@ -83,7 +83,7 @@ type Method = 'CASH' | 'MOBILE_MONEY' | 'BANK_TRANSFER' | 'CHECK';
             <label>
               Compte
               <select [value]="accountId()" (change)="accountId.set($any($event.target).value)">
-                <option *ngFor="let a of accounts()" [value]="a.id">{{ a.name }}</option>
+                <option *ngFor="let a of accounts()" [value]="a.id" [selected]="a.id === accountId()">{{ a.name }}</option>
               </select>
             </label>
             <label>
@@ -117,7 +117,9 @@ type Method = 'CASH' | 'MOBILE_MONEY' | 'BANK_TRANSFER' | 'CHECK';
       }
       .inv {
         display: flex;
+        flex-direction: row;
         align-items: center;
+        text-align: left;
         gap: 0.65rem;
         padding: 0.45rem 0;
         cursor: pointer;
