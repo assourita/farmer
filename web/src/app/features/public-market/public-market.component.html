@@ -1,0 +1,53 @@
+<main class="pm">
+  <header class="pm-head">
+    <a routerLink="/" class="brand"><span class="mark">FM</span> FARM MANAGER</a>
+    <h1>Marché des éleveurs</h1>
+    <p>Œufs, volailles, moutons et chèvres vendus directement par les fermes. Proposez votre prix : la ferme vous rappelle.</p>
+    <form class="pm-search" (submit)="$event.preventDefault(); load()">
+      <input type="search" placeholder="Mouton, poulet, Bamako…" [value]="search()" (input)="search.set($any($event.target).value)" aria-label="Rechercher" />
+      <button type="submit">Rechercher</button>
+    </form>
+  </header>
+
+  <p class="muted center" *ngIf="loading()">Chargement…</p>
+  <p class="error center" *ngIf="error() && !selected()">{{ error() }}</p>
+
+  <section class="pm-grid" *ngIf="!loading()">
+    <article class="pm-card" *ngFor="let l of items()">
+      <p class="pm-species">{{ l.species_name || 'Produit de la ferme' }}</p>
+      <h2>{{ l.title }}</h2>
+      <p class="pm-price">{{ l.unit_price_xof | number: '1.0-0' }} FCFA <small>/ {{ l.unit }}</small></p>
+      <p class="muted">
+        {{ l.quantity }} {{ l.unit }}{{ l.quantity > 1 ? 's' : '' }} disponibles
+        <ng-container *ngIf="l.average_weight_kg"> · ≈ {{ l.average_weight_kg | number: '1.0-1' }} kg</ng-container>
+      </p>
+      <p class="muted">{{ l.farm_name }}{{ l.region ? ' · ' + l.region : '' }}{{ l.available_from ? ' · dès le ' + (l.available_from | date: 'd MMM') : '' }}</p>
+      <p class="pm-desc" *ngIf="l.description">{{ l.description }}</p>
+      <button type="button" (click)="choose(l)">Faire une offre</button>
+    </article>
+    <p class="muted center" *ngIf="!items().length">Aucune annonce pour le moment.</p>
+  </section>
+
+  <div class="pm-overlay" *ngIf="selected() as l" (click)="selected.set(null)">
+    <div class="pm-dialog" role="dialog" aria-modal="true" [attr.aria-label]="'Offre pour ' + l.title" (click)="$event.stopPropagation()">
+      <button type="button" class="close" aria-label="Fermer" (click)="selected.set(null)">×</button>
+      <h2>{{ l.title }}</h2>
+      <p class="muted">{{ l.farm_name }} · {{ l.unit_price_xof | number: '1.0-0' }} FCFA / {{ l.unit }}</p>
+      <ng-container *ngIf="!sent(); else done">
+        <form [formGroup]="form" (ngSubmit)="offer()">
+          <label>Votre nom <input formControlName="buyer_name" autocomplete="name" /></label>
+          <label>Téléphone (WhatsApp) <input type="tel" formControlName="buyer_phone" autocomplete="tel" placeholder="+223 …" /></label>
+          <div class="two">
+            <label>Quantité <input type="number" min="1" [max]="l.quantity" formControlName="quantity" /></label>
+            <label>Votre prix / {{ l.unit }} <input type="number" min="1" formControlName="unit_price_xof" /></label>
+          </div>
+          <label>Message <input formControlName="message" placeholder="Date de retrait, livraison…" /></label>
+          <p class="error" *ngIf="error()">{{ error() }}</p>
+          <button type="submit" [disabled]="form.invalid || sending()">{{ sending() ? 'Envoi…' : 'Envoyer mon offre' }}</button>
+          <p class="muted small">Votre numéro est transmis uniquement à cette ferme.</p>
+        </form>
+      </ng-container>
+      <ng-template #done><p class="ok">{{ sent() }}</p></ng-template>
+    </div>
+  </div>
+</main>

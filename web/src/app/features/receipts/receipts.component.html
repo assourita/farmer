@@ -1,0 +1,77 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <p class="crumb">Finance</p>
+      <h1>Lecteur de reçus</h1>
+      <p>Photographiez une facture d’aliment ou de soins : la dépense se remplit toute seule, vous vérifiez puis enregistrez.</p>
+    </div>
+  </header>
+
+  <div class="g-1-1">
+    <section class="card">
+      <label class="drop">
+        <input type="file" accept="image/*" capture="environment" (change)="pick($event)" />
+        <img *ngIf="preview() as p; else hint" [src]="p" alt="Reçu photographié" />
+        <ng-template #hint>
+          <app-icon name="receipt" [size]="36"></app-icon>
+          <strong>Prendre ou choisir une photo</strong>
+          <span class="muted">Reçu bien à plat, lumière du jour, tout le texte visible.</span>
+        </ng-template>
+      </label>
+      <p class="muted" *ngIf="reading()">Lecture du reçu…</p>
+      <p class="sandbox" *ngIf="sandbox() && draft()">Mode démonstration : un reçu d’exemple est lu. Branchez un service OCR pour lire vos photos.</p>
+    </section>
+
+    <section class="card" *ngIf="draft() as d; else waiting">
+      <div class="card-h">
+        <h2>Dépense proposée</h2>
+        <span class="pill" [class.ok]="d.confidence >= 0.75">{{ confidenceLabel(d.confidence) }}</span>
+      </div>
+      <table class="dt" *ngIf="d.lines.length">
+        <thead><tr><th>Article</th><th class="num">Qté</th><th class="num">Prix</th><th class="num">Total</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let l of d.lines">
+            <td class="wrap">{{ l.description }}</td>
+            <td class="num">{{ l.quantity }}</td>
+            <td class="num">{{ l.unit_price_xof | number: '1.0-0' }}</td>
+            <td class="num">{{ l.total_xof | number: '1.0-0' }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <form class="drawer-form" [formGroup]="form" (ngSubmit)="record()">
+        <div class="two">
+          <label>Montant (FCFA) <input type="number" min="1" formControlName="amount_xof" /></label>
+          <label>
+            Catégorie
+            <select formControlName="category">
+              <option *ngFor="let c of categories" [value]="c[0]">{{ c[1] }}</option>
+            </select>
+          </label>
+        </div>
+        <label>
+          Payé depuis
+          <select formControlName="account_id">
+            <option value="">Choisir une caisse…</option>
+            <option *ngFor="let a of accounts()" [value]="a.id">{{ a.name }} ({{ a.balance_xof | number: '1.0-0' }} FCFA)</option>
+          </select>
+        </label>
+        <label>Fournisseur / n° <input formControlName="reference" /></label>
+        <label>Notes <input formControlName="notes" /></label>
+        <button type="submit" *ngIf="canRecord(); else noRight" [disabled]="form.invalid || saving()">Enregistrer la dépense</button>
+        <ng-template #noRight>
+          <p class="muted">Seul le gérant enregistre une sortie de caisse. Transmettez-lui cette photo ou passez par une demande d’achat.</p>
+        </ng-template>
+      </form>
+    </section>
+    <ng-template #waiting>
+      <section class="card">
+        <h2>Comment ça marche</h2>
+        <ol class="steps">
+          <li>Prenez la facture en photo.</li>
+          <li>Le fournisseur, la date, les articles et le total sont lus automatiquement.</li>
+          <li>Vérifiez, choisissez la caisse, enregistrez : la trésorerie est à jour.</li>
+        </ol>
+      </section>
+    </ng-template>
+  </div>
+</section>

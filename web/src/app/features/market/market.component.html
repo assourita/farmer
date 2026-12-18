@@ -1,0 +1,100 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <p class="crumb">Ventes</p>
+      <h1>Marché des acheteurs</h1>
+      <p>Publiez un lot à vendre ; les acheteurs font leurs offres depuis la page publique.</p>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="ghost with-icon" (click)="copyLink()">
+        <app-icon name="arrow-right" [size]="16"></app-icon> Lien public
+      </button>
+      <button type="button" class="with-icon" *ngIf="canEdit()" (click)="openPublish()">
+        <app-icon name="plus" [size]="16"></app-icon> Publier une annonce
+      </button>
+    </div>
+  </header>
+
+  <p class="muted" *ngIf="loading()">Chargement…</p>
+
+  <div class="listings" *ngIf="!loading()">
+    <article class="card listing" *ngFor="let l of listings()" (click)="open(l)" tabindex="0" (keydown.enter)="open(l)">
+      <div class="card-h">
+        <h2>{{ l.title }}</h2>
+        <span class="pill" [class.ok]="l.status === 'OPEN'">{{ l.status_label }}</span>
+      </div>
+      <p class="price">{{ l.unit_price_xof | number: '1.0-0' }} FCFA <small>/ {{ l.unit }}</small></p>
+      <p class="muted">{{ l.quantity }} {{ l.unit }}{{ l.quantity > 1 ? 's' : '' }}{{ l.batch_code ? ' · lot ' + l.batch_code : '' }}{{ l.region ? ' · ' + l.region : '' }}</p>
+      <div class="offers-line">
+        <span class="badge" *ngIf="l.new_offers">{{ l.new_offers }} nouvelle(s) offre(s)</span>
+        <span class="muted" *ngIf="l.best_offer_xof">Meilleure offre : {{ l.best_offer_xof | number: '1.0-0' }} FCFA</span>
+        <span class="muted" *ngIf="!l.best_offer_xof">Pas encore d’offre</span>
+      </div>
+    </article>
+    <section class="card" *ngIf="!listings().length">
+      <p class="empty-line">Aucune annonce. Publiez un lot (œufs, poulets, moutons de Tabaski) pour recevoir des offres.</p>
+    </section>
+  </div>
+
+  <app-drawer title="Publier une annonce" [open]="publishing()" (closed)="publishing.set(false)">
+    <form class="drawer-form" [formGroup]="form" (ngSubmit)="publish()">
+      <label>
+        Lot (facultatif)
+        <select formControlName="batch" (change)="pickBatch($any($event.target).value)">
+          <option value="">Aucun lot précis</option>
+          <option *ngFor="let b of batches()" [value]="b.id">{{ b.code }} · {{ b.name }} ({{ b.current_count }})</option>
+        </select>
+      </label>
+      <label>Titre <input formControlName="title" placeholder="Ex. : 20 moutons Ladoum pour la Tabaski" /></label>
+      <div class="two">
+        <label>Quantité <input type="number" min="1" formControlName="quantity" /></label>
+        <label>
+          Unité
+          <select formControlName="unit">
+            <option value="tête">tête</option>
+            <option value="plateau">plateau</option>
+            <option value="kg">kg</option>
+          </select>
+        </label>
+      </div>
+      <div class="two">
+        <label>Prix unitaire (FCFA) <input type="number" min="1" formControlName="unit_price_xof" /></label>
+        <label>Poids moyen (kg) <input type="number" min="0" step="0.1" formControlName="average_weight_kg" /></label>
+      </div>
+      <div class="two">
+        <label>Région <input formControlName="region" placeholder="Bamako, Ségou…" /></label>
+        <label>Disponible le <input type="date" formControlName="available_from" /></label>
+      </div>
+      <label>Description <textarea rows="3" formControlName="description"></textarea></label>
+      <p class="muted">Les acheteurs voient le nom de la ferme, jamais vos coûts ni vos numéros internes.</p>
+      <button type="submit" [disabled]="form.invalid || saving()">Publier</button>
+    </form>
+  </app-drawer>
+
+  <app-drawer title="Offres reçues" [subtitle]="viewing()?.title || ''" [open]="!!viewing()" (closed)="viewing.set(null)">
+    <ng-container *ngIf="viewing() as l">
+      <div class="drawer-acts" *ngIf="canEdit()">
+        <button type="button" class="ghost" *ngIf="l.status !== 'OPEN'" (click)="setStatus(l, 'OPEN')">Remettre en vente</button>
+        <button type="button" class="ghost" *ngIf="l.status !== 'CLOSED'" (click)="setStatus(l, 'CLOSED')">Clore l’annonce</button>
+      </div>
+      <ul class="offers">
+        <li *ngFor="let o of offers()">
+          <div>
+            <strong>{{ o.buyer_name }}</strong> <span class="muted">{{ o.buyer_phone }}</span>
+            <p>{{ o.quantity }} × {{ o.unit_price_xof | number: '1.0-0' }} = <strong>{{ o.total_xof | number: '1.0-0' }} FCFA</strong></p>
+            <p class="muted" *ngIf="o.message">« {{ o.message }} »</p>
+            <small class="muted">{{ o.created_at | date: 'd MMM HH:mm' }} · {{ o.status_label }}</small>
+          </div>
+          <div class="offer-acts">
+            <a class="ghost btn-link" [href]="call(o)" target="_blank" rel="noopener">WhatsApp</a>
+            <ng-container *ngIf="o.status === 'NEW' && canEdit()">
+              <button type="button" (click)="decide(o, 'accept')">Accepter</button>
+              <button type="button" class="ghost" (click)="decide(o, 'reject')">Refuser</button>
+            </ng-container>
+          </div>
+        </li>
+      </ul>
+      <p class="empty-line" *ngIf="!offers().length">Pas encore d’offre sur cette annonce.</p>
+    </ng-container>
+  </app-drawer>
+</section>

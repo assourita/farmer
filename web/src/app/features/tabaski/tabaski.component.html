@@ -1,0 +1,108 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <p class="crumb">Ventes</p>
+      <h1>Mode Tabaski</h1>
+      <p>Béliers préparés : poids visé, réservations et avances des clients.</p>
+    </div>
+    <div class="header-actions" *ngIf="canEdit()">
+      <button type="button" class="with-icon" (click)="openAdd()">
+        <app-icon name="plus" [size]="16"></app-icon> Suivre un bélier
+      </button>
+    </div>
+  </header>
+
+  <div class="kpi-row" *ngIf="summary() as s">
+    <div class="kpi">
+      <span class="tile"><app-icon name="paw-print"></app-icon></span>
+      <span class="kpi-body"><span class="kpi-label">Béliers suivis</span><strong class="kpi-value">{{ s.rams }}</strong>
+        <span class="kpi-hint">{{ s.at_target_weight }} au poids visé</span></span>
+    </div>
+    <div class="kpi">
+      <span class="tile blue"><app-icon name="tag"></app-icon></span>
+      <span class="kpi-body"><span class="kpi-label">Réservés</span><strong class="kpi-value">{{ s.reserved }}</strong>
+        <span class="kpi-hint">{{ s.delivered }} remis</span></span>
+    </div>
+    <div class="kpi">
+      <span class="tile amber"><app-icon name="wallet"></app-icon></span>
+      <span class="kpi-body"><span class="kpi-label">Avances reçues</span><strong class="kpi-value">{{ s.deposits_xof | number: '1.0-0' }}</strong>
+        <span class="kpi-hint">sur {{ s.agreed_total_xof | number: '1.0-0' }} FCFA</span></span>
+    </div>
+    <div class="kpi">
+      <span class="tile" [class.red]="s.balance_xof"><app-icon name="receipt"></app-icon></span>
+      <span class="kpi-body"><span class="kpi-label">Reste à encaisser</span><strong class="kpi-value">{{ s.balance_xof | number: '1.0-0' }}</strong>
+        <span class="kpi-hint">FCFA</span></span>
+    </div>
+  </div>
+
+  <p class="muted" *ngIf="loading()">Chargement…</p>
+
+  <div class="rams" *ngIf="!loading()">
+    <article class="card ram" *ngFor="let r of rams()">
+      <div class="card-h">
+        <div>
+          <h2>{{ r.internal_id }} <small class="muted">{{ r.name }}</small></h2>
+          <span class="muted" *ngIf="r.tag_number">Boucle {{ r.tag_number }}</span>
+        </div>
+        <span class="pill" [class.ok]="r.reservation" >{{ r.reservation ? r.reservation.status_label : 'Disponible' }}</span>
+      </div>
+
+      <div class="weight">
+        <span>{{ r.current_weight_kg ? (r.current_weight_kg | number: '1.0-1') + ' kg' : 'Pas encore pesé' }}</span>
+        <span class="muted" *ngIf="r.target_weight_kg">objectif {{ r.target_weight_kg | number: '1.0-0' }} kg</span>
+      </div>
+      <div class="meter" *ngIf="r.progress_pct !== null"><span [style.width.%]="r.progress_pct" [class.amber]="r.progress_pct < 90"></span></div>
+      <p class="muted small">
+        Prix demandé : {{ +r.asking_price_xof ? (r.asking_price_xof | number: '1.0-0') + ' FCFA' : '—' }}
+        <ng-container *ngIf="r.target_date"> · prêt le {{ r.target_date | date: 'd MMM' }}</ng-container>
+      </p>
+
+      <div class="res" *ngIf="r.reservation as res">
+        <strong>{{ res.customer_name }}</strong> <span class="muted">{{ res.customer_phone }}</span>
+        <div class="res-money">
+          <span>Prix {{ res.agreed_price_xof | number: '1.0-0' }}</span>
+          <span>Avance {{ res.deposit_xof | number: '1.0-0' }}</span>
+          <strong [class.due]="+res.balance_xof">Reste {{ res.balance_xof | number: '1.0-0' }}</strong>
+        </div>
+        <div class="res-acts" *ngIf="canEdit()">
+          <a class="ghost btn-link" *ngIf="res.customer_phone" [href]="remind(r)" target="_blank" rel="noopener">Rappel WhatsApp</a>
+          <button type="button" class="ghost" *ngIf="res.status === 'RESERVED'" (click)="setStatus(res, 'PAID')">Soldé</button>
+          <button type="button" class="ghost" *ngIf="res.status !== 'DELIVERED'" (click)="setStatus(res, 'DELIVERED')">Remis</button>
+          <button type="button" class="ghost" *ngIf="res.status === 'RESERVED'" (click)="setStatus(res, 'CANCELLED')">Annuler</button>
+        </div>
+      </div>
+      <button type="button" *ngIf="!r.reservation && canEdit()" (click)="openReserve(r)">Réserver</button>
+    </article>
+    <section class="card" *ngIf="!rams().length">
+      <p class="empty-line">Aucun bélier suivi. Ajoutez vos ovins d’embouche pour suivre leur poids et les réservations.</p>
+    </section>
+  </div>
+
+  <app-drawer title="Suivre un bélier" [open]="adding()" (closed)="adding.set(false)">
+    <form class="drawer-form" [formGroup]="ramForm" (ngSubmit)="addRam()">
+      <label>
+        Animal
+        <select formControlName="animal">
+          <option value="">Choisir un ovin ou un caprin…</option>
+          <option *ngFor="let a of free()" [value]="a.id">{{ a.internal_id }} {{ a.name ? '· ' + a.name : '' }} ({{ a.species_name }})</option>
+        </select>
+      </label>
+      <p class="muted" *ngIf="!free().length">Aucun ovin ou caprin actif disponible.</p>
+      <label>Poids visé (kg) <input type="number" min="0" step="0.5" formControlName="target_weight_kg" /></label>
+      <label>Prêt pour le <input type="date" formControlName="target_date" /></label>
+      <label>Prix demandé (FCFA) <input type="number" min="0" formControlName="asking_price_xof" /></label>
+      <button type="submit" [disabled]="ramForm.invalid || saving()">Ajouter</button>
+    </form>
+  </app-drawer>
+
+  <app-drawer title="Réserver le bélier" [subtitle]="reserving()?.internal_id || ''" [open]="!!reserving()" (closed)="reserving.set(null)">
+    <form class="drawer-form" [formGroup]="resForm" (ngSubmit)="reserve()">
+      <label>Client <input formControlName="customer_name" /></label>
+      <label>Téléphone <input type="tel" formControlName="customer_phone" placeholder="76 12 34 56" /></label>
+      <label>Prix convenu (FCFA) <input type="number" min="1" formControlName="agreed_price_xof" /></label>
+      <label>Avance reçue (FCFA) <input type="number" min="0" formControlName="deposit_xof" /></label>
+      <label>Date de retrait <input type="date" formControlName="pickup_date" /></label>
+      <button type="submit" [disabled]="resForm.invalid || saving()">Enregistrer la réservation</button>
+    </form>
+  </app-drawer>
+</section>
