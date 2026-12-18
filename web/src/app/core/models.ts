@@ -7,11 +7,24 @@ export interface User {
   phone: string;
   is_platform_admin: boolean;
   must_change_password?: boolean;
+  two_factor_enabled?: boolean;
+  two_factor_channel?: 'SMS' | 'WHATSAPP';
+  two_factor_suggested?: boolean;
 }
 
 export interface TokenResponse {
   access: string;
   refresh: string;
+}
+
+/** Réponse de connexion quand la double authentification est active. */
+export interface TwoFactorChallenge {
+  two_factor_required?: true;
+  challenge: string;
+  channel: 'SMS' | 'WHATSAPP';
+  phone_hint: string;
+  sent: boolean;
+  expires_in: number;
 }
 
 export interface FarmSettings {
@@ -810,4 +823,151 @@ export interface AuditLogEntry {
   new_value?: unknown;
   metadata?: unknown;
   created_at: string;
+}
+
+
+/* ---- Indicateurs d'élevage et prévisions ---- */
+
+export interface KpiAlert {
+  code: string;
+  level: 'warning' | 'critical';
+  scope: string;
+  value: number | null;
+  reference: number;
+  message: string;
+}
+
+export interface BatchKpi {
+  batch_id: string;
+  code: string;
+  name: string;
+  species: string;
+  headcount: number;
+  is_layer: boolean;
+  eggs: number;
+  eggs_net: number;
+  deaths: number;
+  feed_kg: number | null;
+  feed_cost_xof?: number;
+  health_cost_xof?: number;
+  laying_rate_pct: number | null;
+  broken_pct: number | null;
+  feed_g_per_bird_day: number | null;
+  feed_conversion_egg: number | null;
+  mortality_pct_month: number | null;
+  cost_per_egg_xof?: number | null;
+  cost_per_tray_xof?: number | null;
+}
+
+export interface KpiReference {
+  label: string;
+  unit: string;
+  min?: number;
+  max?: number;
+}
+
+export interface BreedingKpis {
+  period: { from: string; to: string; days: number };
+  summary: {
+    laying_rate_pct: number | null;
+    mortality_pct_month: number | null;
+    feed_conversion_egg: number | null;
+    cost_per_egg_xof?: number | null;
+    cost_per_tray_xof?: number | null;
+    eggs: number;
+    eggs_net: number;
+    deaths: number;
+    headcount: number;
+    broken_pct: number | null;
+    average_daily_gain_g: number | null;
+    weighed_animals: number;
+  };
+  batches: BatchKpi[];
+  daily: Array<{ date: string; eggs: number; laying_rate_pct: number | null }>;
+  alerts: KpiAlert[];
+  references: Record<string, KpiReference>;
+}
+
+export interface FeedForecast {
+  item_id: string;
+  code: string;
+  name: string;
+  unit: string;
+  on_hand: number;
+  daily_use: number;
+  days_left: number | null;
+  runs_out_on: string | null;
+  reorder_qty_30d: number;
+}
+
+export interface Forecasts {
+  as_of: string;
+  feed?: FeedForecast[];
+  cash?: {
+    balance_xof: number;
+    receivable_due_xof: number;
+    receivable_overdue_xof: number;
+    payable_due_xof: number;
+    payable_overdue_xof: number;
+    recent_inflow_xof: number;
+    recent_outflow_xof: number;
+    trend_xof: number;
+    projected_xof: number;
+    low_point_xof: number;
+    horizon_days: number;
+  };
+  alerts: KpiAlert[];
+}
+
+/* ---- Messages WhatsApp / SMS ---- */
+
+export interface SendInvoiceResult {
+  sent: boolean;
+  error?: string;
+  whatsapp_url: string;
+  message: string;
+}
+
+export interface ReminderRow {
+  invoice_id: string;
+  number: string;
+  partner: string;
+  phone: string;
+  due_at: string | null;
+  remaining_xof: number;
+  recently_reminded: boolean;
+  whatsapp_url: string;
+}
+
+export interface VaccineAlerts {
+  live: boolean;
+  items: HealthCalendarItem[];
+  message: string;
+  recipients: Array<{ phone: string; whatsapp_url: string }>;
+}
+
+/* ---- Paiement Mobile Money en ligne ---- */
+
+export type MobileMoneyProvider = 'ORANGE_MONEY' | 'WAVE' | 'MOOV_MONEY';
+
+export interface PaymentIntent {
+  id: string;
+  invoice: string;
+  invoice_number: string;
+  provider: MobileMoneyProvider;
+  provider_label: string;
+  backend: string;
+  status: 'PENDING' | 'SUCCEEDED' | 'FAILED' | 'EXPIRED';
+  status_label: string;
+  amount_xof: string;
+  phone: string;
+  provider_reference: string;
+  checkout_url: string;
+  failure_reason: string;
+  payment: string | null;
+  expires_at: string;
+  completed_at: string | null;
+  created_at: string;
+  whatsapp_url?: string;
+  sandbox?: boolean;
 }

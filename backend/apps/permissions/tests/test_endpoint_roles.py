@@ -420,6 +420,11 @@ VIEWS_WITHOUT_ROLE_CHECK = {
     "apps.synchronization.views.SyncPushView",
     "apps.synchronization.views.SyncPullView",
     "apps.synchronization.views.SyncOperationsListView",
+    # Aucune donnée de ferme : indique seulement si un fournisseur est branché.
+    "apps.notifications.views.MessagingStatusView",
+    # Liens publics signés (facture envoyée au client, paiement test).
+    "apps.notifications.views.SharedInvoicePdfView",
+    "apps.payments.online_views.SandboxCheckoutView",
 }
 # Comptes et offre SaaS : permissions propres, hors rôles de ferme.
 APPS_OUT_OF_SCOPE = ("apps.accounts.", "apps.subscriptions.")

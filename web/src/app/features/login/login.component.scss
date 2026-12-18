@@ -177,3 +177,21 @@
     display: none;
   }
 }
+
+
+.otp {
+  font-size: 1.4rem;
+  letter-spacing: 0.4em;
+  text-align: center;
+}
+
+.link-btn {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--primary, #166534);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  width: auto;
+}

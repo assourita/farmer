@@ -52,6 +52,13 @@ import {
   TraceLookupResult,
   TreasuryTransaction,
   WeightRecord,
+  BreedingKpis,
+  Forecasts,
+  PaymentIntent,
+  MobileMoneyProvider,
+  ReminderRow,
+  SendInvoiceResult,
+  VaccineAlerts,
 } from './models';
 
 @Injectable({ providedIn: 'root' })
@@ -913,5 +920,75 @@ export class FarmApiService {
     return this.all<AuditLogEntry>(`${this.api}/audit/logs/`, {
       params: httpParams,
     });
+  }
+
+  /* ---- Indicateurs d'élevage, prévisions, rapport mensuel ---- */
+
+  getBreedingKpis(from?: string, to?: string) {
+    let params = new HttpParams();
+    if (from) params = params.set('from', from);
+    if (to) params = params.set('to', to);
+    return this.http.get<BreedingKpis>(`${this.api}/reports/kpis/`, { params });
+  }
+
+  getForecasts() {
+    return this.http.get<Forecasts>(`${this.api}/reports/forecasts/`);
+  }
+
+  downloadMonthlyReport(month: string) {
+    return this.http.get(`${this.api}/reports/monthly/pdf/`, {
+      params: new HttpParams().set('month', month),
+      responseType: 'blob',
+    });
+  }
+
+  /* ---- WhatsApp / SMS ---- */
+
+  sendInvoiceMessage(id: string, body: { phone?: string; receipt?: boolean; channel?: 'WHATSAPP' | 'SMS' } = {}) {
+    return this.http.post<SendInvoiceResult>(`${this.api}/messaging/invoices/${id}/send/`, body);
+  }
+
+  listReminders() {
+    return this.http.get<{ live: boolean; results: ReminderRow[] }>(`${this.api}/messaging/reminders/`);
+  }
+
+  sendReminders(invoice_ids?: string[]) {
+    return this.http.post<{
+      sent: Array<{ invoice: string }>;
+      skipped: Array<{ invoice: string; reason: string }>;
+      failed: Array<{ invoice: string; error: string }>;
+    }>(`${this.api}/messaging/reminders/`, { invoice_ids });
+  }
+
+  getVaccineAlerts() {
+    return this.http.get<VaccineAlerts>(`${this.api}/messaging/vaccines/`);
+  }
+
+  sendVaccineAlerts() {
+    return this.http.post<{ items: number; sent: unknown[]; failed: unknown[] }>(
+      `${this.api}/messaging/vaccines/`,
+      {}
+    );
+  }
+
+  /* ---- Paiement Mobile Money en ligne ---- */
+
+  startOnlinePayment(body: {
+    invoice_id: string;
+    provider: MobileMoneyProvider;
+    amount_xof?: number;
+    phone?: string;
+  }) {
+    return this.http.post<PaymentIntent>(`${this.api}/payments/online/`, body);
+  }
+
+  getOnlinePayment(id: string) {
+    return this.http.get<PaymentIntent>(`${this.api}/payments/online/${id}/`);
+  }
+
+  listOnlinePayments(invoice?: string) {
+    let params = new HttpParams();
+    if (invoice) params = params.set('invoice', invoice);
+    return this.http.get<{ sandbox: boolean; results: PaymentIntent[] }>(`${this.api}/payments/online/`, { params });
   }
 }

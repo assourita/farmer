@@ -55,3 +55,4 @@ backend/staticfiles/
 secrets/
 *.pem
 credentials.json
+backend/backups/

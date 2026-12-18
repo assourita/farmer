@@ -22,7 +22,44 @@
   </aside>
 
   <section class="auth-main">
-    <form class="auth-card" [formGroup]="form" (ngSubmit)="submit()">
+    <form
+      class="auth-card"
+      *ngIf="challenge() as c"
+      [formGroup]="codeForm"
+      (ngSubmit)="verifyCode()"
+    >
+      <h2>Code de vérification</h2>
+      <p class="hint" *ngIf="c.sent">
+        Un code à 6 chiffres a été envoyé par {{ channelLabel(c) }} au
+        {{ c.phone_hint || 'numéro du compte' }}.
+        <span *ngIf="resent()">Nouveau code envoyé.</span>
+      </p>
+      <p class="error" *ngIf="!c.sent">
+        Le code n’a pas pu être envoyé. Réessayez ou contactez l’administrateur.
+      </p>
+      <label>
+        Code reçu
+        <input
+          formControlName="code"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          maxlength="7"
+          placeholder="123456"
+          class="otp"
+        />
+      </label>
+      <p class="error" role="alert" *ngIf="error()">{{ error() }}</p>
+      <button type="submit" [disabled]="loading() || codeForm.invalid">
+        {{ loading() ? 'Vérification…' : 'Valider' }}
+      </button>
+      <p class="footer-line">
+        <button type="button" class="link-btn" (click)="resendCode()">Renvoyer le code</button>
+        ·
+        <button type="button" class="link-btn" (click)="cancelChallenge()">Changer de compte</button>
+      </p>
+    </form>
+
+    <form class="auth-card" *ngIf="!challenge()" [formGroup]="form" (ngSubmit)="submit()">
       <h2>Connexion</h2>
       <p class="hint">Compte gérant ou collaborateur de ferme.</p>
 

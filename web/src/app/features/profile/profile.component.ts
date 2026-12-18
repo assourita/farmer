@@ -4,6 +4,7 @@ import { NgIf } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { apiErrorMessage } from '../../core/api-errors';
 import { AuthService } from '../../core/auth.service';
+import { TwoFactorChallenge } from '../../core/models';
 
 @Component({
   selector: 'app-profile',
@@ -36,6 +37,74 @@ export class ProfileComponent implements OnInit {
   readonly passwordError = signal('');
   readonly passwordMessage = signal('');
   readonly passwordLoading = signal(false);
+
+  /* ---- Double authentification ---- */
+  readonly tfaForm = this.fb.nonNullable.group({
+    phone: ['', Validators.required],
+    channel: ['WHATSAPP' as 'SMS' | 'WHATSAPP'],
+    code: [''],
+    password: [''],
+  });
+  readonly tfaChallenge = signal<TwoFactorChallenge | null>(null);
+  readonly tfaError = signal('');
+  readonly tfaMessage = signal('');
+  readonly tfaBusy = signal(false);
+
+  startTwoFactor(): void {
+    const { phone, channel } = this.tfaForm.getRawValue();
+    if (!phone.trim() || this.tfaBusy()) return;
+    this.tfaBusy.set(true);
+    this.tfaError.set('');
+    this.auth.setupTwoFactor(phone.trim(), channel).subscribe({
+      next: (c) => {
+        this.tfaBusy.set(false);
+        this.tfaChallenge.set(c);
+        if (!c.sent) this.tfaError.set("Le code n'a pas pu être envoyé : vérifiez le numéro.");
+      },
+      error: (err) => {
+        this.tfaBusy.set(false);
+        this.tfaError.set(apiErrorMessage(err, 'Envoi du code impossible.'));
+      },
+    });
+  }
+
+  confirmTwoFactor(): void {
+    const c = this.tfaChallenge();
+    const code = this.tfaForm.getRawValue().code.trim();
+    if (!c || !code || this.tfaBusy()) return;
+    this.tfaBusy.set(true);
+    this.tfaError.set('');
+    this.auth.confirmTwoFactor(c.challenge, code).subscribe({
+      next: () => {
+        this.tfaBusy.set(false);
+        this.tfaChallenge.set(null);
+        this.tfaForm.patchValue({ code: '' });
+        this.tfaMessage.set('Double authentification activée : un code vous sera demandé à chaque connexion.');
+      },
+      error: (err) => {
+        this.tfaBusy.set(false);
+        this.tfaError.set(apiErrorMessage(err, 'Code refusé.'));
+      },
+    });
+  }
+
+  disableTwoFactor(): void {
+    const password = this.tfaForm.getRawValue().password;
+    if (!password || this.tfaBusy()) return;
+    this.tfaBusy.set(true);
+    this.tfaError.set('');
+    this.auth.disableTwoFactor(password).subscribe({
+      next: () => {
+        this.tfaBusy.set(false);
+        this.tfaForm.patchValue({ password: '' });
+        this.tfaMessage.set('Double authentification désactivée.');
+      },
+      error: (err) => {
+        this.tfaBusy.set(false);
+        this.tfaError.set(apiErrorMessage(err, 'Désactivation impossible.'));
+      },
+    });
+  }
 
   changePassword(): void {
     if (this.passwordForm.invalid || this.passwordLoading()) return;
@@ -72,6 +141,10 @@ export class ProfileComponent implements OnInit {
         first_name: u.first_name || '',
         last_name: u.last_name || '',
         phone: u.phone || '',
+      });
+      this.tfaForm.patchValue({
+        phone: u.phone || '',
+        channel: u.two_factor_channel || 'WHATSAPP',
       });
     };
 

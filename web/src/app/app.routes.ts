@@ -309,6 +309,14 @@ export const routes: Routes = [
           import('./features/tasks/tasks.component').then((m) => m.TasksComponent),
       },
       {
+        path: 'performance',
+        canActivate: [permissionGuard('performance')],
+        loadComponent: () =>
+          import('./features/performance/performance.component').then(
+            (m) => m.PerformanceComponent
+          ),
+      },
+      {
         path: 'reports',
         canActivate: [permissionGuard('reports')],
         loadComponent: () =>

@@ -76,6 +76,7 @@ export const ROLE_NAV_GROUPS: Record<string, NavGroup[]> = {
         { path: '/app/spaces/owner', label: 'Accueil', icon: 'home' },
         { path: '/app/consolidation', label: 'Sites / fermes', icon: 'building' },
         { path: '/app/reports', label: 'Résultats', icon: 'bar-chart-3' },
+        { path: '/app/performance', label: 'Performance élevage', icon: 'trending-up' },
         { path: '/app/treasury', label: 'Trésorerie', icon: 'wallet' },
         { path: '/app/invoices', label: 'Factures PDF', icon: 'file-text' },
         { path: '/app/owner-reports', label: 'Rapports du gérant', icon: 'list' },
@@ -139,6 +140,7 @@ export const ROLE_NAV_GROUPS: Record<string, NavGroup[]> = {
         { path: '/app/traceability', label: 'Traçabilité', icon: 'file-text' },
         { path: '/app/partners', label: 'Clients et fournisseurs', icon: 'users' },
         { path: '/app/employees', label: 'Personnel', icon: 'users' },
+        { path: '/app/performance', label: 'Performance élevage', icon: 'trending-up' },
         { path: '/app/reports', label: 'Statistiques', icon: 'bar-chart-3' },
         { path: '/app/settings/regional', label: 'Paramètres régionaux', icon: 'settings' },
         { path: '/app/audit', label: 'Journal d’audit', icon: 'shield-check' },
@@ -196,6 +198,7 @@ export const ROLE_NAV_GROUPS: Record<string, NavGroup[]> = {
       title: 'Plus',
       items: [
         { path: '/app/employees', label: 'Équipe', icon: 'users' },
+        { path: '/app/performance', label: 'Performance élevage', icon: 'trending-up' },
         { path: '/app/reports', label: 'Rapports élevage', icon: 'bar-chart-3' },
       ],
     },

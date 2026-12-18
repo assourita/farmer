@@ -24,6 +24,67 @@
     Votre mot de passe est provisoire. Choisissez le vôtre pour continuer.
   </p>
 
+  <form id="securite" class="panel profile-form" [formGroup]="tfaForm" (submit)="$event.preventDefault()">
+    <h2>Double authentification</h2>
+    <ng-container *ngIf="auth.user()?.two_factor_enabled; else tfaOff">
+      <p class="ok-line">
+        Activée — un code est envoyé par
+        {{ auth.user()?.two_factor_channel === 'SMS' ? 'SMS' : 'WhatsApp' }} au
+        {{ auth.user()?.phone }} à chaque connexion.
+      </p>
+      <div class="grid">
+        <label>
+          Mot de passe (pour désactiver)
+          <input type="password" formControlName="password" autocomplete="current-password" />
+        </label>
+      </div>
+      <div class="actions">
+        <button type="button" class="ghost" [disabled]="tfaBusy() || !tfaForm.value.password" (click)="disableTwoFactor()">
+          Désactiver
+        </button>
+      </div>
+    </ng-container>
+    <ng-template #tfaOff>
+      <p class="notice" *ngIf="auth.user()?.two_factor_suggested">
+        Recommandé pour votre rôle : protégez l’accès aux finances de la ferme.
+      </p>
+      <p class="muted">
+        En plus du mot de passe, un code à 6 chiffres est envoyé sur votre téléphone
+        à chaque connexion.
+      </p>
+      <div class="grid">
+        <label>
+          Numéro qui recevra les codes
+          <input formControlName="phone" inputmode="tel" placeholder="76 12 34 56" />
+        </label>
+        <label>
+          Canal
+          <select formControlName="channel">
+            <option value="WHATSAPP">WhatsApp</option>
+            <option value="SMS">SMS</option>
+          </select>
+        </label>
+        <label *ngIf="tfaChallenge() as c">
+          Code reçu ({{ c.phone_hint }})
+          <input formControlName="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" />
+        </label>
+      </div>
+      <div class="actions">
+        <button type="button" *ngIf="!tfaChallenge()" [disabled]="tfaBusy() || !tfaForm.value.phone" (click)="startTwoFactor()">
+          {{ tfaBusy() ? 'Envoi…' : 'Recevoir un code' }}
+        </button>
+        <ng-container *ngIf="tfaChallenge()">
+          <button type="button" [disabled]="tfaBusy() || !tfaForm.value.code" (click)="confirmTwoFactor()">
+            Activer
+          </button>
+          <button type="button" class="ghost" (click)="startTwoFactor()">Renvoyer</button>
+        </ng-container>
+      </div>
+    </ng-template>
+    <p class="error" role="alert" *ngIf="tfaError()">{{ tfaError() }}</p>
+    <p class="ok" role="status" *ngIf="tfaMessage()">{{ tfaMessage() }}</p>
+  </form>
+
   <form
     class="panel profile-form"
     [formGroup]="passwordForm"
