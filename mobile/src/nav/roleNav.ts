@@ -94,6 +94,7 @@ const STACK = {
   batches: { kind: 'stack' as const, name: 'Batches' },
   feed: { kind: 'stack' as const, name: 'Feed' },
   weight: { kind: 'stack' as const, name: 'Weight' },
+  voice: { kind: 'stack' as const, name: 'Voice' },
   purchase: { kind: 'stack' as const, name: 'PurchaseDraft' },
   purchasing: { kind: 'stack' as const, name: 'Purchasing' },
   outbox: { kind: 'stack' as const, name: 'Outbox' },
@@ -175,6 +176,13 @@ const employee: RoleNav = {
       label: 'Collecte œufs',
       section: 'Terrain',
       target: { kind: 'tab', name: 'Eggs' },
+    },
+    {
+      key: 'voice',
+      label: 'Saisie vocale',
+      hint: 'Français ou bambara',
+      section: 'Terrain',
+      target: STACK.voice,
     },
     {
       key: 'health',

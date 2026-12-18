@@ -41,6 +41,7 @@ import { EggsScreen } from './src/screens/EggsScreen';
 import { FeedScreen } from './src/screens/FeedScreen';
 import { BatchDetailScreen, BatchesScreen } from './src/screens/BatchesScreen';
 import { WeightScreen } from './src/screens/WeightScreen';
+import { VoiceScreen } from './src/screens/VoiceScreen';
 import { NotificationsScreen } from './src/screens/NotificationsScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
 import {
@@ -431,6 +432,11 @@ export default function App() {
               name="Weight"
               component={WeightScreen}
               options={stackHeaderOptions('Pesée')}
+            />
+            <Stack.Screen
+              name="Voice"
+              component={VoiceScreen}
+              options={stackHeaderOptions('Saisie vocale')}
             />
             <Stack.Screen
               name="PurchaseDraft"
