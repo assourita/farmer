@@ -218,8 +218,10 @@ web/src/app/
 Accueil (présentation, fonctionnalités, mode hors ligne, rôles, tarifs, FAQ),
 connexion (avec étape de code 2FA), inscription d'une ferme, mot de passe
 oublié et réinitialisation, **marché des éleveurs** (`/marche` : annonces des
-fermes et formulaire d'offre, sans compte) et retour de paiement Mobile Money
-(`/paiement-en-ligne/:id`).
+fermes et formulaire d'offre, sans compte), **vérification d'un animal**
+(`/verifier/:jeton` : l'acheteur scanne le QR et voit l'animal et ses actes
+sanitaires validés ; jeton signé, jamais de prix, de coûts ni de noms du
+personnel) et retour de paiement Mobile Money (`/paiement-en-ligne/:id`).
 
 ### 4.3 Écrans de l'application
 
@@ -253,6 +255,9 @@ fermes et formulaire d'offre, sans compte) et retour de paiement Mobile Money
 | Prix de revient | `/app/costs` | Coût par lot (achat, aliment, soins, divers), coût par tête et par œuf, prix minimum conseillé |
 | Mode Tabaski | `/app/tabaski` | Béliers suivis, poids visé, réservations, avances, rappel WhatsApp |
 | Marché | `/app/market` | Publier un lot, voir et accepter les offres des acheteurs |
+| Carte de la ferme | `/app/farm-map` | Zones, bâtiments et enclos ; chaque lot en vert / orange / rouge (plan en retard, mortalité, surcharge) |
+| Comparateur de fermes | `/app/compare` | Classement des sites par indicateur, meilleur site par ligne (propriétaire multi-sites) |
+| Centre d'aide | `/app/help` | Guides courts filtrés par rôle, emplacement vidéo, recherche |
 | Lecteur de reçus | `/app/receipts` | Photo d'une facture → dépense préremplie → sortie de caisse (gérant) |
 | Profil | `/app/profile` | Coordonnées, mot de passe, **double authentification** |
 | Administration plateforme | `/platform` | Fermes clientes, licences (administrateur SaaS) |
@@ -300,6 +305,15 @@ propriétaire, équipe et personnel, tâches, traçabilité, alertes, notificati
 support, sauvegardes, journal, paramètres, profil, file hors ligne,
 **saisie vocale** (l'employé dicte « 12 plateaux lot B » avec le micro du clavier ;
 la collecte ou la mortalité est créée et passe par la file hors ligne).
+
+Accueil du propriétaire en une page : alertes (plan d'élevage en retard,
+animaux malades, indicateurs hors référence, stock bas, tâches en retard),
+argent du mois (encaissé, dépensé, créances, dettes), production sur 30 jours
+(taux de ponte, mortalité, coût d'un plateau), rapports du gérant et sites.
+
+Ergonomie terrain : barre d'actions rapides en bas des accueils (+ Collecte,
++ Vente, + Soin, selon le rôle) et réglage « Grande écriture » dans le profil
+(textes, boutons et pictogrammes agrandis).
 
 Limites de la saisie vocale : la dictée du clavier reconnaît le français ; le
 bambara parlé n'est pas reconnu par les claviers actuels, mais les nombres et
@@ -562,7 +576,12 @@ chaque démarrage. Variables obligatoires en production : `DJANGO_SECRET_KEY`,
 | Marché des acheteurs | Annonces publiques, offres limitées à 10 / heure, alerte SMS/WhatsApp au vendeur | Pages `/app/market` et `/marche` | Fait |
 | Lecteur de reçus | OCR interchangeable (démo par défaut) + analyse du reçu | Page « Lecteur de reçus » | Clé OCR à fournir |
 | Saisie vocale | Analyse FR + bambara (`/api/assist/voice/`) | Écran mobile « Saisie vocale » | Fait (dictée du clavier) |
-| Tests | 253 tests serveur, file hors ligne mobile (8), parcours Playwright (7) | — | Fait |
+| Vérification publique par QR | Jeton signé, actes validés seulement, QR SVG (`/api/traceability/…`) | Bouton « QR public » sur la fiche animal, page `/verifier/:jeton` | Fait |
+| Carte de la ferme | État des lots par bâtiment / enclos (`/api/facilities/map/`) | Page « Carte de la ferme » | Fait |
+| Comparateur, centre d'aide | — | Pages « Comparateur de fermes » et « Centre d'aide » | Fait (vidéos à tourner) |
+| Accueil propriétaire mobile | — | Une page : alertes, argent, production | Fait |
+| Design | — | Modes clair / sombre / « plein soleil », grande écriture, illustrations, barres animées, barre d'actions rapides mobile | Fait |
+| Tests | 258 tests serveur, file hors ligne mobile (8), parcours Playwright (7) | — | Fait |
 
 ---
 
@@ -570,20 +589,16 @@ chaque démarrage. Variables obligatoires en production : `DJANGO_SECRET_KEY`,
 
 ### 15.1 Reste à faire (développement)
 
-1. Nouvelles pages (lot C) : tableau de bord propriétaire mobile en une page,
-   carte de la ferme (bâtiments et enclos avec l'état des lots), centre d'aide
-   par rôle, page publique de vérification d'un animal par QR code
-   (certificat sanitaire), comparateur de fermes multi-sites.
-2. Design (lot D) : illustrations propres pour les écrans vides et l'accueil,
-   mode sombre soigné et mode « plein soleil » à fort contraste, graphiques
-   animés et cartes cliquables, barre d'actions rapides en bas sur mobile
-   (+ Collecte, + Vente, + Soin), grande écriture avec pictogrammes.
-3. Mobile : scan de QR code pour ouvrir un animal ou un lot, photos jointes aux
-   actes sanitaires (modules natifs : nouvelle version de l'application).
-4. Planification des tâches (`backup_database`, `send_reminders`,
+1. Mobile : scan de QR code pour ouvrir un animal ou un lot, photos jointes aux
+   actes sanitaires. Ces fonctions demandent des modules natifs
+   (`expo-camera`, `expo-image-picker`) et donc une nouvelle version de
+   l'application à installer.
+2. Centre d'aide : tourner les courtes vidéos par rôle (les emplacements sont
+   prêts dans `features/help/help-content.ts`).
+3. Planification des tâches (`backup_database`, `send_reminders`,
    `send_monthly_reports`, `generate_breeding_plans`) chez l'hébergeur, et
    stockage des sauvegardes hors du serveur.
-5. Publication Android (Play Store) et mise à jour sans passer par la boutique
+4. Publication Android (Play Store) et mise à jour sans passer par la boutique
    (EAS Update).
 
 ### 15.2 Comptes et clés à fournir
