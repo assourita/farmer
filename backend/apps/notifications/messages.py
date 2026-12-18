@@ -20,7 +20,8 @@ def fmt_xof(value) -> str:
 
 def api_base_url() -> str:
     return os.getenv("PUBLIC_API_URL", "").rstrip("/") or (
-        "http://127.0.0.1:8000" if settings.DEBUG else "https://farmer-api.onrender.com"
+        os.getenv("RENDER_EXTERNAL_URL", "").rstrip("/")
+        or ("http://127.0.0.1:8000" if settings.DEBUG else "https://farmer-api-556r.onrender.com")
     )
 
 
