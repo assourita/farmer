@@ -53,6 +53,21 @@ import { NgSwitch, NgSwitchCase, NgSwitchDefault } from '@angular/common';
         <circle cx="11" cy="4" r="2" /><circle cx="18" cy="8" r="2" />
         <circle cx="20" cy="16" r="2" /><path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045Q6.52 17.48 4.46 16.84A3.5 3.5 0 0 1 5.5 10Z" />
       </ng-container>
+      <ng-container *ngSwitchCase="'map'">
+        <path d="M14.1 6.3 9.9 4.2a2 2 0 0 0-1.8 0L3.6 6.4A1 1 0 0 0 3 7.3v12.1a1 1 0 0 0 1.4.9l3.7-1.8a2 2 0 0 1 1.8 0l4.2 2.1a2 2 0 0 0 1.8 0l4.5-2.2a1 1 0 0 0 .6-.9V5.4a1 1 0 0 0-1.4-.9l-3.7 1.8a2 2 0 0 1-1.8 0Z" /><path d="M15 6.8v14.4M9 3.8v14.4" />
+      </ng-container>
+      <ng-container *ngSwitchCase="'grid'">
+        <rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" />
+      </ng-container>
+      <ng-container *ngSwitchCase="'help-circle'">
+        <circle cx="12" cy="12" r="10" /><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01" />
+      </ng-container>
+      <ng-container *ngSwitchCase="'bar-chart'">
+        <path d="M3 3v18h18" /><path d="M7 16v-5M12 16V8M17 16v-9" />
+      </ng-container>
+      <ng-container *ngSwitchCase="'book'">
+        <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+      </ng-container>
       <ng-container *ngSwitchCase="'layers'">
         <path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z" />
         <path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65" />

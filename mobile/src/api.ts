@@ -229,6 +229,9 @@ export async function fetchOwnerConsolidation() {
       payable_xof: string;
       low_stock_count: number;
       overdue_tasks: number;
+      month_in_xof?: string;
+      month_out_xof?: string;
+      month_result_xof?: string;
       city?: string;
       region?: string;
     }>;
@@ -243,6 +246,29 @@ export async function fetchOwnerConsolidation() {
       overdue_tasks: number;
     };
   }>;
+}
+
+/** Indicateurs d'élevage (ponte, mortalité, coût par plateau) et alertes. */
+export async function fetchBreedingKpis(): Promise<{
+  summary: {
+    laying_rate_pct: number | null;
+    mortality_pct_month: number | null;
+    cost_per_tray_xof: number | null;
+    eggs: number;
+    eggs_net: number;
+    deaths: number;
+    headcount: number;
+  };
+  alerts: Array<{ level: 'critical' | 'warning'; message: string }>;
+} | null> {
+  const res = await apiFetch('/reports/kpis/');
+  return res.ok ? res.json() : null;
+}
+
+/** Plan d'élevage : actions en retard, du jour et de la semaine. */
+export async function fetchPlanSummary(): Promise<{ overdue: number; today: number; week: number } | null> {
+  const res = await apiFetch('/breeding/plan/summary/');
+  return res.ok ? res.json() : null;
 }
 
 export async function fetchOwnerPeriod(from: string, to: string) {

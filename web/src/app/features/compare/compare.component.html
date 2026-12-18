@@ -1,0 +1,70 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <p class="crumb">Pilotage</p>
+      <h1>Comparateur de fermes</h1>
+      <p>Vos sites côte à côte : qui gagne le plus, qui a le plus de soucis, où agir en premier.</p>
+    </div>
+  </header>
+
+  <p class="muted" *ngIf="loading()">Chargement…</p>
+  <p class="error" *ngIf="error()">{{ error() }}</p>
+
+  <ng-container *ngIf="data() as d">
+    <section class="card" *ngIf="d.farms.length < 2">
+      <p class="empty-line">
+        <app-icon name="grid" [size]="18"></app-icon>
+        Une seule ferme pour l’instant. Le comparateur s’active dès que vous avez deux sites.
+      </p>
+    </section>
+
+    <section class="card">
+      <div class="card-h">
+        <h2>Classement</h2>
+        <select aria-label="Indicateur" [value]="metricKey()" (change)="metricKey.set($any($event.target).value)">
+          <option *ngFor="let m of metrics" [value]="m.key">{{ m.label }}</option>
+        </select>
+      </div>
+      <ol class="rank">
+        <li *ngFor="let r of ranking()">
+          <span class="pos" [class.first]="r.rank === 1 && ranking().length > 1">{{ r.rank }}</span>
+          <span class="name">{{ r.farm.farm_name }} <small class="muted">{{ r.farm.city }}</small></span>
+          <span class="bar"><i [style.width.%]="r.pct" [class.neg]="r.value < 0"></i></span>
+          <strong class="val">{{ r.value | number: '1.0-1' }} <small>{{ metric().unit }}</small></strong>
+        </li>
+      </ol>
+      <p class="muted small">{{ metric().higherIsBetter ? 'Plus c’est haut, mieux c’est.' : 'Plus c’est bas, mieux c’est.' }}</p>
+    </section>
+
+    <section class="champions" *ngIf="champions().length">
+      <article class="card champ" *ngFor="let c of champions()">
+        <span class="muted">{{ c.metric.label }}</span>
+        <strong>{{ c.farm.farm_name }}</strong>
+        <span>{{ c.value | number: '1.0-1' }} {{ c.metric.unit }}</span>
+      </article>
+    </section>
+
+    <section class="card table-card" *ngIf="d.farms.length">
+      <h2>Tableau complet</h2>
+      <div class="scroll">
+        <table class="dt">
+          <thead>
+            <tr>
+              <th>Indicateur</th>
+              <th class="num" *ngFor="let f of d.farms">{{ f.farm_name }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let m of metrics">
+              <td>{{ m.label }}</td>
+              <td class="num" *ngFor="let f of d.farms" [class.best]="isBest(m, f)">
+                {{ cell(m, f) | number: '1.0-1' }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="muted small">En vert : la meilleure ferme sur la ligne.</p>
+    </section>
+  </ng-container>
+</section>

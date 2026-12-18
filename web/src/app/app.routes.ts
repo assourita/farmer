@@ -325,6 +325,23 @@ export const routes: Routes = [
           import('./features/tasks/tasks.component').then((m) => m.TasksComponent),
       },
       {
+        path: 'farm-map',
+        canActivate: [permissionGuard('farmMap')],
+        loadComponent: () =>
+          import('./features/farm-map/farm-map.component').then((m) => m.FarmMapComponent),
+      },
+      {
+        path: 'compare',
+        canActivate: [permissionGuard('compare')],
+        loadComponent: () =>
+          import('./features/compare/compare.component').then((m) => m.CompareComponent),
+      },
+      {
+        path: 'help',
+        loadComponent: () =>
+          import('./features/help/help.component').then((m) => m.HelpComponent),
+      },
+      {
         path: 'plan',
         canActivate: [permissionGuard('plan')],
         loadComponent: () =>

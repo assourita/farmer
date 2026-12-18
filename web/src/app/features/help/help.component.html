@@ -1,0 +1,50 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <p class="crumb">Aide</p>
+      <h1>Centre d’aide</h1>
+      <p>Des guides de deux minutes pour votre métier : {{ myRoleLabel() }}.</p>
+    </div>
+  </header>
+
+  <div class="tools">
+    <input type="search" placeholder="Rechercher : œufs, facture, QR…" [value]="query()" (input)="query.set($any($event.target).value)" aria-label="Rechercher dans l’aide" />
+    <select aria-label="Rôle" [value]="roleFilter()" (change)="roleFilter.set($any($event.target).value)">
+      <option value="mine">Mes rôles</option>
+      <option value="all">Tous les rôles</option>
+      <option *ngFor="let r of allRoles" [value]="r">{{ roleTitles[r] }}</option>
+    </select>
+  </div>
+
+  <div class="guides">
+    <article class="guide card" *ngFor="let g of guides()" [class.open]="open() === g.id">
+      <button type="button" class="guide-head" (click)="toggle(g)" [attr.aria-expanded]="open() === g.id">
+        <span class="video" aria-hidden="true">
+          <app-icon name="arrow-right" [size]="22"></app-icon>
+        </span>
+        <span class="guide-title">
+          <strong>{{ g.title }}</strong>
+          <small class="muted">{{ g.minutes }} min · {{ g.steps.length }} étapes</small>
+        </span>
+      </button>
+      <div class="guide-body" *ngIf="open() === g.id">
+        <div class="video-slot" *ngIf="!g.video">
+          <app-icon name="help-circle" [size]="20"></app-icon>
+          Vidéo courte en préparation : en attendant, suivez les étapes.
+        </div>
+        <video *ngIf="g.video" [src]="g.video" controls preload="none"></video>
+        <ol>
+          <li *ngFor="let s of g.steps">{{ s }}</li>
+        </ol>
+        <a *ngIf="g.link" [routerLink]="g.link" class="btn-link">Ouvrir l’écran</a>
+      </div>
+    </article>
+    <p class="empty-line" *ngIf="!guides().length">Aucun guide ne correspond. Écrivez au support depuis « Support ».</p>
+  </div>
+
+  <section class="card contact">
+    <h2>Toujours bloqué ?</h2>
+    <p>Ouvrez un ticket : l’équipe répond dans la journée.</p>
+    <a routerLink="/app/support" class="btn-link">Contacter le support</a>
+  </section>
+</section>

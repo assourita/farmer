@@ -1,0 +1,87 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <p class="crumb">Exploitation</p>
+      <h1>Carte de la ferme</h1>
+      <p>Bâtiments et enclos, avec l’état de chaque lot : touchez un bâtiment pour le détail.</p>
+    </div>
+    <div class="header-actions">
+      <label class="switch"><input type="checkbox" [checked]="onlyIssues()" (change)="onlyIssues.set(!onlyIssues())" /> Seulement les alertes</label>
+      <a routerLink="/app/referentials" class="btn-link ghost">Gérer les bâtiments</a>
+    </div>
+  </header>
+
+  <div class="legend" *ngIf="data() as d">
+    <span class="lg red">{{ d.counts.RED }} à traiter</span>
+    <span class="lg amber">{{ d.counts.AMBER }} à surveiller</span>
+    <span class="lg green">{{ d.counts.GREEN }} sans souci</span>
+  </div>
+
+  <p class="muted" *ngIf="loading()">Chargement…</p>
+  <p class="error" *ngIf="error()">{{ error() }}</p>
+
+  <div class="map" *ngIf="!loading() && data()">
+    <section class="zone" *ngFor="let z of zones()">
+      <h2>{{ z.name }}</h2>
+      <div class="plots">
+        <button
+          type="button"
+          class="plot"
+          *ngFor="let b of z.buildings"
+          [ngClass]="b.state.toLowerCase()"
+          [class.active]="selected()?.id === b.id"
+          [style.flex-grow]="(b.capacity || 50) > 300 ? 2 : 1"
+          (click)="selected.set(selected()?.id === b.id ? null : b)"
+        >
+          <span class="plot-top">
+            <app-icon [name]="icon(b)" [size]="18"></app-icon>
+            <strong>{{ b.name }}</strong>
+            <span class="dot" [attr.aria-label]="stateLabel(b.state)"></span>
+          </span>
+          <span class="plot-sub">{{ b.type_label }} · {{ b.condition }}</span>
+          <span class="fill" *ngIf="b.capacity"><i [style.width.%]="fill(b)"></i></span>
+          <span class="plot-sub">{{ b.heads | number: '1.0-0' }}{{ b.capacity ? ' / ' + (b.capacity | number: '1.0-0') : '' }} sujets</span>
+          <span class="chips">
+            <span class="chip" *ngFor="let l of b.batches" [ngClass]="l.state.toLowerCase()">{{ l.code }}</span>
+            <span class="chip pen" *ngFor="let e of b.enclosures" [ngClass]="e.state.toLowerCase()">{{ e.name }}</span>
+          </span>
+        </button>
+      </div>
+    </section>
+
+    <section class="zone" *ngIf="data()!.unplaced.length && !onlyIssues()">
+      <h2>Lots sans emplacement</h2>
+      <p class="muted">Indiquez leur enclos (champ « Emplacement » du lot) pour les placer sur la carte.</p>
+      <div class="chips">
+        <a class="chip" *ngFor="let l of data()!.unplaced" [ngClass]="l.state.toLowerCase()" routerLink="/app/batches">{{ l.code }} · {{ l.name }}</a>
+      </div>
+    </section>
+
+    <section class="card" *ngIf="!data()!.zones.length">
+      <p class="empty-line">Aucun bâtiment enregistré. Ajoutez vos poulaillers, bergeries et enclos dans les référentiels.</p>
+    </section>
+  </div>
+
+  <aside class="detail card" *ngIf="selected() as b">
+    <div class="card-h">
+      <h2>{{ b.name }} <small class="muted">{{ b.code }}</small></h2>
+      <button type="button" class="ghost" (click)="selected.set(null)" aria-label="Fermer">×</button>
+    </div>
+    <p class="muted">{{ b.type_label }} · état {{ b.condition }} · {{ stateLabel(b.state) }}</p>
+    <h3 *ngIf="b.batches.length">Lots</h3>
+    <ul class="rows">
+      <li *ngFor="let l of b.batches" [ngClass]="l.state.toLowerCase()">
+        <strong>{{ l.code }}</strong> {{ l.name }} · {{ l.count | number: '1.0-0' }} {{ l.species }}
+        <small *ngFor="let n of l.notes">{{ n }}</small>
+      </li>
+    </ul>
+    <h3 *ngIf="b.enclosures.length">Enclos</h3>
+    <ul class="rows">
+      <li *ngFor="let e of b.enclosures" [ngClass]="e.state.toLowerCase()">
+        <strong>{{ e.name }}</strong> · {{ e.occupancy }}{{ e.capacity ? ' / ' + e.capacity : '' }} · {{ e.condition }}
+        <small *ngFor="let l of e.batches">{{ l.code }} {{ l.notes.join(', ') }}</small>
+      </li>
+    </ul>
+    <a routerLink="/app/plan" class="btn-link">Voir le plan d’élevage</a>
+  </aside>
+</section>

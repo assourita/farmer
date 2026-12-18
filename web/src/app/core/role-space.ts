@@ -74,6 +74,9 @@ export const ROLE_NAV_GROUPS: Record<string, NavGroup[]> = {
       title: 'Supervision',
       items: [
         { path: '/app/spaces/owner', label: 'Accueil', icon: 'home' },
+        { path: '/app/farm-map', label: 'Carte de la ferme', icon: 'map' },
+        { path: '/app/compare', label: 'Comparateur de fermes', icon: 'bar-chart' },
+        { path: '/app/help', label: 'Centre d’aide', icon: 'help-circle' },
         { path: '/app/consolidation', label: 'Sites / fermes', icon: 'building' },
         { path: '/app/reports', label: 'Résultats', icon: 'bar-chart-3' },
         { path: '/app/performance', label: 'Performance élevage', icon: 'trending-up' },
@@ -117,6 +120,8 @@ export const ROLE_NAV_GROUPS: Record<string, NavGroup[]> = {
       title: 'Pilotage',
       items: [
         { path: '/app/spaces/manager', label: 'Accueil', icon: 'home' },
+        { path: '/app/farm-map', label: 'Carte de la ferme', icon: 'map' },
+        { path: '/app/help', label: 'Centre d’aide', icon: 'help-circle' },
         { path: '/app/approvals', label: 'Approbations', icon: 'check', badge: 'approvals' },
         { path: '/app/alerts', label: 'Alertes', icon: 'alert-triangle', badge: 'reminders' },
       ],
@@ -166,6 +171,8 @@ export const ROLE_NAV_GROUPS: Record<string, NavGroup[]> = {
       title: 'Configuration',
       items: [
         { path: '/app/spaces/admin', label: 'Accueil', icon: 'home' },
+        { path: '/app/farm-map', label: 'Carte de la ferme', icon: 'map' },
+        { path: '/app/help', label: 'Centre d’aide', icon: 'help-circle' },
         { path: '/app/team', label: 'Utilisateurs & rôles', icon: 'users' },
         { path: '/app/employees', label: 'Fiches RH', icon: 'file-text' },
         { path: '/app/referentials', label: 'Installations', icon: 'building', query: { tab: 'buildings' } },
@@ -193,6 +200,8 @@ export const ROLE_NAV_GROUPS: Record<string, NavGroup[]> = {
       title: 'Élevage',
       items: [
         { path: '/app/spaces/livestock', label: 'Accueil', icon: 'home' },
+        { path: '/app/farm-map', label: 'Carte de la ferme', icon: 'map' },
+        { path: '/app/help', label: 'Centre d’aide', icon: 'help-circle' },
         { path: '/app/animals', label: 'Animaux', icon: 'leaf' },
         { path: '/app/batches', label: 'Lots', icon: 'layers' },
         { path: '/app/plan', label: 'Plan d’élevage', icon: 'calendar' },
@@ -224,6 +233,7 @@ export const ROLE_NAV_GROUPS: Record<string, NavGroup[]> = {
       title: 'Sanitaire',
       items: [
         { path: '/app/spaces/vet', label: 'Accueil', icon: 'home' },
+        { path: '/app/help', label: 'Centre d’aide', icon: 'help-circle' },
         { path: '/app/health', label: 'Actes à valider', icon: 'check', query: { tab: 'valider' } },
         { path: '/app/health', label: 'Actes de santé', icon: 'heart-pulse', query: { tab: 'actes' } },
         { path: '/app/health', label: 'Rappels vaccins', icon: 'calendar', query: { tab: 'rappels' }, badge: 'reminders' },
@@ -247,6 +257,7 @@ export const ROLE_NAV_GROUPS: Record<string, NavGroup[]> = {
       title: 'Magasin',
       items: [
         { path: '/app/spaces/store', label: 'Accueil', icon: 'home' },
+        { path: '/app/help', label: 'Centre d’aide', icon: 'help-circle' },
         { path: '/app/inventory', label: 'Articles & mouvements', icon: 'package' },
         { path: '/app/purchasing', label: 'Réceptions', icon: 'truck' },
         { path: '/app/tasks', label: 'Tâches magasin', icon: 'list' },
@@ -264,6 +275,7 @@ export const ROLE_NAV_GROUPS: Record<string, NavGroup[]> = {
       title: 'Finance',
       items: [
         { path: '/app/spaces/accountant', label: 'Accueil', icon: 'home' },
+        { path: '/app/help', label: 'Centre d’aide', icon: 'help-circle' },
         { path: '/app/invoices', label: 'Factures', icon: 'file-text' },
         { path: '/app/treasury', label: 'Encaissements & trésorerie', icon: 'wallet' },
         { path: '/app/costs', label: 'Prix de revient', icon: 'scale' },
@@ -285,6 +297,7 @@ export const ROLE_NAV_GROUPS: Record<string, NavGroup[]> = {
       title: 'Commercial',
       items: [
         { path: '/app/spaces/sales', label: 'Accueil', icon: 'home' },
+        { path: '/app/help', label: 'Centre d’aide', icon: 'help-circle' },
         { path: '/app/partners', label: 'Clients', icon: 'users' },
         { path: '/app/sales', label: 'Devis, commandes & livraisons', icon: 'truck' },
         { path: '/app/market', label: 'Marché des acheteurs', icon: 'tag' },
@@ -306,6 +319,7 @@ export const ROLE_NAV_GROUPS: Record<string, NavGroup[]> = {
       title: 'Mon travail',
       items: [
         { path: '/app/spaces/employee', label: 'Accueil', icon: 'home' },
+        { path: '/app/help', label: 'Centre d’aide', icon: 'help-circle' },
         { path: '/app/tasks', label: 'Mes tâches', icon: 'list', badge: 'overdue' },
         { path: '/app/eggs', label: 'Collecte d’œufs', icon: 'egg' },
         { path: '/app/health', label: 'Signalements', icon: 'heart-pulse' },

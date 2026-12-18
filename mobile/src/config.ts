@@ -13,7 +13,7 @@ const LAN_HOST = process.env.EXPO_PUBLIC_API_HOST || '172.20.10.4';
 
 export const API_URL = (
   process.env.EXPO_PUBLIC_API_URL ||
-  (__DEV__ ? `http://${LAN_HOST}:8000/api` : PRODUCTION_API_URL)
+  (__DEV__ ? `http://${LAN_HOST}:8070/api` : PRODUCTION_API_URL)
 ).replace(/\/+$/, '');
 
 /** Site web, pour « Mot de passe oublié ». */
