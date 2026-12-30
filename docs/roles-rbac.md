@@ -2,17 +2,18 @@
 
 ## Principe
 
-- **Gérant (`FARM_MANAGER`)** : seul rôle pouvant **approuver** un engagement financier (`purchases.approve`, `finance.approve`).
+- **Propriétaire (`OWNER`)** : seul rôle pouvant **approuver** un engagement financier (`purchases.approve`, `finance.approve`).
 - Les permissions sont **vérifiées côté Django** (pas seulement masquées dans l’UI).
 - **Cumul multi-rôles** : un membership peut avoir plusieurs rôles (`roles` M2M) ; permissions = union.
 - Voir aussi `docs/regles-fonctionnement.md` (propriétaire ≠ gérant, équipes, paiements, observations, audit).
 
-## Deux rôles
+## Trois rôles
 
 | Code | Libellé | Engage la dépense |
 |------|---------|-------------------|
-| OWNER | Propriétaire | Non (consultation, comptes d’accès) |
-| FARM_MANAGER | Gérant de ferme | **Oui**, y compris ses propres demandes d’achat |
+| OWNER | Propriétaire | **Oui**, lui seul ; gère aussi comptes, paramètres et abonnement |
+| FARM_MANAGER | Gérant de ferme | Non : ses dépenses partent en demande (`/api/spending/`, réponse 202) |
+| COURIER | Coursier | Non : ses missions seulement (`missions.self`) |
 
 Les anciens rôles (ADMIN, LIVESTOCK_MANAGER, VET, STOREKEEPER, ACCOUNTANT, SALES, EMPLOYEE)
 restent en base avec leurs comptes et leur historique, mais n’ouvrent plus l’application :

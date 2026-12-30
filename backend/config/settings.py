@@ -160,6 +160,12 @@ if USE_SQLITE:
         "default": {
             "ENGINE": "django.db.backends.sqlite3",
             "NAME": os.environ.get("SQLITE_PATH") or BASE_DIR / "db.sqlite3",
+            # Deux écritures simultanées s'attendent au lieu d'échouer (« database is locked »).
+            "OPTIONS": {
+                "timeout": 20,
+                "transaction_mode": "IMMEDIATE",
+                "init_command": "PRAGMA journal_mode=WAL;",
+            },
         }
     }
 elif DATABASE_URL:

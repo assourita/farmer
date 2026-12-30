@@ -57,8 +57,8 @@ Le projet démarre avec une **ferme familiale pilote** (Ferme Familiale Diallo),
 
 - Toutes les opérations quotidiennes de la ferme pilote sont saisies dans l'application (plus de cahier papier).
 - Aucune opération saisie hors ligne n'est perdue lors de la synchronisation.
-- 100 % des achats et dépenses passent par l'approbation du gérant.
-- Le propriétaire consulte la situation de la ferme (KPIs, trésorerie, factures) sans intervenir dans les opérations.
+- 100 % des achats et dépenses passent par l'approbation du propriétaire.
+- Le propriétaire supervise la ferme et décide des engagements et des paiements ; le gérant les prépare.
 
 ---
 
@@ -77,7 +77,8 @@ Le projet démarre avec une **ferme familiale pilote** (Ferme Familiale Diallo),
 ### 2.2 Dans le périmètre
 
 - Gestion multi-fermes avec isolation des données.
-- Neuf rôles métier et un rôle d'administrateur plateforme.
+- Trois utilisateurs par ferme (propriétaire, gérant, coursier) et un seul administrateur, celui de la plateforme.
+- Journal de la ferme (rapports WhatsApp des employés) et livraisons du coursier.
 - Élevage : espèces, races, animaux individuels, lots, mouvements, pesées, santé, vaccinations, collecte d'œufs, consommation d'aliment.
 - Exploitation : installations (zones, bâtiments, enclos), stocks, personnel, présences, paie, tâches.
 - Commercial : partenaires, catalogue, achats, ventes, livraisons, factures.
@@ -91,7 +92,7 @@ Le projet démarre avec une **ferme familiale pilote** (Ferme Familiale Diallo),
 - Comptabilité générale complète (plan comptable SYSCOHADA, bilan, grand livre).
 - Paiement en ligne intégré (le Mobile Money est enregistré, pas déclenché depuis l'application).
 - Application iOS publiée sur l'App Store (le code Expo le permet, mais ce n'est pas une priorité).
-- Modules Reproduction, Alimentation (rations) et Production laitière/viande détaillés (voir § 15).
+- Modules Reproduction, Alimentation (rations) et Production de viande détaillés (voir § 15).
 - Langues autres que le français.
 
 ---
@@ -107,18 +108,14 @@ Le projet démarre avec une **ferme familiale pilote** (Ferme Familiale Diallo),
 
 ### 3.2 Rôles
 
-| Code | Rôle | Mission | Espace — flux du jour |
-|---|---|---|---|
-| `OWNER` | Propriétaire | Orienter, superviser, contrôler. Nomme et révoque le gérant. | KPIs, résultats, trésorerie, factures PDF, rapports (lecture) |
-| `ADMIN` | Administrateur de ferme | Configuration, comptes, référentiels. Aucun accès finance. | Comptes, rôles, fiches RH, réglages |
-| `FARM_MANAGER` | Gérant | Dirige les opérations, **seul à approuver** les engagements financiers | Alertes, approbations, commandes, autorisation des paiements |
-| `LIVESTOCK_MANAGER` | Responsable d'élevage | Suivi des animaux et lots, encadre les ouvriers | Tâches de l'équipe, pesées, lots, événements, demandes |
-| `VET` | Vétérinaire | Actes de santé, validation des signalements | Actes, validations, rappels, besoins médicaux |
-| `STOREKEEPER` | Magasinier | Stocks et réceptions | Articles, mouvements, réceptions, réapprovisionnement |
-| `ACCOUNTANT` | Comptable | Enregistre les paiements autorisés, suit les soldes | Encaissements, décaissements autorisés, trésorerie |
-| `SALES` | Commercial | Clients et cycle de vente | Clients, devis, commandes, livraisons, factures |
-| `EMPLOYEE` | Employé / ouvrier | Exécution sur le terrain | Ses tâches, observations, collecte d'œufs, besoins en matériel |
-| *(hors ferme)* | Administrateur plateforme | Gère l'offre SaaS | Formules, licences, abonnements, paiements, support |
+| Code | Rôle | Mission |
+|---|---|---|
+| `OWNER` | Propriétaire | Supervise, **seul à approuver** achats, dépenses, salaires et paiements ; gère comptes, paramètres et abonnement |
+| `FARM_MANAGER` | Gérant | Administration et gestion quotidienne : saisit, prépare les dépenses, confie et clôture les livraisons, tient le journal |
+| `COURIER` | Coursier | Employé salarié d'une seule ferme : enlève, livre, signale les retours et incidents |
+| *(hors ferme)* | Administrateur plateforme | Toutes les fermes, leurs abonnements et leurs paramètres |
+
+Les autres employés n'ont pas de compte : ils envoient leur rapport dans le groupe WhatsApp et le gérant le reporte dans le journal. Les anciens rôles restent en base pour l'historique, sans accès. Détail : `CAHIER_DES_CHARGES_FONCTIONNEL.md`.
 
 ### 3.3 Catalogue de permissions
 
@@ -126,10 +123,8 @@ Les permissions sont regroupées par domaine (pilotage, élevage, stocks, person
 
 La matrice par défaut (rôle → permissions) est définie dans `backend/apps/permissions/catalog.py`. Points clés :
 
-- `purchases.approve` et `finance.approve` : **gérant uniquement**.
-- Le propriétaire a `users.manage` (pour nommer le gérant) mais pas l'approbation financière.
-- L'administrateur de ferme n'a aucune permission financière.
-- L'employé a `health.report` (signaler) et `tasks.self` (ses propres tâches).
+- `purchases.approve`, `finance.approve`, `users.manage` et `farm.settings` : **propriétaire uniquement**.
+- `missions.manage` et `journal.record` : gérant ; `missions.self` : coursier.
 
 ---
 
@@ -338,7 +333,9 @@ Sur tous les écrans connectés : `[ Menu ] [ FARM MANAGER + rôle/ferme ] [ Not
 - **Licences** : permanente (`LIFETIME`, sans date de fin), essai, liée à un abonnement, personnalisée.
 - **Paiements d'abonnement** : montant, mode, statut (en attente, confirmé, échoué, remboursé), référence.
 - La ferme familiale pilote bénéficie d'une licence `LIFETIME` : elle n'est jamais suspendue (RG-11) et on ne peut pas lui créer d'abonnement commercial.
-- L'admin plateforme gère formules, licences, abonnements et paiements, et répond aux tickets de support, sans accès aux données métier des fermes (RG-10).
+- Le propriétaire suit l'abonnement de sa ferme et déclare ses paiements ; l'administrateur les confirme.
+- L'administrateur ouvre les fermes, les suspend, règle leurs paramètres et leurs comptes, gère formules, licences et abonnements, et répond aux demandes d'aide.
+- Une ferme suspendue reste consultable, sans saisie.
 
 ---
 

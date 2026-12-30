@@ -22,6 +22,11 @@ gestionferme/
 - Node.js 20+
 - Git
 
+## Essai local en un clic (Windows)
+
+Double-cliquer sur `demarrer-local.bat` : base de test séparée, site sur http://localhost:4260,
+comptes dans `docs/comptes-demo.md`. Pour repartir de zéro, supprimer `backend/essai-local.sqlite3`.
+
 ## Application web Angular
 
 ```powershell
@@ -35,7 +40,7 @@ cd web
 npm start
 ```
 
-Ouvrir http://localhost:4200 — compte seed : `gerant_familial` / `ChangeMe123!`
+Ouvrir http://localhost:4200 — comptes d’essai : `docs/comptes-demo.md`
 
 ## Application mobile (Expo SDK 58)
 
@@ -102,7 +107,7 @@ pytest backend
 | POST | `/api/auth/refresh/` | Rafraîchir le token |
 | GET | `/api/auth/me/` | Profil courant |
 | GET | `/api/farms/mine/` | Fermes de l’utilisateur |
-| POST | `/api/farms/` | Créer une ferme (+ rôle gérant) |
+| POST | `/api/farms/` | Créer une ferme (administrateur de la plateforme) |
 | GET | `/api/farms/active/` | Ferme active (`X-Farm-Id` optionnel) |
 | GET | `/api/farms/{id}/` | Détail (membres uniquement) |
 
@@ -171,7 +176,7 @@ Header requis : `X-Farm-Id`.
 | GET/POST | `/api/partners/` | Partenaires (client/fournisseur unique) |
 | GET/POST | `/api/catalog/products/` | Catalogue |
 | POST | `/api/purchasing/requests/` | Demande d'achat |
-| POST | `/api/purchasing/requests/{id}/submit/` | Soumettre au gérant |
+| POST | `/api/purchasing/requests/{id}/submit/` | Soumettre au propriétaire |
 | POST | `/api/purchasing/requests/{id}/approve/` | **Gérant uniquement** |
 | POST | `/api/purchasing/requests/{id}/reject/` | **Gérant uniquement** |
 | POST | `/api/purchasing/requests/{id}/create-order/` | Commande après approbation |
@@ -221,7 +226,7 @@ Guide d’enrichissement UI : [docs/ui-enrichment.md](docs/ui-enrichment.md)
 ## Règles déjà encodées
 
 1. Isolation logique par ferme (`farm_id` + appartenance vérifiée côté serveur).
-2. Seuls le propriétaire et le gérant se connectent ; seul `FARM_MANAGER` engage la dépense.
+2. Seuls le propriétaire, le gérant et le coursier se connectent ; seul `OWNER` engage la dépense.
 3. L’admin SaaS (`is_platform_admin`) n’accède pas automatiquement aux données des fermes.
 4. Journal d’audit de base (`apps.audit`).
 5. Licence permanente distincte des abonnements SaaS (tarifs en base, pas en dur).
