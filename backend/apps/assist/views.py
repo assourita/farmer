@@ -18,7 +18,7 @@ class ReceiptReadView(APIView):
     """Photo d'une facture d'aliment → dépense préremplie, à vérifier avant d'enregistrer."""
 
     permission_classes = [IsAuthenticated, HasFarmPermission]
-    required_any_permissions = ("treasury.manage", "purchases.approve", "inventory.manage", "invoices.manage")
+    required_any_permissions = ("treasury.manage", "inventory.manage", "invoices.manage")
     parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def post(self, request):

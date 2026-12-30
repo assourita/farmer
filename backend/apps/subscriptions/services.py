@@ -357,7 +357,8 @@ def ensure_default_plans() -> dict[str, SubscriptionPlan]:
     ]
     plans = {}
     for code, name, period, price, grace, order in defaults:
-        plan, _ = SubscriptionPlan.objects.update_or_create(
+        # Un prix changé par l'administrateur n'est jamais remis à sa valeur de départ.
+        plan, _ = SubscriptionPlan.objects.get_or_create(
             code=code,
             defaults={
                 "name": name,
@@ -407,3 +408,94 @@ def bootstrap_family_farm(
         notes="Accord commercial : un seul paiement initial, aucun abonnement récurrent.",
     )
     return farm, license_obj
+
+
+PERIOD_DAYS = {
+    SubscriptionPlan.BillingPeriod.MONTHLY: 30,
+    SubscriptionPlan.BillingPeriod.YEARLY: 365,
+}
+
+
+def current_subscription(farm: Farm) -> Subscription | None:
+    return (
+        farm.subscriptions.select_related("plan")
+        .exclude(status=Subscription.Status.CANCELLED)
+        .order_by("-ends_at")
+        .first()
+    )
+
+
+@transaction.atomic
+def request_renewal(
+    *, farm: Farm, user, plan: SubscriptionPlan, periods: int, method: str, reference: str = ""
+) -> SubscriptionPayment:
+    """Le propriétaire déclare son paiement ; la plateforme le confirme."""
+    if farm_has_active_lifetime_license(farm):
+        raise ValueError("Votre ferme a une licence permanente : rien à payer.")
+    if not plan.is_active or plan.billing_period not in PERIOD_DAYS:
+        raise ValueError("Cette formule n'est pas proposée en ligne.")
+    if farm.subscription_payments.filter(status=SubscriptionPayment.Status.PENDING).exists():
+        raise ValueError("Une demande est déjà en attente de confirmation.")
+    reference = reference.strip()[:120]
+    if method != SubscriptionPayment.Method.CASH and plan.price_xof and not reference:
+        raise ValueError("Indiquez la référence du paiement.")
+    payment = SubscriptionPayment.objects.create(
+        farm=farm,
+        plan=plan,
+        amount_xof=plan.price_xof * periods,
+        duration_days=PERIOD_DAYS[plan.billing_period] * periods,
+        method=method,
+        reference=reference,
+        status=SubscriptionPayment.Status.PENDING,
+        recorded_by=user,
+    )
+    log_action(
+        user=user,
+        farm=farm,
+        action="SUBMIT",
+        entity_type="SubscriptionPayment",
+        entity_id=str(payment.id),
+        new_value={"plan": plan.code, "amount_xof": str(payment.amount_xof)},
+    )
+    return payment
+
+
+@transaction.atomic
+def decide_payment(*, payment_id, user, accept: bool, note: str = "") -> SubscriptionPayment:
+    """L'administrateur de la plateforme confirme ou refuse un paiement déclaré."""
+    payment = SubscriptionPayment.objects.select_for_update().get(pk=payment_id)
+    if payment.status != SubscriptionPayment.Status.PENDING:
+        raise ValueError("Ce paiement a déjà été traité.")
+    if accept:
+        current = current_subscription(payment.farm)
+        now = timezone.now()
+        # Un renouvellement anticipé s'ajoute à la période en cours.
+        ends = current.ends_at if current and current.ends_at > now else now
+        remaining = ends - now
+        payment.subscription = create_subscription_for_farm(
+            farm=payment.farm,
+            plan=payment.plan,
+            starts_at=now,
+            duration_days=(payment.duration_days or 30) + remaining.days,
+            user=user,
+        )
+        if current:
+            current.status = Subscription.Status.CANCELLED
+            current.cancelled_at = now
+            current.notes = f"{current.notes}\nRemplacé par un renouvellement.".strip()
+            current.save(update_fields=["status", "cancelled_at", "notes", "updated_at"])
+        payment.status = SubscriptionPayment.Status.CONFIRMED
+        payment.paid_at = now
+    else:
+        payment.status = SubscriptionPayment.Status.FAILED
+        payment.notes = note.strip()
+    payment.save()
+    log_action(
+        user=user,
+        farm=payment.farm,
+        action="APPROVE" if accept else "REJECT",
+        entity_type="SubscriptionPayment",
+        entity_id=str(payment.id),
+        new_value={"status": payment.status, "note": note},
+    )
+    return payment

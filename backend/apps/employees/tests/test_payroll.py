@@ -93,7 +93,7 @@ def test_attendance_upsert(hr_ctx):
 
 @pytest.mark.django_db
 def test_advance_then_salary_deducts(hr_ctx):
-    client = hr_ctx["manager_client"]
+    client = hr_ctx["owner_client"]
     emp = hr_ctx["employee"]
     cash = hr_ctx["cash"]
 
@@ -138,8 +138,8 @@ def test_advance_then_salary_deducts(hr_ctx):
 
 
 @pytest.mark.django_db
-def test_owner_cannot_pay_payroll(hr_ctx):
-    client = hr_ctx["owner_client"]
+def test_manager_prepares_payroll_and_owner_pays(hr_ctx):
+    client = hr_ctx["manager_client"]
     emp = hr_ctx["employee"]
     cash = hr_ctx["cash"]
 
@@ -153,14 +153,37 @@ def test_owner_cannot_pay_payroll(hr_ctx):
         },
         format="json",
     )
-    assert res.status_code == status.HTTP_403_FORBIDDEN
+    assert res.status_code == status.HTTP_202_ACCEPTED
     cash.refresh_from_db()
     assert cash.balance_xof == Decimal("500000")
+    assert not PayrollDisbursement.objects.exists()
+
+    url = f"/api/spending/{res.data['spending_request']['id']}/approve/"
+    assert client.post(url).status_code == status.HTTP_403_FORBIDDEN
+    assert hr_ctx["owner_client"].post(url).status_code == status.HTTP_200_OK
+    cash.refresh_from_db()
+    assert cash.balance_xof == Decimal("495000")
+    assert PayrollDisbursement.objects.get().kind == "ADVANCE"
+
+    salary = client.post(
+        "/api/employees/payroll/",
+        {"kind": "SALARY", "employee_id": str(emp.id), "cash_account_id": str(cash.id),
+         "period_start": "2026-12-01", "period_end": "2026-12-31"},
+        format="json",
+    )
+    assert salary.status_code == status.HTTP_202_ACCEPTED
+    assert salary.data["spending_request"]["amount_xof"] == "75000"
+    hr_ctx["owner_client"].post(
+        f"/api/spending/{salary.data['spending_request']['id']}/approve/"
+    )
+    cash.refresh_from_db()
+    # L'avance est déduite du salaire au moment du paiement.
+    assert cash.balance_xof == Decimal("425000")
 
 
 @pytest.mark.django_db
 def test_employee_detail_open_advances(hr_ctx):
-    client = hr_ctx["manager_client"]
+    client = hr_ctx["owner_client"]
     emp = hr_ctx["employee"]
     cash = hr_ctx["cash"]
 

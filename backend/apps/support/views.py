@@ -8,6 +8,7 @@ from rest_framework.views import APIView
 
 from apps.common.api import get_request_farm
 from apps.permissions.rbac import HasFarmPermission
+from apps.permissions.services import user_has_permission
 
 from .models import FarmBackup, InAppNotification, SupportTicket
 from .push import notify_farm_devices, register_push_device
@@ -137,7 +138,7 @@ class PushDeviceRegisterView(APIView):
     """Enregistre / met à jour un jeton Expo Push pour l’utilisateur courant."""
 
     permission_classes = [IsAuthenticated, HasFarmPermission]
-    required_any_permissions = ("dashboard.view",)
+    required_any_permissions = ("dashboard.view", "missions.self")
 
     def post(self, request):
         farm = get_request_farm(request)
@@ -174,24 +175,29 @@ class SupportTicketReplyView(APIView):
         return Response(SupportTicketSerializer(ticket).data)
 
 
+def _visible_notifications(request, farm):
+    """Les siennes, plus celles de toute la ferme pour le propriétaire et le gérant."""
+    mine = Q(user=request.user)
+    if user_has_permission(user=request.user, farm=farm, code="dashboard.view"):
+        mine |= Q(user__isnull=True)
+    return InAppNotification.objects.filter(mine, farm=farm)
+
+
 class NotificationListView(APIView):
     permission_classes = [IsAuthenticated, HasFarmPermission]
-    required_any_permissions = ("dashboard.view",)
+    required_any_permissions = ("dashboard.view", "missions.self")
 
     def get(self, request):
         farm = get_request_farm(request)
         unread_only = request.query_params.get("unread") == "1"
-        qs = InAppNotification.objects.filter(farm=farm).filter(
-            Q(user__isnull=True) | Q(user=request.user)
-        )
+        qs = _visible_notifications(request, farm)
         if unread_only:
             qs = qs.filter(read_at__isnull=True)
         qs = qs[:100]
         return Response(
             {
                 "results": InAppNotificationSerializer(qs, many=True).data,
-                "unread_count": InAppNotification.objects.filter(farm=farm)
-                .filter(Q(user__isnull=True) | Q(user=request.user))
+                "unread_count": _visible_notifications(request, farm)
                 .filter(read_at__isnull=True)
                 .count(),
             }
@@ -200,13 +206,11 @@ class NotificationListView(APIView):
 
 class NotificationMarkReadView(APIView):
     permission_classes = [IsAuthenticated, HasFarmPermission]
-    required_any_permissions = ("dashboard.view",)
+    required_any_permissions = ("dashboard.view", "missions.self")
 
     def post(self, request, id=None):
         farm = get_request_farm(request)
-        qs = InAppNotification.objects.filter(farm=farm).filter(
-            Q(user__isnull=True) | Q(user=request.user)
-        )
+        qs = _visible_notifications(request, farm)
         if id:
             qs = qs.filter(id=id)
         updated = qs.filter(read_at__isnull=True).update(read_at=timezone.now())

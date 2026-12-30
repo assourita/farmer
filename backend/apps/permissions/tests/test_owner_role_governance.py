@@ -36,7 +36,8 @@ def test_roles_list_marks_owner_as_not_assignable_for_manager(demo):
     roles = _assignable(manager)
     assert roles[Role.SystemCode.OWNER] is False
     assert roles[Role.SystemCode.FARM_MANAGER] is False
-    assert set(roles) == {Role.SystemCode.OWNER, Role.SystemCode.FARM_MANAGER}
+    assert set(roles) == {"OWNER", "FARM_MANAGER", "COURIER"}
+    assert not any(roles.values())
 
     owner = _client(demo["users"][Role.SystemCode.OWNER], farm)
     assert all(_assignable(owner).values())

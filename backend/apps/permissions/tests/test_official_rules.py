@@ -10,7 +10,7 @@ from apps.health.services import create_health_record
 from apps.invoicing.models import Invoice
 from apps.livestock.models import Animal
 from apps.partners.models import BusinessPartner
-from apps.payments.services import invoice_outbound_preauthorized, pay_invoice, record_payment
+from apps.payments.services import authorize_invoice_payment, invoice_outbound_preauthorized, pay_invoice, record_payment
 from apps.permissions.models import Role
 from apps.permissions.services import (
     provision_farm_roles,
@@ -50,7 +50,7 @@ def test_owner_and_manager_distinct_cumulable(farm_roles):
     both = _user_with_roles(
         farm, roles, "both1", Role.SystemCode.OWNER, Role.SystemCode.FARM_MANAGER
     )
-    assert user_can_approve_financial(user=owner, farm=farm) is False
+    assert user_can_approve_financial(user=owner, farm=farm) is True
     assert user_has_permission(user=owner, farm=farm, code="finance.view")
     assert user_can_approve_financial(user=both, farm=farm) is True
     assert user_has_permission(user=both, farm=farm, code="animals.view")
@@ -67,7 +67,7 @@ def test_manager_assigns_to_any_worker(farm_roles):
 
 
 @pytest.mark.django_db
-def test_only_manager_pays_a_supplier(farm_roles):
+def test_manager_pays_a_supplier_once_the_owner_agreed(farm_roles):
     farm, roles = farm_roles
     owner = _user_with_roles(farm, roles, "prop", Role.SystemCode.OWNER)
     manager = _user_with_roles(farm, roles, "gerant", Role.SystemCode.FARM_MANAGER)
@@ -90,8 +90,11 @@ def test_only_manager_pays_a_supplier(farm_roles):
             amount_xof=Decimal("1000"),
             method="CASH",
             cash_account=None,
-            user=owner,
+            user=manager,
         )
+    with pytest.raises(PermissionError):
+        authorize_invoice_payment(invoice=invoice, user=manager)
+    authorize_invoice_payment(invoice=invoice, user=owner)
     payment = pay_invoice(
         invoice=invoice,
         amount_xof=Decimal("1000"),

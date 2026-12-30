@@ -81,13 +81,23 @@ class SubscriptionSerializer(serializers.ModelSerializer):
 
 
 class SubscriptionPaymentSerializer(serializers.ModelSerializer):
+    farm_name = serializers.CharField(source="farm.name", read_only=True)
+    plan_name = serializers.CharField(source="plan.name", read_only=True, default=None)
+    status_label = serializers.CharField(source="get_status_display", read_only=True)
+    method_label = serializers.CharField(source="get_method_display", read_only=True)
+
     class Meta:
         model = SubscriptionPayment
         fields = (
             "id",
             "farm",
+            "farm_name",
             "subscription",
             "plan",
+            "plan_name",
+            "duration_days",
+            "status_label",
+            "method_label",
             "amount_xof",
             "currency",
             "method",
@@ -201,6 +211,8 @@ class PlatformFarmSerializer(serializers.ModelSerializer):
             "city",
             "region",
             "status",
+            "phone",
+            "owner_full_name",
             "has_lifetime_license",
             "license_type",
             "license_status",
@@ -224,3 +236,10 @@ class PlatformFarmSerializer(serializers.ModelSerializer):
         from .services import farm_has_saas_access
 
         return farm_has_saas_access(obj)
+
+
+class RenewalRequestSerializer(serializers.Serializer):
+    plan = serializers.PrimaryKeyRelatedField(queryset=SubscriptionPlan.objects.all())
+    periods = serializers.IntegerField(min_value=1, max_value=24, default=1)
+    method = serializers.ChoiceField(choices=SubscriptionPayment.Method.choices)
+    reference = serializers.CharField(required=False, allow_blank=True, default="")

@@ -72,10 +72,10 @@ def record_attendance(
     return record
 
 
-def _require_manager_pay(*, user, farm):
+def _require_owner_pay(*, user, farm):
     if not user_can_approve_financial(user=user, farm=farm):
         raise PermissionDenied(
-            "Seul le gérant peut décaisser une avance ou un salaire."
+            "Seul le propriétaire peut décaisser une avance ou un salaire."
         )
 
 
@@ -98,7 +98,7 @@ def pay_advance(
     paid_at=None,
     notes: str = "",
 ) -> PayrollDisbursement:
-    _require_manager_pay(user=user, farm=farm)
+    _require_owner_pay(user=user, farm=farm)
     if employee.farm_id != farm.id:
         raise ValidationError("Employé hors ferme.")
     amount = abs(Decimal(amount_xof))
@@ -160,7 +160,7 @@ def pay_salary(
     paid_at=None,
     notes: str = "",
 ) -> PayrollDisbursement:
-    _require_manager_pay(user=user, farm=farm)
+    _require_owner_pay(user=user, farm=farm)
     if employee.farm_id != farm.id:
         raise ValidationError("Employé hors ferme.")
     if period_end < period_start:

@@ -1,4 +1,5 @@
 from rest_framework import status
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -11,6 +12,7 @@ from apps.farms.regional import get_farm_settings
 from apps.facilities.models import Building
 from apps.inventory.models import InventoryItem
 from apps.livestock.models import Animal
+from apps.permissions.rbac import HasFarmPermission
 from apps.permissions.services import get_user_permission_codes, user_has_permission
 from apps.purchasing.models import PurchaseRequest
 from apps.tasks.models import Task
@@ -25,6 +27,9 @@ class SyncPushView(APIView):
 
     def post(self, request):
         farm = get_request_farm(request)
+        if farm.status == farm.Status.SUSPENDED:
+            # Les saisies restent dans le téléphone jusqu'au renouvellement.
+            raise PermissionDenied(HasFarmPermission.suspended_message)
         serializer = SyncPushSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
@@ -75,6 +80,7 @@ PULL_SECTION_PERMISSIONS = {
     "inventory_items": ("inventory.view",),
     # Aliments seuls : nécessaires pour saisir une consommation.
     "feed_items": ("inventory.view", "inventory.issue", "eggs.record", "batches.manage"),
+    "buildings": ("eggs.view", "eggs.record", "batches.view"),
     "purchase_requests": ("purchases.view", "purchases.request", "purchases.approve"),
 }
 
@@ -163,10 +169,13 @@ class SyncPullView(APIView):
             .values("id", "code", "name", "unit", "quantity_on_hand")
         )
         buildings = list(
-            Building.objects.filter(
-                farm=farm,
-                building_type=Building.BuildingType.POULTRY_HOUSE,
-                is_active=True,
+            visible(
+                "buildings",
+                Building.objects.filter(
+                    farm=farm,
+                    building_type=Building.BuildingType.POULTRY_HOUSE,
+                    is_active=True,
+                ),
             )
             .order_by("code")[:100]
             .values("id", "code", "name", "building_type")

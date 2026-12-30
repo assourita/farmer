@@ -9,6 +9,7 @@ from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from .passwords import email_enabled, request_reset, user_from_reset_link
 from .security import (
     PasswordResetThrottle,
+    SignupOpenOrPlatformAdmin,
     SignupThrottle,
     client_ip,
     login_wait_seconds,
@@ -25,6 +26,7 @@ from .serializers import (
     TwoFactorVerifySerializer,
     UserSerializer,
     check_new_password,
+    username_for_login,
 )
 from .twofactor import (
     ChallengeError,
@@ -40,7 +42,7 @@ User = get_user_model()
 class RegisterView(generics.CreateAPIView):
     queryset = User.objects.all()
     serializer_class = RegisterSerializer
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [SignupOpenOrPlatformAdmin]
     throttle_classes = [SignupThrottle]
 
 
@@ -62,7 +64,7 @@ class LoginView(TokenObtainPairView):
     serializer_class = LoginTokenObtainPairSerializer
 
     def post(self, request, *args, **kwargs):
-        username = str(request.data.get("username") or "")
+        username = username_for_login(str(request.data.get("username") or "").strip())
         wait = login_wait_seconds(username, client_ip(request))
         if wait:
             raise Throttled(

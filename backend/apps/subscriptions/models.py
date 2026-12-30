@@ -204,6 +204,9 @@ class SubscriptionPayment(UUIDModel, TimeStampedModel):
         blank=True,
     )
     amount_xof = models.DecimalField(max_digits=14, decimal_places=0)
+    duration_days = models.PositiveIntegerField(
+        null=True, blank=True, help_text="Durée demandée par le propriétaire."
+    )
     currency = models.CharField(max_length=3, default="XOF")
     method = models.CharField(
         max_length=20, choices=Method.choices, default=Method.CASH

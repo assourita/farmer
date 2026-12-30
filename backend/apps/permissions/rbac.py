@@ -17,6 +17,10 @@ class HasFarmPermission(BasePermission):
     """
 
     message = "Permission insuffisante pour cette action."
+    suspended_message = (
+        "L'abonnement de la ferme est suspendu : la consultation reste ouverte, "
+        "les saisies reprendront après le renouvellement."
+    )
 
     def has_permission(self, request, view):
         if not request.user or not request.user.is_authenticated:
@@ -25,6 +29,14 @@ class HasFarmPermission(BasePermission):
         try:
             farm = get_request_farm(request)
         except Exception:  # noqa: BLE001
+            return False
+
+        if (
+            request.method not in SAFE_METHODS
+            and farm.status == "SUSPENDED"
+            and not getattr(view, "allow_when_suspended", False)
+        ):
+            self.message = self.suspended_message
             return False
 
         perm_map = getattr(view, "permission_map", None)

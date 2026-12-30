@@ -39,6 +39,9 @@ if ".onrender.com" not in ALLOWED_HOSTS and not DEBUG:
     ALLOWED_HOSTS.append(".onrender.com")
 
 
+# Accès réservé : seul l'administrateur de la plateforme ouvre une ferme.
+PUBLIC_SIGNUP = os.getenv("PUBLIC_SIGNUP", "False").lower() in ("1", "true", "yes")
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
@@ -73,6 +76,9 @@ INSTALLED_APPS = [
     "apps.purchasing",
     "apps.sales",
     "apps.deliveries",
+    "apps.missions",
+    "apps.journal",
+    "apps.spending",
     "apps.invoicing",
     "apps.treasury",
     "apps.payments",

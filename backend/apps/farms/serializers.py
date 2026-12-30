@@ -1,6 +1,7 @@
 from django.utils.text import slugify
 from rest_framework import serializers
 
+from apps.permissions.catalog import ACTIVE_ROLE_CODES
 from apps.permissions.models import Role
 from apps.permissions.services import membership_role_codes
 
@@ -240,14 +241,15 @@ class FarmMembershipSerializer(serializers.ModelSerializer):
         return list(by_code.values())
 
     def get_can_approve_financial(self, obj):
-        return Role.SystemCode.FARM_MANAGER in membership_role_codes(obj)
+        return Role.SystemCode.OWNER in membership_role_codes(obj)
 
     def get_permissions(self, obj):
         codes = set()
-        if obj.role_id:
+        if obj.role_id and obj.role.code in ACTIVE_ROLE_CODES:
             codes.update(obj.role.permissions.values_list("code", flat=True))
         for r in obj.roles.all():
-            codes.update(r.permissions.values_list("code", flat=True))
+            if r.code in ACTIVE_ROLE_CODES:
+                codes.update(r.permissions.values_list("code", flat=True))
         return sorted(codes)
 
     def get_user_label(self, obj):

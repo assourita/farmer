@@ -7,12 +7,16 @@ from apps.permissions.rbac import HasFarmPermission
 from .models import Building, Enclosure, FacilityZone
 from .serializers import BuildingSerializer, EnclosureSerializer, FacilityZoneSerializer
 
+# Bâtiments et enclos : le gérant les tient à jour, le propriétaire aussi.
+READ = ("dashboard.view",)
+WRITE = ("farm.settings", "batches.manage")
+
 
 class ZoneListCreateView(FarmQuerysetMixin, generics.ListCreateAPIView):
-    # Lecture : tout membre de la ferme (référentiel partagé).
     permission_classes = [IsAuthenticated, HasFarmPermission]
     permission_map = {
-        "POST": ("farm.settings",),
+        "SAFE": READ,
+        "POST": WRITE,
     }
     serializer_class = FacilityZoneSerializer
     queryset = FacilityZone.objects.all()
@@ -20,11 +24,11 @@ class ZoneListCreateView(FarmQuerysetMixin, generics.ListCreateAPIView):
 
 
 class ZoneDetailView(FarmQuerysetMixin, generics.RetrieveUpdateAPIView):
-    # Lecture : tout membre de la ferme (référentiel partagé).
     permission_classes = [IsAuthenticated, HasFarmPermission]
     permission_map = {
-        "PUT": ("farm.settings",),
-        "PATCH": ("farm.settings",),
+        "SAFE": READ,
+        "PUT": WRITE,
+        "PATCH": WRITE,
     }
     serializer_class = FacilityZoneSerializer
     queryset = FacilityZone.objects.all()
@@ -32,10 +36,10 @@ class ZoneDetailView(FarmQuerysetMixin, generics.RetrieveUpdateAPIView):
 
 
 class BuildingListCreateView(FarmQuerysetMixin, generics.ListCreateAPIView):
-    # Lecture : tout membre de la ferme (référentiel partagé).
     permission_classes = [IsAuthenticated, HasFarmPermission]
     permission_map = {
-        "POST": ("farm.settings",),
+        "SAFE": READ,
+        "POST": WRITE,
     }
     serializer_class = BuildingSerializer
     queryset = Building.objects.select_related("zone")
@@ -49,11 +53,11 @@ class BuildingListCreateView(FarmQuerysetMixin, generics.ListCreateAPIView):
 
 
 class BuildingDetailView(FarmQuerysetMixin, generics.RetrieveUpdateAPIView):
-    # Lecture : tout membre de la ferme (référentiel partagé).
     permission_classes = [IsAuthenticated, HasFarmPermission]
     permission_map = {
-        "PUT": ("farm.settings",),
-        "PATCH": ("farm.settings",),
+        "SAFE": READ,
+        "PUT": WRITE,
+        "PATCH": WRITE,
     }
     serializer_class = BuildingSerializer
     queryset = Building.objects.select_related("zone")
@@ -66,10 +70,10 @@ class BuildingDetailView(FarmQuerysetMixin, generics.RetrieveUpdateAPIView):
 
 
 class EnclosureListCreateView(FarmQuerysetMixin, generics.ListCreateAPIView):
-    # Lecture : tout membre de la ferme (référentiel partagé).
     permission_classes = [IsAuthenticated, HasFarmPermission]
     permission_map = {
-        "POST": ("farm.settings",),
+        "SAFE": READ,
+        "POST": WRITE,
     }
     serializer_class = EnclosureSerializer
     queryset = Enclosure.objects.select_related("building").prefetch_related(
@@ -85,11 +89,11 @@ class EnclosureListCreateView(FarmQuerysetMixin, generics.ListCreateAPIView):
 
 
 class EnclosureDetailView(FarmQuerysetMixin, generics.RetrieveUpdateAPIView):
-    # Lecture : tout membre de la ferme (référentiel partagé).
     permission_classes = [IsAuthenticated, HasFarmPermission]
     permission_map = {
-        "PUT": ("farm.settings",),
-        "PATCH": ("farm.settings",),
+        "SAFE": READ,
+        "PUT": WRITE,
+        "PATCH": WRITE,
     }
     serializer_class = EnclosureSerializer
     queryset = Enclosure.objects.select_related("building").prefetch_related(

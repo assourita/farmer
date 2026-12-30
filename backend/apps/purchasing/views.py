@@ -121,7 +121,8 @@ class RejectPurchaseRequestView(PurchaseRequestActionView):
 
 
 class CreateOrderFromRequestView(PurchaseRequestActionView):
-    required_permissions = ("purchases.approve",)
+    # La demande est déjà approuvée par le propriétaire : le gérant commande.
+    required_any_permissions = ("purchases.request", "purchases.approve")
 
     def post(self, request, id):
         try:

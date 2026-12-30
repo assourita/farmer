@@ -8,7 +8,9 @@ from apps.common.documents import next_document_number
 from apps.inventory.models import StockMovement
 from apps.inventory.services import apply_stock_movement
 from apps.invoicing.models import Invoice, InvoiceItem
+from apps.permissions.models import Role
 from apps.permissions.services import user_can_approve_financial
+from apps.support.alerts import alert_role
 
 from .models import (
     GoodsReceipt,
@@ -48,6 +50,15 @@ def submit_purchase_request(*, request: PurchaseRequest, user) -> PurchaseReques
         entity_type="PurchaseRequest",
         entity_id=str(request.id),
     )
+    alert_role(
+        farm=request.farm,
+        role_code=Role.SystemCode.OWNER,
+        exclude=user,
+        kind="PURCHASE",
+        title="Demande d'achat à approuver",
+        body=f"{request.number} : {int(request.total_estimated_xof):,} FCFA".replace(",", " "),
+        link="/app/approvals",
+    )
     return request
 
 
@@ -56,9 +67,7 @@ def approve_purchase_request(*, request: PurchaseRequest, user) -> PurchaseReque
     if request.status != PurchaseRequest.Status.PENDING_APPROVAL:
         raise ValueError("La demande n'est pas en attente d'approbation.")
     if not user_can_approve_financial(user=user, farm=request.farm):
-        raise PermissionError("Seul le gérant peut approuver un engagement financier.")
-    # Le gérant est le seul demandeur et le seul à engager une dépense : il valide
-    # ses propres demandes. Le journal d'audit garde la trace pour le propriétaire.
+        raise PermissionError("Seul le propriétaire peut approuver un engagement financier.")
 
     request.status = PurchaseRequest.Status.APPROVED
     request.approved_by = user
@@ -83,7 +92,7 @@ def reject_purchase_request(
     if request.status != PurchaseRequest.Status.PENDING_APPROVAL:
         raise ValueError("La demande n'est pas en attente d'approbation.")
     if not user_can_approve_financial(user=user, farm=request.farm):
-        raise PermissionError("Seul le gérant peut rejeter une demande d'achat.")
+        raise PermissionError("Seul le propriétaire peut rejeter une demande d'achat.")
 
     request.status = PurchaseRequest.Status.REJECTED
     request.rejection_reason = reason

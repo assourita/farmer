@@ -1,11 +1,12 @@
 from django.contrib.auth import get_user_model
+from django.db import transaction
 from rest_framework import generics, status
-from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.accounts.passwords import temporary_password
-from apps.accounts.security import SignupThrottle
+from apps.accounts.security import SignupOpenOrPlatformAdmin, SignupThrottle
 from apps.accounts.serializers import UserSerializer
 from apps.audit.services import log_action
 from apps.common.api import get_request_farm
@@ -33,7 +34,7 @@ from .serializers import (
     FarmSerializer,
     FarmSettingsSerializer,
 )
-from .services import add_owner_as_manager
+from .services import add_owner_as_manager, create_farm_account
 
 User = get_user_model()
 
@@ -103,7 +104,7 @@ def _governance_error(
     if (added | removed) & _OWNER_GATED_ROLES and not is_owner:
         if Role.SystemCode.FARM_MANAGER in (added | removed):
             return "Seul le propriétaire peut nommer ou révoquer le gérant."
-        return "Seul le propriétaire peut attribuer ou retirer le rôle Propriétaire."
+        return "Seul le propriétaire peut attribuer ou retirer ce rôle."
 
     if not is_owner:
         return "Accès insuffisant pour modifier les rôles."
@@ -124,17 +125,23 @@ class MyFarmsView(generics.ListAPIView):
 
 
 class FarmOnboardView(APIView):
-    """Wizard public : crée ferme + comptes + settings en une transaction."""
+    """Crée ferme, comptes et paramètres en une transaction.
 
-    permission_classes = [AllowAny]
-    authentication_classes = []
+    Réservé à l'administrateur de la plateforme, sauf si l'inscription libre est
+    ouverte (PUBLIC_SIGNUP).
+    """
+
+    permission_classes = [SignupOpenOrPlatformAdmin]
     throttle_classes = [SignupThrottle]
 
     def post(self, request):
         serializer = FarmOnboardSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         try:
-            result = onboard_farm(payload=serializer.validated_data)
+            by_admin = bool(getattr(request.user, "is_platform_admin", False))
+            result = onboard_farm(
+                payload=serializer.validated_data, by_admin=by_admin
+            )
         except ValueError as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
         membership = result["membership"]
@@ -150,10 +157,15 @@ class FarmOnboardView(APIView):
             )
             .first()
         )
+        # L'administrateur reste sur son compte : pas de session au nom du propriétaire.
+        session = (
+            {}
+            if by_admin
+            else {"access": result["access"], "refresh": result["refresh"]}
+        )
         return Response(
             {
-                "access": result["access"],
-                "refresh": result["refresh"],
+                **session,
                 "user": UserSerializer(result["user"]).data,
                 "farm": FarmSerializer(result["farm"]).data,
                 "membership": FarmMembershipSerializer(membership).data,
@@ -163,6 +175,7 @@ class FarmOnboardView(APIView):
 
 
 class FarmCreateView(generics.CreateAPIView):
+    permission_classes = [IsAuthenticated, SignupOpenOrPlatformAdmin]
     serializer_class = FarmCreateSerializer
 
     def create(self, request, *args, **kwargs):
@@ -249,7 +262,7 @@ class ActiveFarmView(APIView):
 
 
 class FarmRolesView(APIView):
-    """Rôles de la ferme : propriétaire et gérant."""
+    """Rôles de la ferme : propriétaire, gérant et coursier."""
 
     permission_classes = [IsAuthenticated, HasFarmPermission]
     required_any_permissions = ("users.manage", "employees.manage")
@@ -289,9 +302,11 @@ class FarmMembersView(APIView):
         farm = get_request_farm(request)
         username = (request.data.get("username") or "").strip()
         role_codes = _parse_role_codes(request.data)
-        if not username:
+        creating = str(request.data.get("create_account", "")).lower() in ("1", "true")
+        if not username and not creating:
             return Response(
-                {"detail": "username requis."}, status=status.HTTP_400_BAD_REQUEST
+                {"detail": "Indiquez l'identifiant du compte."},
+                status=status.HTTP_400_BAD_REQUEST,
             )
         if not role_codes:
             return Response(
@@ -312,6 +327,8 @@ class FarmMembersView(APIView):
         )
         if err:
             return Response({"detail": err}, status=status.HTTP_403_FORBIDDEN)
+        if creating:
+            return self._create_account(request, farm, role_codes)
         user = User.objects.filter(username=username).first()
         if user is None:
             return Response(
@@ -328,12 +345,16 @@ class FarmMembersView(APIView):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
             role_objs.append(role)
-        membership, created = FarmMembership.objects.update_or_create(
-            farm=farm,
-            user=user,
-            defaults={"role": role_objs[0], "is_active": True},
-        )
-        set_membership_roles(membership=membership, role_objs=role_objs)
+        try:
+            with transaction.atomic():
+                membership, created = FarmMembership.objects.update_or_create(
+                    farm=farm,
+                    user=user,
+                    defaults={"role": role_objs[0], "is_active": True},
+                )
+                set_membership_roles(membership=membership, role_objs=role_objs)
+        except ValueError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
         log_action(
             user=request.user,
             farm=farm,
@@ -346,6 +367,25 @@ class FarmMembersView(APIView):
         return Response(
             FarmMembershipSerializer(membership).data,
             status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
+        )
+
+
+    @staticmethod
+    def _create_account(request, farm, role_codes):
+        """Compte neuf pour un gérant ou un coursier, avec un mot de passe provisoire."""
+        try:
+            membership, password = create_farm_account(
+                farm=farm, actor=request.user, role_codes=role_codes, data=request.data
+            )
+        except ValueError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        membership = _membership_qs(farm).get(pk=membership.pk)
+        return Response(
+            {
+                **FarmMembershipSerializer(membership).data,
+                "temporary_password": password,
+            },
+            status=status.HTTP_201_CREATED,
         )
 
 
@@ -390,7 +430,12 @@ class FarmMemberDetailView(APIView):
                         status=status.HTTP_400_BAD_REQUEST,
                     )
                 role_objs.append(role)
-            set_membership_roles(membership=membership, role_objs=role_objs)
+            try:
+                set_membership_roles(membership=membership, role_objs=role_objs)
+            except ValueError as exc:
+                return Response(
+                    {"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST
+                )
         if is_active is not None:
             membership.is_active = bool(is_active)
             membership.save(update_fields=["is_active", "updated_at"])
@@ -453,8 +498,7 @@ class FarmMemberPasswordView(APIView):
                 "Ce compte appartient aussi à une autre ferme : "
                 "la personne doit utiliser « Mot de passe oublié »."
             )
-        # Se connecter à la place du gérant donnerait le droit d'approuver les
-        # dépenses : même règle que pour le nommer.
+        # Même règle que pour nommer la personne.
         gated = _membership_codes(membership) & _OWNER_GATED_ROLES
         if gated and not _is_owner(_actor_role_codes(user=actor, farm=farm)):
             return "Seul le propriétaire peut réinitialiser ce compte."
@@ -477,6 +521,11 @@ class FarmSettingsView(APIView):
         settings = get_farm_settings(farm)
         serializer = FarmSettingsSerializer(settings, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
+        profile = request.data.get("profile")
+        if isinstance(profile, dict):
+            ser = FarmSerializer(farm, data=profile, partial=True)
+            ser.is_valid(raise_exception=True)
+            ser.save()
         serializer.save()
         log_action(
             user=request.user,

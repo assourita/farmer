@@ -36,7 +36,7 @@ def sync_role_permissions(role: Role):
 
 
 def provision_farm_roles(farm):
-    """Create/update the two system roles (propriétaire, gérant) and their permissions."""
+    """Crée ou met à jour les rôles en service et leurs permissions."""
     ensure_default_permissions()
     roles = {}
     for code, name, can_approve in SYSTEM_ROLE_DEFS:
@@ -71,7 +71,7 @@ def get_active_membership(*, user, farm) -> FarmMembership | None:
 
 
 def active_role_q(prefix: str = "") -> Q:
-    """Adhésions qui ouvrent l'application : propriétaire ou gérant.
+    """Adhésions qui ouvrent l'application : propriétaire, gérant ou coursier.
 
     Les comptes des anciens rôles (employé, vétérinaire, comptable…) restent en
     base avec leur historique, mais n'ont plus accès à la ferme.
@@ -109,11 +109,11 @@ def membership_role_codes(membership: FarmMembership) -> set[str]:
 
 
 def user_can_approve_financial(*, user, farm) -> bool:
-    """Only if the user holds FARM_MANAGER among their (possibly multiple) roles."""
+    """Seul le propriétaire approuve les engagements financiers et les paiements."""
     membership = get_active_membership(user=user, farm=farm)
     if membership is None:
         return False
-    return Role.SystemCode.FARM_MANAGER in membership_role_codes(membership)
+    return Role.SystemCode.OWNER in membership_role_codes(membership)
 
 
 def user_has_farm_access(*, user, farm) -> bool:
@@ -139,7 +139,7 @@ def get_user_permission_codes(*, user, farm) -> set[str]:
 def user_has_permission(*, user, farm, code: str) -> bool:
     if not code:
         return True
-    # Financial approval remains hard-locked to gérant (even with multi-role).
+    # L'approbation financière reste verrouillée sur le propriétaire.
     if code in {"purchases.approve", "finance.approve"}:
         return user_can_approve_financial(user=user, farm=farm)
     return code in get_user_permission_codes(user=user, farm=farm)
@@ -155,7 +155,23 @@ def set_membership_roles(*, membership: FarmMembership, role_objs: list[Role]) -
     """Assign cumulative roles; primary prefers FARM_MANAGER."""
     if not role_objs:
         raise ValueError("Au moins un rôle est requis.")
-    # Never allow can_approve on non-manager role objects (Role.save already enforces).
+    codes = {r.code for r in role_objs}
+    if Role.SystemCode.COURIER in codes:
+        if len(codes) > 1:
+            raise ValueError("Un coursier n'a pas d'autre rôle dans la ferme.")
+        if (
+            accessible_memberships(membership.user)
+            .exclude(farm_id=membership.farm_id)
+            .exists()
+        ):
+            raise ValueError("Un coursier est rattaché à une seule ferme.")
+    elif (
+        accessible_memberships(membership.user)
+        .filter(role__code=Role.SystemCode.COURIER)
+        .exclude(farm_id=membership.farm_id)
+        .exists()
+    ):
+        raise ValueError("Ce compte est celui d'un coursier d'une autre ferme.")
     manager = next(
         (r for r in role_objs if r.code == Role.SystemCode.FARM_MANAGER), None
     )
@@ -166,8 +182,7 @@ def set_membership_roles(*, membership: FarmMembership, role_objs: list[Role]) -
     return membership
 
 
-# Rôles que seul le propriétaire attribue ou retire : le gérant ne peut
-# jamais nommer un propriétaire ni un autre gérant.
+# Rôles que seul le propriétaire attribue ou retire.
 OWNER_GATED_ROLES = ACTIVE_ROLE_CODES
 
 

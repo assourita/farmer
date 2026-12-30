@@ -61,11 +61,9 @@ def test_s02_role_permissions_matrix(demo):
     farm = demo["farm"]
     users = demo["users"]
 
-    assert user_can_approve_financial(
-        user=users[Role.SystemCode.FARM_MANAGER], farm=farm
-    )
+    assert user_can_approve_financial(user=users[Role.SystemCode.OWNER], farm=farm)
     assert not user_can_approve_financial(
-        user=users[Role.SystemCode.OWNER], farm=farm
+        user=users[Role.SystemCode.FARM_MANAGER], farm=farm
     )
     for code in ("health.manage", "inventory.manage", "eggs.record", "milk.record"):
         assert user_has_permission(
@@ -248,10 +246,10 @@ def test_s07_purchase_request_flow(demo):
     assert submitted.status_code == status.HTTP_200_OK
 
     owner = _client(demo["users"][Role.SystemCode.OWNER], farm)
-    denied = owner.post(f"/api/purchasing/requests/{pr_id}/approve/")
+    denied = manager.post(f"/api/purchasing/requests/{pr_id}/approve/")
     assert denied.status_code == status.HTTP_403_FORBIDDEN
 
-    approved = manager.post(f"/api/purchasing/requests/{pr_id}/approve/")
+    approved = owner.post(f"/api/purchasing/requests/{pr_id}/approve/")
     assert approved.status_code == status.HTTP_200_OK
 
 
@@ -348,7 +346,7 @@ def test_s13_farm_roles_and_members(demo):
     client = _client(demo["users"][Role.SystemCode.OWNER], farm)
     roles = client.get("/api/farms/roles/")
     assert roles.status_code == status.HTTP_200_OK
-    assert {r["code"] for r in roles.data} == {"OWNER", "FARM_MANAGER"}
+    assert {r["code"] for r in roles.data} == {"OWNER", "FARM_MANAGER", "COURIER"}
 
     members = client.get("/api/farms/members/")
     assert members.status_code == status.HTTP_200_OK

@@ -30,27 +30,34 @@ def _member(farm, roles, code, username):
 
 
 @pytest.mark.django_db
-def test_only_owner_and_manager_are_provisioned():
+def test_three_roles_are_provisioned():
     farm = Farm.objects.create(name="Ferme neuve", slug="ferme-neuve")
     roles = provision_farm_roles(farm)
-    assert set(roles) == {Role.SystemCode.OWNER, Role.SystemCode.FARM_MANAGER}
-    assert roles[Role.SystemCode.FARM_MANAGER].can_approve_financial is True
-    assert roles[Role.SystemCode.OWNER].can_approve_financial is False
+    assert set(roles) == {
+        Role.SystemCode.OWNER,
+        Role.SystemCode.FARM_MANAGER,
+        Role.SystemCode.COURIER,
+    }
+    assert roles[Role.SystemCode.OWNER].can_approve_financial is True
+    assert roles[Role.SystemCode.FARM_MANAGER].can_approve_financial is False
+    assert set(
+        roles[Role.SystemCode.COURIER].permissions.values_list("code", flat=True)
+    ) == {"missions.self"}
 
 
 @pytest.mark.django_db
-def test_only_manager_can_approve_finance(farm_with_roles):
+def test_only_owner_can_approve_finance(farm_with_roles):
     farm, roles = farm_with_roles
     manager = _member(farm, roles, Role.SystemCode.FARM_MANAGER, "gerant1")
     accountant = _member(farm, roles, Role.SystemCode.ACCOUNTANT, "compta1")
     owner = _member(farm, roles, Role.SystemCode.OWNER, "owner1")
     admin = _member(farm, roles, Role.SystemCode.ADMIN, "admin1")
 
-    assert user_can_approve_financial(user=manager, farm=farm) is True
+    assert user_can_approve_financial(user=owner, farm=farm) is True
     assert user_has_permission(
-        user=manager, farm=farm, code="purchases.approve"
+        user=owner, farm=farm, code="purchases.approve"
     )
-    for user in (accountant, owner, admin):
+    for user in (accountant, manager, admin):
         assert user_can_approve_financial(user=user, farm=farm) is False
         assert (
             user_has_permission(user=user, farm=farm, code="purchases.approve")

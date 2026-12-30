@@ -22,13 +22,14 @@ class Permission(models.Model):
 class Role(models.Model):
     """
     Farm-scoped role. Platform SaaS admin is separate (User.is_platform_admin).
-    Financial approval is reserved for the farm manager role code.
+    Financial approval is reserved for the owner role code.
     """
 
     class SystemCode(models.TextChoices):
         OWNER = "OWNER", "Propriétaire"
         ADMIN = "ADMIN", "Administrateur"
         FARM_MANAGER = "FARM_MANAGER", "Gérant de ferme"
+        COURIER = "COURIER", "Coursier"
         LIVESTOCK_MANAGER = "LIVESTOCK_MANAGER", "Responsable d'élevage"
         VET = "VET", "Vétérinaire"
         STOREKEEPER = "STOREKEEPER", "Magasinier"
@@ -51,7 +52,7 @@ class Role(models.Model):
     is_system = models.BooleanField(default=False)
     can_approve_financial = models.BooleanField(
         default=False,
-        help_text="Seul le gérant doit avoir True. Règle métier non contournable.",
+        help_text="Seul le propriétaire doit avoir True. Règle métier non contournable.",
     )
     permissions = models.ManyToManyField(Permission, blank=True, related_name="roles")
 
@@ -69,9 +70,6 @@ class Role(models.Model):
         return f"{self.code} ({scope})"
 
     def save(self, *args, **kwargs):
-        # Hard rule: only FARM_MANAGER may approve financial commitments.
-        if self.code == self.SystemCode.FARM_MANAGER:
-            self.can_approve_financial = True
-        else:
-            self.can_approve_financial = False
+        # Règle ferme : seul le propriétaire approuve dépenses et paiements.
+        self.can_approve_financial = self.code == self.SystemCode.OWNER
         super().save(*args, **kwargs)

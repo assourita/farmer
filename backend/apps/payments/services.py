@@ -8,7 +8,6 @@ from apps.audit.services import log_action
 from apps.common.documents import next_document_number
 from apps.invoicing.models import Invoice
 from apps.permissions.services import user_can_approve_financial, user_has_permission
-from apps.purchasing.models import PurchaseRequest
 from apps.treasury.models import CashAccount
 from apps.treasury.services import post_payment_to_treasury
 
@@ -54,30 +53,21 @@ def _refresh_invoice_payment_status(invoice: Invoice) -> None:
 
 
 def invoice_outbound_preauthorized(invoice: Invoice) -> bool:
+    """Le propriétaire a autorisé le règlement de cette facture.
+
+    Approuver l'achat ne suffit pas : le paiement a sa propre approbation.
     """
-    Décaissement déjà autorisé si :
-    - le gérant a explicitement autorisé le règlement de la facture, OU
-    - la facture est liée à une commande issue d'une demande d'achat APPROUVÉE.
-    """
-    if invoice.payment_authorized_by_id and invoice.payment_authorized_at:
-        return True
-    po = invoice.purchase_order
-    if po is None:
-        return False
-    pr = po.purchase_request
-    if pr is None:
-        return False
-    return pr.status == PurchaseRequest.Status.APPROVED
+    return bool(invoice.payment_authorized_by_id and invoice.payment_authorized_at)
 
 
 @transaction.atomic
 def authorize_invoice_payment(*, invoice: Invoice, user) -> Invoice:
-    """Gérant autorise le règlement (le comptable pourra ensuite enregistrer)."""
+    """Le propriétaire autorise le règlement ; le gérant peut ensuite l'enregistrer."""
     if invoice.invoice_type != Invoice.InvoiceType.SUPPLIER:
         raise ValueError("L'autorisation de règlement concerne les factures fournisseurs.")
     if not user_can_approve_financial(user=user, farm=invoice.farm):
         raise PermissionError(
-            "Seul le gérant peut autoriser un règlement fournisseur."
+            "Seul le propriétaire peut autoriser un règlement fournisseur."
         )
     invoice.payment_authorized_by = user
     invoice.payment_authorized_at = timezone.now()
@@ -179,9 +169,9 @@ def record_payment(
 def _assert_outbound_allowed(*, farm, user, allocations, amount_xof) -> None:
     """
     Décaissement :
-    - gérant : toujours (autorisation + exécution),
-    - comptable : uniquement sur factures déjà autorisées / achat approuvé.
-    Avance / remboursement sans facture : gérant obligatoire.
+    - propriétaire : toujours (autorisation + exécution),
+    - gérant : uniquement sur factures déjà autorisées par le propriétaire.
+    Avance / remboursement sans facture : propriétaire obligatoire.
     """
     if user_can_approve_financial(user=user, farm=farm):
         return
@@ -189,7 +179,7 @@ def _assert_outbound_allowed(*, farm, user, allocations, amount_xof) -> None:
         raise PermissionError("Permission d'enregistrement de paiement insuffisante.")
     if not allocations:
         raise PermissionError(
-            "Une avance ou un décaissement hors facture nécessite l'autorisation du gérant."
+            "Une avance ou un décaissement hors facture nécessite l'accord du propriétaire."
         )
     for alloc in allocations:
         invoice = Invoice.objects.select_related(
@@ -199,7 +189,7 @@ def _assert_outbound_allowed(*, farm, user, allocations, amount_xof) -> None:
             continue
         if not invoice_outbound_preauthorized(invoice):
             raise PermissionError(
-                f"La facture {invoice.number} n'est pas encore autorisée par le gérant."
+                f"La facture {invoice.number} n'est pas encore autorisée par le propriétaire."
             )
 
 

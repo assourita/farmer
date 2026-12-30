@@ -14,8 +14,13 @@ from .models import DeliveryNote, DeliveryNoteItem
 
 
 @transaction.atomic
-def confirm_delivery(*, delivery: DeliveryNote, user) -> DeliveryNote:
-    """Confirm delivery: stock/animal/batch updates happen here — not on quote/order."""
+def confirm_delivery(
+    *, delivery: DeliveryNote, user, stock_already_out: bool = False
+) -> DeliveryNote:
+    """Confirm delivery: stock/animal/batch updates happen here — not on quote/order.
+
+    stock_already_out : un coursier a déjà fait sortir les produits du stock.
+    """
     if delivery.status != DeliveryNote.Status.DRAFT:
         raise ValueError("Livraison déjà confirmée ou annulée.")
     if not delivery.items.exists():
@@ -54,7 +59,12 @@ def confirm_delivery(*, delivery: DeliveryNote, user) -> DeliveryNote:
             )
 
         product = order_item.product
-        if product and product.track_stock and product.inventory_item_id:
+        if (
+            not stock_already_out
+            and product
+            and product.track_stock
+            and product.inventory_item_id
+        ):
             apply_stock_movement(
                 farm=delivery.farm,
                 item=product.inventory_item,

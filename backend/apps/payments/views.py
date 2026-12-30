@@ -32,7 +32,7 @@ class PaymentListView(FarmQuerysetMixin, generics.ListAPIView):
 
 class PaymentCreateView(APIView):
     permission_classes = [IsAuthenticated, HasFarmPermission]
-    required_permissions = ("payments.record",)
+    required_any_permissions = ("payments.record", "finance.approve")
 
     def post(self, request):
         farm = get_request_farm(request)
@@ -102,7 +102,7 @@ class PartnerBalanceView(APIView):
 
 
 class AuthorizeInvoicePaymentView(APIView):
-    """Gérant autorise le règlement d'une facture fournisseur."""
+    """Le propriétaire autorise le règlement d'une facture fournisseur."""
 
     permission_classes = [IsAuthenticated, HasFarmPermission]
     required_permissions = ("finance.approve",)

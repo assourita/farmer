@@ -206,8 +206,8 @@ def test_published_demo_accounts_are_locked_but_changed_ones_kept(demo):
     manager.set_password(GOOD)
     manager.save()
     User.objects.create_user("vet.ferme", "vet@ferme.local", DEMO_PASSWORD)
-    # platform.admin, prop.ferme et l'ancien compte de démo vet.ferme.
-    assert lock_demo_accounts() == 3
+    # platform.admin, prop.ferme, coursier.ferme et l'ancien compte de démo vet.ferme.
+    assert lock_demo_accounts() == 4
     assert login("platform.admin", DEMO_PASSWORD).status_code == 401
     assert login("prop.ferme", DEMO_PASSWORD).status_code == 401
     assert login("gerant.ferme", GOOD).status_code == 200

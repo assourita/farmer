@@ -127,6 +127,8 @@ class InAppNotification(UUIDModel, TimeStampedModel):
         SYSTEM = "SYSTEM", "Système"
         SUPPORT = "SUPPORT", "Support"
         BACKUP = "BACKUP", "Backup"
+        DELIVERY = "DELIVERY", "Livraison"
+        SPENDING = "SPENDING", "Dépense"
 
     farm = models.ForeignKey(
         "farms.Farm", on_delete=models.CASCADE, related_name="notifications"

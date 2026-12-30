@@ -83,7 +83,9 @@ def _parse_date(value):
         return date.today()
 
 
-def _get_or_create_user(payload: dict, *, label: str) -> User:
+def _get_or_create_user(
+    payload: dict, *, label: str, by_admin: bool = False
+) -> User:
     username = (payload.get("username") or "").strip()
     password = payload.get("password") or ""
     if not username or not password:
@@ -92,6 +94,10 @@ def _get_or_create_user(payload: dict, *, label: str) -> User:
         raise ValueError(f"Mot de passe trop court pour « {label} » (min. 8).")
 
     existing = User.objects.filter(username=username).first()
+    if existing and by_admin:
+        if existing.is_platform_admin or not existing.is_active:
+            raise ValueError(f"L’identifiant « {username} » ne peut pas être utilisé.")
+        return existing
     if existing:
         if not existing.is_active or not existing.check_password(password):
             raise ValueError(
@@ -119,6 +125,8 @@ def _get_or_create_user(payload: dict, *, label: str) -> User:
         first_name=(payload.get("first_name") or "").strip(),
         last_name=(payload.get("last_name") or "").strip(),
         phone=(payload.get("phone") or "").strip(),
+        # Mot de passe choisi par l'administrateur : la personne le change.
+        must_change_password=by_admin,
     )
     try:
         validate_password(password, user)
@@ -129,7 +137,7 @@ def _get_or_create_user(payload: dict, *, label: str) -> User:
     return user
 
 
-def _resolve_staff_users(staff: dict) -> dict[str, User]:
+def _resolve_staff_users(staff: dict, *, by_admin: bool = False) -> dict[str, User]:
     """
     staff keys: owner (required), manager (required unless manager_same_as_owner).
     """
@@ -137,7 +145,9 @@ def _resolve_staff_users(staff: dict) -> dict[str, User]:
         raise ValueError("La configuration des comptes (étape 5) est obligatoire.")
 
     owner_payload = staff.get("owner") or {}
-    owner = _get_or_create_user(owner_payload, label="propriétaire")
+    owner = _get_or_create_user(
+        owner_payload, label="propriétaire", by_admin=by_admin
+    )
 
     users: dict[str, User] = {"owner": owner}
 
@@ -145,14 +155,14 @@ def _resolve_staff_users(staff: dict) -> dict[str, User]:
         users["manager"] = owner
     else:
         users["manager"] = _get_or_create_user(
-            staff.get("manager") or {}, label="gérant"
+            staff.get("manager") or {}, label="gérant", by_admin=by_admin
         )
 
     return users
 
 
 @transaction.atomic
-def onboard_farm(*, payload: dict) -> dict:
+def onboard_farm(*, payload: dict, by_admin: bool = False) -> dict:
     ensure_default_permissions()
 
     general = payload.get("general") or {}
@@ -174,7 +184,7 @@ def onboard_farm(*, payload: dict) -> dict:
     if status not in (Farm.Status.ACTIVE, Farm.Status.SUSPENDED):
         status = Farm.Status.ACTIVE
 
-    staff_users = _resolve_staff_users(staff)
+    staff_users = _resolve_staff_users(staff, by_admin=by_admin)
 
     owner_kind = (owner_info.get("owner_kind") or Farm.OwnerKind.INDIVIDUAL).upper()
     if owner_kind not in Farm.OwnerKind.values:

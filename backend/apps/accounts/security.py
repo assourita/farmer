@@ -12,6 +12,7 @@ from django.contrib.auth.signals import user_login_failed
 from django.core.cache import cache
 from django.core.exceptions import PermissionDenied
 from django.dispatch import receiver
+from rest_framework.permissions import BasePermission
 from rest_framework.throttling import SimpleRateThrottle
 
 WINDOW_SECONDS = 15 * 60
@@ -110,3 +111,14 @@ class SignupThrottle(ClientIPThrottle):
 
 class PasswordResetThrottle(ClientIPThrottle):
     scope = "password_reset"
+
+
+class SignupOpenOrPlatformAdmin(BasePermission):
+    """Ouvrir une ferme : administrateur de la plateforme, ou inscription libre activée."""
+
+    message = "Seul l'administrateur de la plateforme peut ouvrir une nouvelle ferme."
+
+    def has_permission(self, request, view) -> bool:
+        return settings.PUBLIC_SIGNUP or bool(
+            getattr(request.user, "is_platform_admin", False)
+        )

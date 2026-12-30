@@ -3,7 +3,7 @@ from django.contrib.auth import get_user_model
 from rest_framework import status
 from rest_framework.test import APIClient
 
-from apps.farms.models import Farm
+from apps.farms.models import Farm, FarmMembership
 from apps.farms.services import add_owner_as_manager
 from apps.permissions.models import Role
 from apps.permissions.services import user_can_approve_financial, user_has_farm_access
@@ -47,53 +47,79 @@ def test_x_farm_id_header_ignored_without_membership():
 
 
 @pytest.mark.django_db
-def test_only_farm_manager_can_approve_financial():
-    manager = User.objects.create_user(username="manager", password="Passw0rd!")
-    owner = User.objects.create_user(username="owner_only", password="Passw0rd!")
+def test_only_owner_can_approve_financial():
+    both = User.objects.create_user(username="patron", password="Passw0rd!")
+    manager = User.objects.create_user(username="gerant", password="Passw0rd!")
     farm = Farm.objects.create(name="Ferme Familiale", slug="ferme-familiale")
-    add_owner_as_manager(farm=farm, user=manager)
+    add_owner_as_manager(farm=farm, user=both)
+    role = Role.objects.get(farm=farm, code=Role.SystemCode.FARM_MANAGER)
+    FarmMembership.objects.create(farm=farm, user=manager, role=role, is_active=True)
 
-    owner_role = Role.objects.get(farm=farm, code=Role.SystemCode.OWNER)
-    from apps.farms.models import FarmMembership
-
-    FarmMembership.objects.create(
-        farm=farm, user=owner, role=owner_role, is_active=True
-    )
-
-    assert user_can_approve_financial(user=manager, farm=farm) is True
-    assert user_can_approve_financial(user=owner, farm=farm) is False
+    assert user_can_approve_financial(user=both, farm=farm) is True
+    assert user_can_approve_financial(user=manager, farm=farm) is False
 
 
 @pytest.mark.django_db
-def test_register_login_and_create_farm():
-    client = APIClient()
-    register = client.post(
-        "/api/auth/register/",
-        {
-            "username": "nouveau",
-            "email": "nouveau@example.com",
-            "password": "Passw0rd!",
-            "first_name": "Ali",
-            "last_name": "Traore",
+def test_only_the_platform_admin_opens_a_farm(settings):
+    account = {
+        "username": "nouveau",
+        "email": "nouveau@example.com",
+        "password": "Passw0rd!",
+        "first_name": "Ali",
+        "last_name": "Traore",
+    }
+    onboard = {
+        "general": {"name": "Ferme Test"},
+        "owner": {"owner_full_name": "Ali Traoré", "owner_phone": "+22370000009"},
+        "location": {"region": "Bamako"},
+        "staff": {
+            "owner": {"username": "ali", "password": "Bogolan-2027"},
+            "manager": {"username": "sidi", "password": "Bogolan-2028"},
         },
-        format="json",
-    )
-    assert register.status_code == status.HTTP_201_CREATED
+    }
+    visitor = APIClient()
+    assert visitor.post("/api/auth/register/", account, format="json").status_code == 401
+    assert visitor.post("/api/farms/onboard/", onboard, format="json").status_code == 401
 
-    login = client.post(
-        "/api/auth/login/",
-        {"username": "nouveau", "password": "Passw0rd!"},
-        format="json",
+    admin = APIClient()
+    admin.force_authenticate(
+        User.objects.create_user(
+            username="plateforme", password="Passw0rd!", is_platform_admin=True
+        )
     )
-    assert login.status_code == status.HTTP_200_OK
-    token = login.data["access"]
-    client.credentials(HTTP_AUTHORIZATION=f"Bearer {token}")
+    created = admin.post("/api/farms/onboard/", onboard, format="json")
+    assert created.status_code == status.HTTP_201_CREATED, created.data
+    # L'administrateur ne reçoit pas de session au nom du propriétaire.
+    assert "access" not in created.data
+    owner = User.objects.get(username="ali")
+    assert owner.must_change_password is True
 
-    create = client.post(
-        "/api/farms/",
-        {"name": "Ferme Test", "city": "Bamako", "region": "Bamako"},
-        format="json",
+    owner_client = APIClient()
+    owner_client.force_authenticate(owner)
+    assert (
+        owner_client.post("/api/farms/", {"name": "Bis"}, format="json").status_code
+        == status.HTTP_403_FORBIDDEN
     )
-    assert create.status_code == status.HTTP_201_CREATED
-    assert create.data["farm"]["name"] == "Ferme Test"
-    assert create.data["membership"]["role_code"] == Role.SystemCode.FARM_MANAGER
+
+    settings.PUBLIC_SIGNUP = True
+    opened = visitor.post("/api/auth/register/", account, format="json")
+    assert opened.status_code == status.HTTP_201_CREATED
+
+
+@pytest.mark.django_db
+def test_login_with_email_or_username():
+    User.objects.create_user(
+        username="awa", email="awa@example.com", password="Passw0rd!"
+    )
+    client = APIClient()
+
+    def login(name):
+        return client.post(
+            "/api/auth/login/", {"username": name, "password": "Passw0rd!"}, format="json"
+        ).status_code
+
+    assert login("awa") == 200
+    assert login("Awa@Example.com") == 200
+    # Adresse partagée : impossible de savoir quel compte ouvrir.
+    User.objects.create_user(username="awa2", email="awa@example.com", password="Autre1234!")
+    assert login("awa@example.com") == 401

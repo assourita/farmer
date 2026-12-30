@@ -15,6 +15,18 @@ def check_new_password(password: str, user) -> None:
         raise serializers.ValidationError({"password": exc.messages}) from exc
 
 
+def username_for_login(login: str) -> str:
+    """Identifiant du compte qui porte cette adresse, si elle est à un seul compte."""
+    if "@" not in login or User.objects.filter(username=login).exists():
+        return login
+    names = list(
+        User.objects.filter(email__iexact=login, is_active=True).values_list(
+            "username", flat=True
+        )[:2]
+    )
+    return names[0] if len(names) == 1 else login
+
+
 class LoginTokenObtainPairSerializer(TokenObtainPairSerializer):
     """UUID pk : PyJWT refuse un UUID brut → 500 au login."""
 
@@ -29,13 +41,16 @@ class LoginTokenObtainPairSerializer(TokenObtainPairSerializer):
         return token
 
     def validate(self, attrs):
+        # L'adresse e-mail marche aussi bien que l'identifiant.
+        login = str(attrs.get(self.username_field) or "").strip()
+        attrs[self.username_field] = username_for_login(login)
         data = super().validate(attrs)
         from apps.permissions.services import lost_access_with_role
 
         if lost_access_with_role(self.user):
             raise PermissionDenied(
-                "FarmManager est réservé au propriétaire et au gérant de la ferme. "
-                "Ce compte n’a plus accès : adressez-vous à votre gérant."
+                "FarmManager est réservé au propriétaire, au gérant et aux coursiers "
+                "de la ferme. Ce compte n’a plus accès : adressez-vous au propriétaire."
             )
         data["must_change_password"] = self.user.must_change_password
         return data

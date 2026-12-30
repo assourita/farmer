@@ -61,7 +61,7 @@ class Invoice(UUIDModel, TimeStampedModel):
         max_digits=14, decimal_places=0, default=Decimal("0")
     )
     notes = models.TextField(blank=True)
-    # Autorisation de règlement (gérant) — le comptable peut ensuite enregistrer.
+    # Autorisation de règlement (propriétaire) — le gérant peut ensuite enregistrer.
     payment_authorized_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,

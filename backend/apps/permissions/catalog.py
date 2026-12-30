@@ -36,6 +36,11 @@ PERMISSION_CATALOG = (
     ("purchases.receive", "Réceptionner les commandes", "commercial"),
     ("sales.view", "Voir les ventes", "commercial"),
     ("sales.manage", "Gérer devis / commandes / livraisons", "commercial"),
+    ("missions.view", "Voir les livraisons des coursiers", "commercial"),
+    ("missions.manage", "Confier et clôturer les livraisons", "commercial"),
+    ("missions.self", "Effectuer ses propres livraisons", "commercial"),
+    ("journal.view", "Voir le journal de la ferme", "pilotage"),
+    ("journal.record", "Saisir et valider les rapports journaliers", "pilotage"),
     ("invoices.view", "Voir les factures", "finance"),
     ("invoices.manage", "Gérer les factures", "finance"),
     ("payments.view", "Voir les paiements", "finance"),
@@ -46,6 +51,7 @@ PERMISSION_CATALOG = (
     ("reports.view", "Voir les rapports", "analyse"),
     ("reports.owner_submit", "Produire un rapport au propriétaire", "analyse"),
     ("users.manage", "Gérer les utilisateurs et rôles", "admin"),
+    ("subscription.manage", "Gérer l'abonnement de la ferme", "admin"),
     ("farm.settings", "Configurer la ferme", "admin"),
     ("species.manage", "Gérer espèces / races", "admin"),
     ("catalog.manage", "Gérer le catalogue", "admin"),
@@ -54,7 +60,7 @@ PERMISSION_CATALOG = (
 
 # Default permission codes per system role.
 ROLE_PERMISSION_MAP = {
-    # Propriétaire : Orienter · Superviser · Contrôler (pas d’approbation finance).
+    # Propriétaire : supervise, décide et approuve toute sortie d'argent.
     Role.SystemCode.OWNER: (
         "dashboard.view",
         "animals.view",
@@ -67,12 +73,17 @@ ROLE_PERMISSION_MAP = {
         "tasks.view",
         "partners.view",
         "purchases.view",
+        "purchases.approve",
         "sales.view",
+        "missions.view",
+        "journal.view",
         "invoices.view",
         "payments.view",
         "finance.view",
+        "finance.approve",
         "reports.view",
-        "users.manage",  # nommer / révoquer le gérant
+        "users.manage",  # comptes du gérant et des coursiers
+        "subscription.manage",
         # Toutes les fonctions d'administration de sa ferme.
         "employees.manage",
         "farm.settings",
@@ -109,32 +120,36 @@ ROLE_PERMISSION_MAP = {
         "partners.manage",
         "purchases.view",
         "purchases.request",
-        "purchases.approve",
         "purchases.receive",
         "sales.view",
         "sales.manage",
+        "missions.view",
+        "missions.manage",
+        "journal.view",
+        "journal.record",
         "invoices.view",
         "invoices.manage",
         "payments.view",
         "payments.record",
         "finance.view",
-        "finance.approve",
         "treasury.manage",
         "reports.view",
         "reports.owner_submit",
-        # Pas users.manage : le propriétaire nomme/révoque le gérant (et les comptes).
-        "farm.settings",
+        # Ni users.manage, ni farm.settings, ni approbation : c'est au propriétaire.
         "species.manage",
         "catalog.manage",
         "audit.view",
     ),
+    # Coursier : salarié d'une seule ferme, il ne voit que ses livraisons.
+    Role.SystemCode.COURIER: ("missions.self",),
 }
 
-# FarmManager n'est utilisé que par le propriétaire et le gérant. Les anciens
+# Trois profils par ferme : propriétaire, gérant et coursier. Les anciens
 # codes restent dans Role.SystemCode pour relire l'historique des fermes.
 SYSTEM_ROLE_DEFS = (
-    (Role.SystemCode.OWNER, "Propriétaire", False),
-    (Role.SystemCode.FARM_MANAGER, "Gérant de ferme", True),
+    (Role.SystemCode.OWNER, "Propriétaire", True),
+    (Role.SystemCode.FARM_MANAGER, "Gérant de ferme", False),
+    (Role.SystemCode.COURIER, "Coursier", False),
 )
 ACTIVE_ROLE_CODES = frozenset(str(code) for code, _, _ in SYSTEM_ROLE_DEFS)
 
@@ -154,6 +169,9 @@ NAV_PERMISSIONS = {
     "partners": ("partners.view", "partners.manage"),
     "purchasing": ("purchases.view", "purchases.request", "purchases.approve"),
     "sales": ("sales.view", "sales.manage"),
+    "missions": ("missions.view", "missions.manage", "missions.self"),
+    "journal": ("journal.view", "journal.record"),
+    "subscription": ("subscription.manage",),
     "invoices": ("invoices.view", "invoices.manage"),
     "treasury": ("finance.view", "treasury.manage"),
     "reports": ("reports.view",),

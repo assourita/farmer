@@ -25,6 +25,10 @@ OFFLINE_OPERATION_PERMISSIONS = {
     "CREATE_FEED_CONSUMPTION": ("eggs.record", "inventory.issue", "batches.manage"),
     "CREATE_BATCH_EVENT": ("batches.manage",),
     "CREATE_WEIGHT_RECORD": ("animals.update",),
+    "MISSION_PICKUP": ("missions.self",),
+    "MISSION_DELIVER": ("missions.self",),
+    "MISSION_INCIDENT": ("missions.self",),
+    "CREATE_DAILY_REPORT": ("journal.record",),
     "CREATE_STOCK_MOVEMENT": (
         "inventory.receive",
         "inventory.issue",
@@ -89,7 +93,18 @@ def apply_sync_operation(
     )
 
     try:
-        result = _dispatch(farm=farm, user=user, operation_type=operation_type, payload=payload or {})
+        if operation_type.startswith("MISSION_"):
+            result = _dispatch_mission(
+                farm=farm,
+                user=user,
+                operation_type=operation_type,
+                payload=payload or {},
+                at=client_created_at,
+            )
+        else:
+            result = _dispatch(
+                farm=farm, user=user, operation_type=operation_type, payload=payload or {}
+            )
         op.status = SyncOperation.Status.SYNCED
         op.result = result
         op.save(update_fields=["status", "result", "updated_at"])
@@ -115,7 +130,62 @@ def apply_sync_operation(
     return op
 
 
+def _payload_photo(payload: dict):
+    from apps.common.images import decode_base64, image_file
+
+    encoded = payload.get("photo_base64")
+    return image_file(decode_base64(encoded)) if encoded else None
+
+
+def _dispatch_mission(*, farm, user, operation_type: str, payload: dict, at) -> dict:
+    """Étapes du coursier faites sans réseau, à l'heure réelle du téléphone."""
+    from apps.missions import services
+    from apps.missions.models import DeliveryMission
+
+    common = {
+        "mission_id": payload.get("mission"),
+        "farm": farm,
+        "courier": user,
+        "note": payload.get("note") or "",
+        "at": at,
+    }
+    try:
+        if operation_type == "MISSION_PICKUP":
+            mission = services.pick_up(lines=payload.get("lines"), **common)
+        elif operation_type == "MISSION_DELIVER":
+            mission = services.deliver(
+                lines=payload.get("lines"),
+                receiver_name=payload.get("receiver_name") or "",
+                cash_collected_xof=payload.get("cash_collected_xof") or 0,
+                photo=_payload_photo(payload),
+                **common,
+            )
+        else:
+            mission = services.report_incident(photo=_payload_photo(payload), **common)
+    except DeliveryMission.DoesNotExist as exc:
+        raise SyncRejected(
+            "Livraison introuvable.", SyncOperation.Status.CONFLICT
+        ) from exc
+    except ValueError as exc:
+        raise SyncRejected(str(exc)) from exc
+    return {"mission_id": str(mission.id), "status": mission.status}
+
+
 def _dispatch(*, farm, user, operation_type: str, payload: dict) -> dict:
+    if operation_type == "CREATE_DAILY_REPORT":
+        from apps.journal.services import record_report
+
+        report = record_report(
+            farm=farm,
+            user=user,
+            content=payload.get("content"),
+            reporter_name=payload.get("reporter_name") or "",
+            reported_at=parse_client_datetime(payload.get("reported_at")),
+            source=payload.get("source") or "",
+            photo=_payload_photo(payload),
+        )
+        return {"daily_report_id": str(report.id)}
+
     if operation_type == "CREATE_TASK":
         task = Task.objects.create(
             farm=farm,
@@ -176,7 +246,7 @@ def _dispatch(*, farm, user, operation_type: str, payload: dict) -> dict:
         return {"animal_id": str(animal.id)}
 
     if operation_type == "CREATE_PURCHASE_REQUEST_DRAFT":
-        # Offline: soumise pour le gérant — jamais APPROVED hors ligne.
+        # Hors ligne : soumise au propriétaire — jamais APPROVED hors ligne.
         from decimal import Decimal
 
         from apps.common.documents import next_document_number

@@ -6,6 +6,9 @@ from rest_framework.views import APIView
 from apps.audit.services import log_action
 from apps.common.api import FarmQuerysetMixin, get_request_farm
 from apps.permissions.rbac import HasFarmPermission
+from apps.permissions.services import user_can_approve_financial
+from apps.spending.serializers import pending_response
+from apps.spending.services import prepare_spending
 from apps.treasury.models import CashAccount
 
 from .models import AttendanceRecord, Employee, PayrollDisbursement
@@ -198,6 +201,8 @@ class PayrollListCreateView(APIView):
 
         kind = data["kind"]
         notes = data.get("notes") or ""
+        if not user_can_approve_financial(user=request.user, farm=farm):
+            return self._prepare(request, farm, employee, account, data)
         try:
             if kind == PayrollDisbursement.Kind.ADVANCE:
                 amount = data.get("amount_xof")
@@ -247,3 +252,38 @@ class PayrollListCreateView(APIView):
             PayrollDisbursementSerializer(row).data,
             status=status.HTTP_201_CREATED,
         )
+
+    @staticmethod
+    def _prepare(request, farm, employee, account, data):
+        """Le gérant prépare la paie ; elle part quand le propriétaire approuve."""
+        kind = data["kind"]
+        amount = data.get("amount_xof")
+        start, end = data.get("period_start"), data.get("period_end")
+        error = None
+        if kind == PayrollDisbursement.Kind.SALARY:
+            amount = amount if amount is not None else employee.remuneration_xof
+            if not start or not end:
+                error = "Indiquez la période du salaire."
+            elif end < start:
+                error = "Période invalide."
+        if amount is None:
+            error = error or "Indiquez le montant."
+        if error is None:
+            try:
+                row = prepare_spending(
+                    farm=farm,
+                    user=request.user,
+                    amount_xof=amount,
+                    cash_account=account,
+                    kind=kind,
+                    employee=employee,
+                    label=f"{PayrollDisbursement.Kind(kind).label} · {employee}",
+                    period_start=start,
+                    period_end=end,
+                    notes=data.get("notes") or "",
+                )
+            except ValueError as exc:
+                error = str(exc)
+        if error:
+            return Response({"detail": error}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(pending_response(row), status=status.HTTP_202_ACCEPTED)

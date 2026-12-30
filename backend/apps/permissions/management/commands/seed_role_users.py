@@ -9,7 +9,10 @@ from apps.permissions.models import Role
 from apps.permissions.services import provision_farm_roles, set_membership_roles
 
 # Rôles pour lesquels on crée aussi une fiche Employé liée au compte.
-EMPLOYEE_PROFILE_ROLES = {Role.SystemCode.FARM_MANAGER: "Gérant"}
+EMPLOYEE_PROFILE_ROLES = {
+    Role.SystemCode.FARM_MANAGER: "Gérant",
+    Role.SystemCode.COURIER: "Coursier",
+}
 
 User = get_user_model()
 
@@ -17,6 +20,7 @@ User = get_user_model()
 DEMO_USERS = (
     ("prop.ferme", "Ferme2026!", "Aïssata", "Diallo", Role.SystemCode.OWNER),
     ("gerant.ferme", "Ferme2026!", "Ibrahim", "Traoré", Role.SystemCode.FARM_MANAGER),
+    ("coursier.ferme", "Ferme2026!", "Moussa", "Coulibaly", Role.SystemCode.COURIER),
 )
 
 

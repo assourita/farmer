@@ -21,7 +21,7 @@ from apps.employees.models import AttendanceRecord, Employee
 from apps.eggs.models import EggCollection
 from apps.farms.models import Farm, FarmMembership, FarmSettings
 from apps.health.models import HealthRecord
-from apps.inventory.models import InventoryItem
+from apps.inventory.models import InventoryItem, StockMovement
 from apps.inventory.services import apply_stock_movement
 from apps.livestock.models import Animal
 from apps.milk.models import MilkCollection
@@ -43,6 +43,7 @@ DEMO_PLATFORM_ADMIN = "platform.admin"
 DEMO_USERS = (
     ("prop.ferme", "Aïssata", "Diallo", Role.SystemCode.OWNER),
     ("gerant.ferme", "Ibrahim", "Traoré", Role.SystemCode.FARM_MANAGER),
+    ("coursier.ferme", "Moussa", "Coulibaly", Role.SystemCode.COURIER),
 )
 # Comptes de démo des anciens rôles : à garder dans la liste des comptes à
 # désactiver en production (mot de passe publié).
@@ -83,6 +84,57 @@ def _user(username, first, last, *, platform_admin=False):
     user.set_password(DEMO_PASSWORD)
     user.save()
     return user
+
+
+def _seed_courier_and_journal(farm, users, employees, customer, cash) -> None:
+    """Un exemple par nouvel écran : livraison confiée, rapport reçu, dépense à approuver."""
+    from apps.eggs.services import ensure_eggs_stock_and_product
+    from apps.journal.models import DailyReport
+    from apps.journal.services import record_report
+    from apps.missions.models import DeliveryMission
+    from apps.missions.services import create_mission
+    from apps.spending.models import SpendingRequest
+    from apps.spending.services import prepare_spending
+
+    manager = users[Role.SystemCode.FARM_MANAGER]
+    if not DeliveryMission.objects.filter(farm=farm).exists():
+        _, eggs = ensure_eggs_stock_and_product(farm=farm)
+        apply_stock_movement(
+            farm=farm,
+            item=eggs.inventory_item,
+            movement_type=StockMovement.MovementType.IN,
+            quantity=Decimal("900"),
+            user=manager,
+            reason="Stock initial démo",
+        )
+        create_mission(
+            farm=farm,
+            user=manager,
+            courier=users[Role.SystemCode.COURIER],
+            customer=customer,
+            lines=[{"product": eggs, "quantity": Decimal("300")}],
+            address="Grand marché, Bamako",
+            instructions="Livrer avant 10 h.",
+        )
+    if not DailyReport.objects.filter(farm=farm).exists():
+        record_report(
+            farm=farm,
+            user=manager,
+            employee=employees["Ouvrière du poulailler"],
+            content=(
+                "Œufs collectés : 145\nŒufs cassés : 4\nPoules malades : 2\n"
+                "Aliment restant : 3 sacs\nMortalité : 0"
+            ),
+        )
+    if not SpendingRequest.objects.filter(farm=farm).exists():
+        prepare_spending(
+            farm=farm,
+            user=manager,
+            amount_xof=Decimal("25000"),
+            cash_account=cash,
+            label="Réparation des abreuvoirs",
+            category="MAINTENANCE",
+        )
 
 
 @transaction.atomic
@@ -409,6 +461,8 @@ def seed_demo_platform(
                 "recorded_by": users[Role.SystemCode.FARM_MANAGER],
             },
         )
+
+    _seed_courier_and_journal(farm, users, employees, customer, cash)
 
     return {
         "farm": farm,
