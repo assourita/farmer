@@ -2,7 +2,7 @@ import React, { useCallback, useState } from 'react';
 import NetInfo from '@react-native-community/netinfo';
 import { useFocusEffect } from '@react-navigation/native';
 import { fetchEggKpi, fetchMilkKpi } from '../api';
-import { Banner, KpiGrid, ListCard, ListRow, SectionHead, Segmented, shortFcfa } from '../blocks';
+import { Banner, KpiGrid, ListCard, ListRow, SectionHead, Segmented, formatFcfa, shortFcfa } from '../blocks';
 import { FormPage, isoDay } from '../form';
 import { litersText } from '../labels';
 
@@ -102,11 +102,12 @@ export function ProductionView({ first }: { first: 'eggs' | 'milk' }) {
               {
                 label: 'Lait à vendre',
                 value: milk ? `${litersText(milk.net_l)} L` : '—',
-                hint: milk ? `${shortFcfa(milk.value_xof)} FCFA` : undefined,
+                hint: !milk ? undefined : Number(milk.price_xof) ? `${shortFcfa(milk.value_xof)} FCFA` : 'prix à fixer',
               },
               {
                 label: 'En stock',
                 value: milk ? `${litersText(milk.stock_on_hand)} L` : '—',
+                hint: milk && Number(milk.price_xof) ? `${formatFcfa(milk.price_xof)} FCFA le litre` : undefined,
               },
             ]}
           />

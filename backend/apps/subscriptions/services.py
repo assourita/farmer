@@ -349,11 +349,8 @@ def reactivate_subscription(
 def ensure_default_plans() -> dict[str, SubscriptionPlan]:
     """Seed configurable plans — amounts live in DB, not in code paths."""
     defaults = [
-        ("discovery", "Découverte", SubscriptionPlan.BillingPeriod.MONTHLY, 0, 14, 0, "Pour essayer la plateforme"),
-        ("basic", "Basic", SubscriptionPlan.BillingPeriod.MONTHLY, 15000, 7, 10, "Pour une petite ferme"),
-        ("standard", "Standard", SubscriptionPlan.BillingPeriod.MONTHLY, 35000, 7, 20, "Pour une ferme avec plusieurs activités"),
-        ("premium", "Premium", SubscriptionPlan.BillingPeriod.MONTHLY, 75000, 14, 30, "Pour une grande ferme ou plusieurs sites"),
-        ("custom", "Personnalisée", SubscriptionPlan.BillingPeriod.CUSTOM, 0, 7, 40, "Conditions à convenir"),
+        ("monthly", "Mensuel", SubscriptionPlan.BillingPeriod.MONTHLY, 15000, 7, 10, "Toutes les fonctions, payé chaque mois"),
+        ("yearly", "Annuel", SubscriptionPlan.BillingPeriod.YEARLY, 150000, 14, 20, "Toutes les fonctions, deux mois offerts"),
     ]
     plans = {}
     for code, name, period, price, grace, order, description in defaults:

@@ -15,6 +15,9 @@
       <button type="button" class="btn-o" (click)="exportCsv()" [disabled]="!periodRows().length">
         <app-icon name="file-text" [size]="16"></app-icon> Exporter
       </button>
+      <button type="button" class="btn-o" *ngIf="canRecord()" (click)="openPrice()">
+        <app-icon name="wallet" [size]="16"></app-icon> Prix du litre
+      </button>
       <button type="button" class="btn-p" *ngIf="canRecord()" (click)="open()">
         <app-icon name="plus" [size]="16"></app-icon> Nouvelle traite
       </button>
@@ -22,7 +25,7 @@
   </header>
 
   <p class="ok" *ngIf="message()">{{ message() }}</p>
-  <p class="error" *ngIf="error() && !recording()">{{ error() }}</p>
+  <p class="error" *ngIf="error() && !recording() && !pricing()">{{ error() }}</p>
   <app-loading-state *ngIf="loading()" message="Chargement…"></app-loading-state>
 
   <ng-container *ngIf="!loading()">
@@ -42,14 +45,14 @@
       <app-kpi
         label="En stock, à vendre"
         [value]="(kpi()?.stock_on_hand ?? 0 | number: '1.0-1') + ' L'"
-        [hint]="kpi() ? (kpi()!.price_xof | number: '1.0-0') + ' FCFA le litre' : ''"
+        [hint]="!kpi() ? '' : +kpi()!.price_xof ? (kpi()!.price_xof | number: '1.0-0') + ' FCFA le litre' : 'Prix du litre à fixer'"
         icon="package"
         tone="blue"
       ></app-kpi>
       <app-kpi
         label="Valeur du lait à vendre"
-        [value]="kpi()?.value_xof ?? 0 | number: '1.0-0'"
-        hint="FCFA sur la période"
+        [value]="+(kpi()?.price_xof ?? 0) ? (kpi()!.value_xof | number: '1.0-0') : '—'"
+        [hint]="+(kpi()?.price_xof ?? 0) ? 'FCFA sur la période' : 'Fixez d’abord le prix du litre'"
         icon="wallet"
         tone="amber"
       ></app-kpi>
@@ -123,6 +126,22 @@
       </ng-template>
     </div>
   </ng-container>
+
+  <app-drawer
+    title="Prix du litre"
+    subtitle="Vous décidez du prix et vous le changez quand vous voulez"
+    [open]="pricing()"
+    (closed)="pricing.set(false)"
+  >
+    <form class="drawer-form" [formGroup]="priceForm" (ngSubmit)="savePrice()">
+      <label>Prix du litre (FCFA) <input formControlName="price" inputmode="numeric" /></label>
+      <p class="hint">Les ventes déjà faites ne changent pas.</p>
+      <p class="error" role="alert" *ngIf="error()">{{ error() }}</p>
+      <button type="submit" class="btn-p" [disabled]="saving()">
+        {{ saving() ? 'Enregistrement…' : 'Enregistrer le prix' }}
+      </button>
+    </form>
+  </app-drawer>
 
   <app-drawer
     title="Nouvelle traite"

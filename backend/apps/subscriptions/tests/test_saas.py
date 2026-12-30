@@ -41,7 +41,7 @@ def test_expired_subscription_suspends_farm_but_not_lifetime():
     farm = Farm.objects.create(name="Ferme SaaS", slug="ferme-saas")
     add_owner_as_manager(farm=farm, user=owner)
     subscription = create_subscription_for_farm(
-        farm=farm, plan=plans["basic"], duration_days=30, user=owner
+        farm=farm, plan=plans["monthly"], duration_days=30, user=owner
     )
     subscription.ends_at = timezone.now() - timedelta(days=40)
     subscription.grace_ends_at = timezone.now() - timedelta(days=30)
@@ -74,7 +74,7 @@ def test_cannot_create_subscription_on_lifetime_farm():
     farm, _ = bootstrap_family_farm(owner=owner)
     plans = ensure_default_plans()
     with pytest.raises(ValueError):
-        create_subscription_for_farm(farm=farm, plan=plans["standard"])
+        create_subscription_for_farm(farm=farm, plan=plans["yearly"])
 
 
 @pytest.mark.django_db
@@ -85,7 +85,7 @@ def test_cannot_suspend_lifetime_via_subscription_action():
     # Craft a dangling subscription row without going through create_subscription_for_farm
     subscription = Subscription.objects.create(
         farm=farm,
-        plan=plans["basic"],
+        plan=plans["monthly"],
         status=Subscription.Status.ACTIVE,
         starts_at=timezone.now() - timedelta(days=10),
         ends_at=timezone.now() + timedelta(days=20),
@@ -109,7 +109,7 @@ def test_platform_admin_can_manage_plans_non_admin_forbidden():
     client.force_authenticate(user=admin)
     ok = client.post("/api/saas/admin/plans/seed/")
     assert ok.status_code == status.HTTP_200_OK
-    assert ok.data["count"] >= 4
+    assert ok.data["count"] == 2
 
     listed = client.get("/api/saas/admin/plans/")
     assert listed.status_code == status.HTTP_200_OK
@@ -124,7 +124,7 @@ def test_record_payment_and_list_farms_as_platform_admin():
     farm = Farm.objects.create(name="Ferme Pay", slug="ferme-pay")
     add_owner_as_manager(farm=farm, user=owner)
     plans = ensure_default_plans()
-    subscription = create_subscription_for_farm(farm=farm, plan=plans["basic"])
+    subscription = create_subscription_for_farm(farm=farm, plan=plans["monthly"])
 
     client = APIClient()
     client.force_authenticate(user=admin)
@@ -150,7 +150,7 @@ def test_record_payment_and_list_farms_as_platform_admin():
 @pytest.mark.django_db
 def test_plans_prices_are_data_not_enforced_by_code_constants():
     plans = ensure_default_plans()
-    basic = plans["basic"]
+    basic = plans["monthly"]
     basic.price_xof = Decimal("99999")
     basic.save()
     basic.refresh_from_db()

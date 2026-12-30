@@ -52,7 +52,7 @@
 
   <app-drawer title="Payer l’abonnement" [subtitle]="chosen()?.name || ''" [open]="!!chosen()" (closed)="chosen.set(null)">
     <form class="drawer-form" *ngIf="chosen() as p" [formGroup]="form" (ngSubmit)="pay(p)">
-      <label>Nombre de périodes <input type="number" min="1" max="24" formControlName="periods" /></label>
+      <label>{{ p.billing_period === 'YEARLY' ? 'Nombre d’années' : 'Nombre de mois' }} <input type="number" min="1" max="24" formControlName="periods" /></label>
       <label>
         Payé par
         <select formControlName="method">

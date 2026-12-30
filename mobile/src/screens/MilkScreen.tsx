@@ -1,7 +1,8 @@
 import React, { useCallback, useState } from 'react';
 import { Alert } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { Segmented } from '../blocks';
+import { fetchMilkKpi, saveMilkPrice } from '../api';
+import { SectionHead, Segmented } from '../blocks';
 import {
   ChipRow,
   confirmQueued,
@@ -15,7 +16,7 @@ import {
 import { litersText } from '../labels';
 import { useShell } from '../shell/ShellContext';
 import { enqueueOperation, getCachedDairyFemales } from '../sync';
-import { PrimaryButton } from '../ui';
+import { GhostButton, PrimaryButton } from '../ui';
 import { ProductionView } from './ProductionView';
 
 const SPECIES = [
@@ -45,6 +46,45 @@ function MilkForm({ route, navigation }: any) {
   const [lost, setLost] = useState('');
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
+
+  const [price, setPrice] = useState('');
+  const [savedPrice, setSavedPrice] = useState('');
+
+  useFocusEffect(
+    useCallback(() => {
+      let alive = true;
+      void fetchMilkKpi(isoDay(), isoDay())
+        .then((k) => {
+          if (!alive || !k) return;
+          const current = String(Number(k.price_xof) || '');
+          setPrice(current);
+          setSavedPrice(current);
+        })
+        .catch(() => undefined);
+      return () => {
+        alive = false;
+      };
+    }, [])
+  );
+
+  const savePrice = async () => {
+    const value = Math.round(num(price.replace(/\s/g, '')));
+    if (value <= 0) {
+      Alert.alert('Prix du litre', 'Indiquez le prix en FCFA.');
+      return;
+    }
+    setBusy(true);
+    try {
+      await saveMilkPrice(value);
+      setSavedPrice(String(value));
+      setPrice(String(value));
+      Alert.alert('Prix enregistré', `${value} FCFA le litre.`);
+    } catch (e: any) {
+      Alert.alert('Prix non enregistré', e?.message || 'Vérifiez la connexion, puis réessayez.');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   // Litres dictés depuis la saisie vocale.
   const spoken = route?.params?.liters;
@@ -180,6 +220,15 @@ function MilkForm({ route, navigation }: any) {
       </Pair>
       {total > 0 && <InfoCard rows={[['Lait à vendre', `${litersText(toSell)} L`]]} />}
       <TextBox label="Remarque (facultatif)" value={notes} onChangeText={setNotes} />
+      <SectionHead title="Prix du lait" />
+      <TextBox
+        label="Prix du litre (FCFA)"
+        keyboardType="number-pad"
+        placeholder="Vous décidez du prix"
+        value={price}
+        onChangeText={setPrice}
+      />
+      {price !== savedPrice && <GhostButton label="Enregistrer le prix" onPress={savePrice} />}
     </FormPage>
   );
 }

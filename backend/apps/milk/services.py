@@ -20,8 +20,6 @@ from .models import ZERO, MilkCollection
 
 MILK_ITEM_CODE = "LAIT"
 MILK_PRODUCT_CODE = "LAIT"
-# Prix indicatif de départ (FCFA / litre) ; le gérant le change au catalogue.
-DEFAULT_MILK_PRICE_XOF = Decimal("500")
 DAIRY_SPECIES = (Species.Code.CATTLE, Species.Code.GOAT, Species.Code.SHEEP)
 _GONE = (
     Animal.Status.SOLD,
@@ -53,7 +51,8 @@ def ensure_milk_stock_and_product(*, farm):
             "unit": "litre",
             "track_stock": True,
             "inventory_item": item,
-            "sale_price_xof": DEFAULT_MILK_PRICE_XOF,
+            # Le gérant fixe lui-même le prix du litre.
+            "sale_price_xof": ZERO,
         },
     )
     if product.inventory_item_id != item.id or not product.track_stock:
@@ -61,6 +60,24 @@ def ensure_milk_stock_and_product(*, farm):
         product.track_stock = True
         product.save(update_fields=["inventory_item", "track_stock", "updated_at"])
     return item, product
+
+
+def set_milk_price(*, farm, user, price_xof: Decimal) -> Decimal:
+    """Le gérant fixe le prix du litre de sa ferme."""
+    _, product = ensure_milk_stock_and_product(farm=farm)
+    old = product.sale_price_xof
+    product.sale_price_xof = price_xof
+    product.save(update_fields=["sale_price_xof", "updated_at"])
+    log_action(
+        user=user,
+        farm=farm,
+        action="UPDATE",
+        entity_type="Product",
+        entity_id=str(product.id),
+        old_value={"sale_price_xof": str(old)},
+        new_value={"sale_price_xof": str(price_xof)},
+    )
+    return price_xof
 
 
 def treatment_end(*, farm, on: date, animal=None, batch=None) -> date | None:

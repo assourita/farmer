@@ -128,6 +128,6 @@ La nouvelle version est d’abord essayée sur le PC du propriétaire du projet.
 
 À décider ou à prévoir ensuite :
 
-- Le prix du lait proposé au départ est de 500 FCFA le litre. C’est une estimation à corriger pour chaque ferme.
-- Les prix des formules d’abonnement restent à fixer par l’administrateur.
+- Le gérant décide du prix du litre de lait et le change quand il veut. Aucun prix n’est imposé au départ.
+- L’abonnement coûte 15 000 FCFA par mois ou 150 000 FCFA par an (deux mois offerts). L’administrateur peut changer ces prix.
 - La lecture automatique du groupe avec WhatsApp Business est laissée pour plus tard.

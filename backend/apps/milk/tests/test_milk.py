@@ -13,6 +13,7 @@ from apps.health.models import HealthRecord
 from apps.inventory.models import InventoryItem
 from apps.livestock.models import Animal
 from apps.milk.models import MilkCollection
+from apps.milk.services import ensure_milk_stock_and_product
 from apps.partners.models import BusinessPartner
 from apps.species.models import Species
 
@@ -111,6 +112,12 @@ def test_owner_reads_but_does_not_record(demo):
     assert client(demo, "OWNER").get(URL).status_code == 200
 
 
+def test_no_price_is_imposed_on_a_new_farm():
+    farm = Farm.objects.create(name="Nouvelle", slug="nouvelle")
+    _, product = ensure_milk_stock_and_product(farm=farm)
+    assert product.sale_price_xof == 0
+
+
 def test_kpi(demo):
     cow = str(demo["cow"].id)
     yesterday = (TODAY - timedelta(days=1)).isoformat()
@@ -119,10 +126,14 @@ def test_kpi(demo):
     milk(demo, animal=cow, quantity_l="5", collected_at=yesterday)
     goats = str(Species.objects.get(code="GOAT").id)
     milk(demo, species=goats, quantity_l="9", animals_milked=18)
+    price = {"price_xof": "450"}
+    assert client(demo, "OWNER").post("/api/milk/price/", price, format="json").status_code == 403
+    assert client(demo).post("/api/milk/price/", {"price_xof": "0"}, format="json").status_code == 400
+    assert client(demo).post("/api/milk/price/", price, format="json").status_code == 200
     data = client(demo, "OWNER").get("/api/milk/kpi/").data
     assert Decimal(data["liters"]) == 20 and Decimal(data["net_l"]) == 19
     assert len(data["daily"]) == 7 and Decimal(data["daily"][-1]["liters"]) == 15
-    assert Decimal(data["value_xof"]) == 19 * 500
+    assert Decimal(data["value_xof"]) == 19 * 450
     assert data["liters_per_animal"] == "0.95"  # 20 L pour 21 traites
     assert data["by_species"][0]["code"] == "CATTLE"
     top = data["top_animals"][0]

@@ -469,7 +469,7 @@ def seed_demo_platform(
 
     _seed_courier_and_journal(farm, users, employees, customer, cash)
     if not farm.has_lifetime_license and current_subscription(farm) is None:
-        create_subscription_for_farm(farm=farm, plan=ensure_default_plans()["standard"])
+        create_subscription_for_farm(farm=farm, plan=ensure_default_plans()["monthly"])
 
     return {
         "farm": farm,

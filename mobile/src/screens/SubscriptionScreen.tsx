@@ -27,7 +27,8 @@ export function SubscriptionScreen() {
     try {
       const d = await fetchSubscription();
       setData(d);
-      setPlanId((prev) => prev || d.subscription?.plan?.id || d.plans[0]?.id || '');
+      const offered = (id?: string) => d.plans.find((p: any) => p.id === id)?.id;
+      setPlanId((prev) => offered(prev) || offered(d.subscription?.plan?.id) || d.plans[0]?.id || '');
       setError('');
     } catch (e: any) {
       setError(e?.message || 'Chargement impossible');
@@ -92,11 +93,11 @@ export function SubscriptionScreen() {
             onChange={setPlanId}
             options={data.plans.map((p: any) => ({
               key: p.id,
-              label: `${p.name} · ${formatFcfa(p.price_xof)} FCFA`,
+              label: `${p.name} · ${formatFcfa(p.price_xof)} FCFA ${p.billing_period === 'YEARLY' ? 'par an' : 'par mois'}`,
               hint: p.description,
             }))}
           />
-          <Stepper label="Nombre de périodes" value={periods} onChange={setPeriods} min={1} />
+          <Stepper label={plan?.billing_period === 'YEARLY' ? 'Nombre d’années' : 'Nombre de mois'} value={periods} onChange={setPeriods} min={1} />
           {!!plan && <InfoCard rows={[['À payer', `${formatFcfa(Number(plan.price_xof) * count)} FCFA`]]} />}
           <ChipRow label="Moyen de paiement" options={METHODS} value={method} onChange={setMethod} />
           <TextBox label="Référence du paiement" value={reference} onChangeText={setReference} autoCapitalize="characters" />

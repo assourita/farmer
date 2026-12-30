@@ -45,3 +45,10 @@ class MilkCollectionSerializer(serializers.ModelSerializer):
         if obj.animal_id is None:
             return None
         return f"{obj.animal.internal_id} {obj.animal.name}".strip()
+
+
+class MilkPriceSerializer(serializers.Serializer):
+    price_xof = serializers.DecimalField(
+        max_digits=9, decimal_places=0, min_value=1,
+        error_messages={"min_value": "Indiquez un prix supérieur à zéro."},
+    )

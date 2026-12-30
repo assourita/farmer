@@ -122,7 +122,9 @@ test('le propriétaire déclare un paiement d’abonnement, l’administrateur l
   await expect(page.getByText(/mot de passe/i).first()).toBeVisible();
   await page.waitForTimeout(1000);
   await page.goto('/app/subscription');
-  await page.getByRole('button', { name: 'Choisir' }).first().click();
+  await expect(page.locator('.rw').filter({ hasText: 'Mensuel' })).toContainText(/15\s000 FCFA par mois/);
+  await page.locator('.rw').filter({ hasText: 'Annuel' }).getByRole('button', { name: 'Choisir' }).click();
+  await expect(page.getByText(/150\s000 FCFA/).last()).toBeVisible();
   await page.getByLabel('Référence du paiement').fill('OM-7788');
   await page.getByRole('button', { name: 'J’ai payé' }).click();
   await expect(page.getByText(/Paiement déclaré/)).toBeVisible();
@@ -152,4 +154,14 @@ test('le coursier ne voit que ses missions', async ({ page }) => {
     await page.goto(path);
     await expect(page).toHaveURL(/\/app\/courier$/);
   }
+});
+
+test('le gérant décide du prix du litre de lait', async ({ page }) => {
+  await login(page, 'gerant.ferme');
+  await page.goto('/app/milk');
+  await page.getByRole('button', { name: 'Prix du litre' }).click();
+  await page.getByLabel('Prix du litre (FCFA)').fill('600');
+  await page.getByRole('button', { name: 'Enregistrer le prix' }).click();
+  await expect(page.getByText('Prix du lait : 600 FCFA le litre.')).toBeVisible();
+  await expect(page.locator('.kpi-row').getByText('600 FCFA le litre')).toBeVisible();
 });

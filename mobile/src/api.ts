@@ -252,6 +252,10 @@ export async function fetchMilkKpi(from: string, to: string): Promise<{
   return res.ok ? res.json() : null;
 }
 
+/** Le gérant fixe le prix du litre de lait de sa ferme. */
+export const saveMilkPrice = (price: number) =>
+  send('/milk/price/', 'POST', { price_xof: price }, 'Enregistrement du prix impossible.');
+
 /** Collectes d’œufs sur une période. */
 export async function fetchEggKpi(from: string, to: string): Promise<{
   eggs_per_tray: number;

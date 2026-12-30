@@ -9,8 +9,8 @@ from apps.common.api import FarmQuerysetMixin, get_request_farm
 from apps.permissions.rbac import HasFarmPermission
 
 from .models import MilkCollection
-from .serializers import MilkCollectionSerializer
-from .services import milk_kpi, record_milking
+from .serializers import MilkCollectionSerializer, MilkPriceSerializer
+from .services import milk_kpi, record_milking, set_milk_price
 
 
 def _parse_date(value: str | None) -> date | None:
@@ -55,3 +55,20 @@ class MilkKpiView(APIView):
                 date_to=_parse_date(request.query_params.get("to")),
             )
         )
+
+
+class MilkPriceView(APIView):
+    """Prix du litre, décidé par le gérant."""
+
+    permission_classes = [IsAuthenticated, HasFarmPermission]
+    required_permissions = ("milk.record",)
+
+    def post(self, request):
+        serializer = MilkPriceSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        price = set_milk_price(
+            farm=get_request_farm(request),
+            user=request.user,
+            price_xof=serializer.validated_data["price_xof"],
+        )
+        return Response({"price_xof": str(price)})

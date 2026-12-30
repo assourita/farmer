@@ -247,6 +247,10 @@ export class FarmApiService {
     return this.http.post<MilkCollection>(`${this.api}/milk/collections/`, payload);
   }
 
+  setMilkPrice(price: number) {
+    return this.http.post<{ price_xof: string }>(`${this.api}/milk/price/`, { price_xof: price });
+  }
+
   milkKpi(params?: { from?: string; to?: string }) {
     let httpParams = new HttpParams();
     if (params?.from) httpParams = httpParams.set('from', params.from);

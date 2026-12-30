@@ -44,17 +44,17 @@ def ctx():
 def renew(ctx, **extra):
     return ctx["owner"].post(
         "/api/saas/mine/",
-        {"plan": str(ctx["plans"]["standard"].id), "periods": 2,
+        {"plan": str(ctx["plans"]["yearly"].id), "periods": 1,
          "method": "MOBILE_MONEY", "reference": "OM-778", **extra},
         format="json",
     )
 
 
 def test_owner_asks_and_platform_confirms(ctx):
-    create_subscription_for_farm(farm=ctx["farm"], plan=ctx["plans"]["basic"], duration_days=10)
+    create_subscription_for_farm(farm=ctx["farm"], plan=ctx["plans"]["monthly"], duration_days=10)
     asked = renew(ctx)
     assert asked.status_code == 201, asked.data
-    assert asked.data["amount_xof"] == "70000" and asked.data["status"] == "PENDING"
+    assert asked.data["amount_xof"] == "150000" and asked.data["status"] == "PENDING"
     assert renew(ctx).status_code == 400  # une demande à la fois
 
     url = f"/api/saas/admin/payments/{asked.data['id']}/confirm/"
@@ -63,14 +63,14 @@ def test_owner_asks_and_platform_confirms(ctx):
     assert ctx["admin"].post(url).status_code == 400
 
     mine = ctx["owner"].get("/api/saas/mine/").data
-    assert mine["has_access"] and mine["subscription"]["plan"]["code"] == "standard"
+    assert mine["has_access"] and mine["subscription"]["plan"]["code"] == "yearly"
     live = Subscription.objects.get(farm=ctx["farm"], status="ACTIVE")
-    # Les jours déjà payés ne sont pas perdus : 60 + environ 10.
-    assert 68 <= (live.ends_at - timezone.now()).days <= 70
+    # Les jours déjà payés ne sont pas perdus : 365 + environ 10.
+    assert 373 <= (live.ends_at - timezone.now()).days <= 375
 
 
 def test_renewal_reopens_a_suspended_farm(ctx):
-    sub = create_subscription_for_farm(farm=ctx["farm"], plan=ctx["plans"]["basic"])
+    sub = create_subscription_for_farm(farm=ctx["farm"], plan=ctx["plans"]["monthly"])
     Subscription.objects.filter(pk=sub.pk).update(
         ends_at=timezone.now() - timedelta(days=40),
         grace_ends_at=timezone.now() - timedelta(days=30),
@@ -90,10 +90,17 @@ def test_lifetime_and_reference_rules(ctx):
     assert renew(ctx).status_code == 400
 
 
+def test_only_monthly_and_yearly_are_offered(ctx):
+    plans = ctx["owner"].get("/api/saas/mine/").data["plans"]
+    assert [(p["name"], str(p["price_xof"])) for p in plans] == [
+        ("Mensuel", "15000"), ("Annuel", "150000")
+    ]
+
+
 def test_a_price_set_by_the_platform_is_kept(ctx):
-    SubscriptionPlan.objects.filter(code="basic").update(price_xof=12000)
+    SubscriptionPlan.objects.filter(code="monthly").update(price_xof=12000)
     ctx["admin"].post("/api/saas/admin/plans/seed/")
-    assert SubscriptionPlan.objects.get(code="basic").price_xof == 12000
+    assert SubscriptionPlan.objects.get(code="monthly").price_xof == 12000
 
 
 def test_platform_admin_manages_farm_settings_and_accounts(ctx):

@@ -67,6 +67,8 @@ export class MilkComponent implements OnInit {
   /** Période des indicateurs : 7 ou 30 jours. */
   readonly period = signal<7 | 30>(7);
   readonly recording = signal(false);
+  readonly pricing = signal(false);
+  readonly priceForm = this.fb.nonNullable.group({ price: ['', Validators.required] });
   private readonly reloadKpi = effect(() => this.loadKpi(this.period()));
 
   readonly form = this.fb.nonNullable.group({
@@ -168,6 +170,36 @@ export class MilkComponent implements OnInit {
     this.message.set('');
     this.form.patchValue({ collected_at: today(), session: currentSession() });
     this.recording.set(true);
+  }
+
+  openPrice(): void {
+    this.error.set('');
+    this.message.set('');
+    this.priceForm.setValue({ price: String(Number(this.kpi()?.price_xof) || '') });
+    this.pricing.set(true);
+  }
+
+  savePrice(): void {
+    if (this.saving()) return;
+    const value = Math.round(num(this.priceForm.getRawValue().price.replace(/\s/g, '')));
+    if (value <= 0) {
+      this.error.set('Indiquez le prix du litre.');
+      return;
+    }
+    this.saving.set(true);
+    this.error.set('');
+    this.api.setMilkPrice(value).subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.pricing.set(false);
+        this.message.set(`Prix du lait : ${value.toLocaleString('fr-FR')} FCFA le litre.`);
+        this.loadKpi(this.period());
+      },
+      error: (err) => {
+        this.saving.set(false);
+        this.error.set(apiErrorMessage(err, 'Enregistrement du prix impossible.'));
+      },
+    });
   }
 
   pickSpecies(code: DairyCode): void {
