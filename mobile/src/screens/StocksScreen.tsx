@@ -82,11 +82,11 @@ export function StocksScreen({ navigation }: any) {
           <Pair>
             <GhostButton
               label="− Sortie"
-              onPress={() => navigation.navigate('Main', { screen: 'Issue' })}
+              onPress={() => navigation.navigate('Main', { screen: 'Issue' }, { pop: true })}
             />
             <PrimaryButton
               label="+ Réception"
-              onPress={() => navigation.navigate('Main', { screen: 'Receive' })}
+              onPress={() => navigation.navigate('Main', { screen: 'Receive' }, { pop: true })}
             />
           </Pair>
         ) : null
@@ -202,7 +202,7 @@ export function StockItemScreen({ navigation, route }: any) {
                 navigation.navigate('Main', {
                   screen: 'Issue',
                   params: { itemId: item.id },
-                })
+                }, { pop: true })
               }
             />
             <PrimaryButton

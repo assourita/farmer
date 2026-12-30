@@ -52,7 +52,7 @@ export function PurchaseDraftScreen({ route }: any) {
       setNotes('');
       await confirmQueued(
         'Demande enregistrée',
-        'Le gérant la verra dans ses approbations.'
+        'Envoyez-la ensuite au propriétaire depuis « Demandes d’accord ».'
       );
     } finally {
       setBusy(false);
@@ -94,7 +94,7 @@ export function PurchaseDraftScreen({ route }: any) {
       <Banner
         icon="shield"
         tone="info"
-        text="Seul le gérant peut approuver cette demande."
+        text="Seul le propriétaire peut approuver cette demande."
       />
     </FormPage>
   );

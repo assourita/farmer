@@ -182,3 +182,43 @@ test('la traite propose seulement les femelles présentes de l’espèce', async
   assert.deepEqual((await sync.getCachedDairyFemales('CATTLE')).map((a) => a.id), ['BOV-001']);
   assert.deepEqual((await sync.getCachedDairyFemales('GOAT')).map((a) => a.id), ['CAP-001']);
 });
+
+test('le coursier enlève puis livre sans réseau, dans l’ordre', async () => {
+  await setMeta('role_code', 'COURIER');
+  server.list = [
+    {
+      id: 'm1',
+      status: 'ASSIGNED',
+      lines: [{ id: 'l1', quantity_planned: '300', quantity_picked_up: '0' }],
+    },
+  ];
+  server.pull = async () => ({ farm_id: 'farm-1' });
+  await sync.pullAndCache();
+  server.push = async () => {
+    throw new Error('hors ligne');
+  };
+  await sync.enqueueOperation('MISSION_PICKUP', {
+    mission: 'm1',
+    lines: [{ id: 'l1', quantity_picked_up: 290 }],
+  });
+  let [mission] = await sync.getCachedMissions();
+  assert.equal(mission.status, 'PICKED_UP');
+  assert.equal(mission.lines[0].quantity_picked_up, 290);
+
+  await sync.enqueueOperation('MISSION_DELIVER', {
+    mission: 'm1',
+    lines: [{ id: 'l1', quantity_delivered: 280, quantity_lost: 4 }],
+    cash_collected_xof: 28000,
+  });
+  [mission] = await sync.getCachedMissions();
+  assert.equal(mission.status, 'DELIVERED');
+  assert.equal(mission.lines[0].quantity_returned, 6);
+
+  // Un refus du serveur rend la mission à son état réel.
+  server.push = async (ops) => ({
+    results: ops.map((o) => ({ client_operation_id: o.client_operation_id, status: 'FAILED', error_message: 'Mission annulée' })),
+  });
+  await sync.pushOutbox();
+  assert.equal((await sync.getCachedMissions())[0].status, 'ASSIGNED');
+  await setMeta('role_code', '');
+});

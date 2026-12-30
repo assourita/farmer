@@ -10,15 +10,15 @@ export const HOME_FIRST_TIPS: Record<'manager' | 'owner', FirstUseTips> = {
   manager: {
     title: 'Vue gérant',
     tips: [
-      'Traitez les approbations (achats et paiements) en début de journée.',
+      'Chaque soir, collez les messages du groupe WhatsApp dans le journal.',
       'Notez les œufs et le lait chaque jour, même sans réseau : tout part quand il revient.',
-      'La trésorerie consolide les comptes : vérifiez avant les gros paiements.',
+      'Vous préparez les dépenses ; l’argent sort après l’accord du propriétaire.',
     ],
   },
   owner: {
     title: 'Pilotage propriétaire',
     tips: [
-      'Les résultats donnent une photo financière et opérationnelle.',
+      'Aucun achat, dépense ou salaire ne part sans votre accord.',
       'Les rapports du gérant centralisent l’activité de la période.',
       'Basculez entre sites depuis l’onglet Sites si vous en gérez plusieurs.',
     ],

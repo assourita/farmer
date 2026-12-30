@@ -1,14 +1,17 @@
 import React, { useCallback, useState } from 'react';
 import {
   fetchBreedingKpis,
+  fetchInvoices,
   fetchMilkKpi,
   fetchOwnerConsolidation,
   fetchOwnerReports,
   fetchPlanSummary,
+  fetchPurchaseRequests,
 } from '../api';
 import { BarList, ListCard, ListRow, SectionHead, shortFcfa, Tone } from '../blocks';
 import { isoDay } from '../form';
-import { litersText } from '../labels';
+import { isUnpaid, litersText } from '../labels';
+import { fetchSpending } from '../operations';
 import { RoleHome } from '../components/RoleHome';
 import { navigateRoleTarget, TabKey } from '../nav/roleNav';
 import { colors } from '../theme';
@@ -36,16 +39,31 @@ export function OwnerHomeScreen({ navigation }: any) {
   const [plan, setPlan] = useState<Plan>(null);
   const [milk, setMilk] = useState<Awaited<ReturnType<typeof fetchMilkKpi>>>(null);
   const [reports, setReports] = useState<any[]>([]);
+  const [waiting, setWaiting] = useState({ count: 0, total: 0 });
 
   const load = useCallback(async (online: boolean) => {
     if (!online) return;
-    const [consolidation, list, k, p, m] = await Promise.all([
+    const [consolidation, list, k, p, m, spending, requests, invoices] = await Promise.all([
       fetchOwnerConsolidation(),
       fetchOwnerReports().catch(() => []),
       fetchBreedingKpis().catch(() => null),
       fetchPlanSummary().catch(() => null),
       fetchMilkKpi(isoDay(-29), isoDay()).catch(() => null),
+      fetchSpending().catch(() => []),
+      fetchPurchaseRequests('PENDING_APPROVAL').catch(() => []),
+      fetchInvoices('SUPPLIER').catch(() => []),
     ]);
+    const amounts = [
+      ...spending.filter((s: any) => s.status === 'PENDING').map((s: any) => s.amount_xof),
+      ...requests.map((r: any) => r.total_estimated_xof),
+      ...invoices
+        .filter((i: any) => isUnpaid(i) && !i.payment_authorized_at)
+        .map((i: any) => i.balance_due_xof),
+    ];
+    setWaiting({
+      count: amounts.length,
+      total: amounts.reduce((sum: number, a: any) => sum + Number(a || 0), 0),
+    });
     setData(consolidation);
     setReports(list.filter((r: any) => r.status !== 'DRAFT'));
     setKpis(k);
@@ -83,6 +101,13 @@ export function OwnerHomeScreen({ navigation }: any) {
       offlineNote="Les chiffres se mettent à jour avec le réseau."
       kpis={[
         {
+          label: 'À approuver',
+          value: waiting.count,
+          hint: waiting.count ? `${shortFcfa(waiting.total)} FCFA` : 'rien en attente',
+          hintTone: waiting.count ? 'danger' : 'neutral',
+          onPress: tab('Approve'),
+        },
+        {
           label: 'Trésorerie',
           value: totals ? shortFcfa(totals.treasury_xof) : '—',
           hint: 'FCFA',
@@ -96,12 +121,6 @@ export function OwnerHomeScreen({ navigation }: any) {
           onPress: tab('Results'),
         },
         {
-          label: 'Animaux',
-          value: totals?.animals_total ?? '—',
-          hint: sick > 0 ? `${sick} malade${sick > 1 ? 's' : ''}` : 'aucun malade',
-          hintTone: sick > 0 ? 'danger' : 'neutral',
-        },
-        {
           label: 'Alertes',
           value: alerts.filter((a) => a.tone !== 'info').length,
           hint: alerts.length ? 'à regarder' : 'tout va bien',
@@ -109,10 +128,10 @@ export function OwnerHomeScreen({ navigation }: any) {
         },
       ]}
       actions={[
-        { label: 'Résultats', icon: 'chart', onPress: tab('Results') },
-        { label: 'Rapports', icon: 'file', onPress: tab('OwnerReports') },
+        { label: 'Approuver', icon: 'check', onPress: tab('Approve') },
+        { label: 'Journal', icon: 'file', onPress: tab('Journal') },
+        { label: 'Livraisons', icon: 'truck', onPress: tab('Deliveries') },
         { label: 'Trésorerie', icon: 'wallet', onPress: tab('Treasury') },
-        { label: 'Changer de site', icon: 'home', onPress: tab('Farms') },
       ]}
     >
       <SectionHead title="Alertes" />

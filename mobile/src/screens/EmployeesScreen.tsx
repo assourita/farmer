@@ -26,6 +26,7 @@ import {
 import { KeyboardModalShell } from '../keyboard';
 import { colors, spacing } from '../theme';
 import { Badge, PrimaryButton, StatTile } from '../ui';
+import { pendingDetail } from '../operations';
 import { useShell } from '../shell/ShellContext';
 
 type TabId = 'fiches' | 'presences' | 'paie';
@@ -361,7 +362,7 @@ export function EmployeesScreen() {
     }
     setBusy(true);
     try {
-      await createPayroll({
+      const res = await createPayroll({
         kind,
         employee_id: payEmployeeId,
         cash_account_id: payAccountId,
@@ -374,7 +375,8 @@ export function EmployeesScreen() {
       await refresh();
       Alert.alert(
         'Paie',
-        kind === 'ADVANCE' ? 'Avance enregistrée.' : 'Salaire versé.'
+        pendingDetail(res) ||
+          (kind === 'ADVANCE' ? 'Avance enregistrée.' : 'Salaire versé.')
       );
     } catch (e: any) {
       Alert.alert('Erreur', e?.message || 'Paiement impossible');
@@ -387,7 +389,7 @@ export function EmployeesScreen() {
     return (
       <View style={styles.container}>
         <Text style={styles.error}>
-          Accès réservé admin, gérant, élevage et propriétaire.
+          Accès réservé au gérant et au propriétaire.
         </Text>
       </View>
     );
@@ -622,7 +624,7 @@ export function EmployeesScreen() {
               )}
               {!canManage && (
                 <Text style={styles.hint}>
-                  Lecture seule — saisie réservée au gérant / admin.
+                  Lecture seule — saisie réservée au gérant.
                 </Text>
               )}
             </>
@@ -645,7 +647,7 @@ export function EmployeesScreen() {
               )}
               {!canPay && (
                 <Text style={styles.hint}>
-                  Versements : gérant uniquement. Consultation ouverte.
+                  Le gérant prépare les versements, vous les approuvez.
                 </Text>
               )}
               {payroll.length === 0 ? (

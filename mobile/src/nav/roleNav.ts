@@ -1,11 +1,11 @@
-/** Menus mobile des deux espaces : gérant et propriétaire. */
+/** Menus mobile des trois espaces : gérant, propriétaire et coursier. */
 
 import type { IconName } from '../components/Icon';
 
 export type RoleCode = 'OWNER' | 'FARM_MANAGER' | string;
 
 /** Rôles qui ouvrent l’application, dans l’ordre de l’espace par défaut. */
-const ACTIVE_ROLES = ['FARM_MANAGER', 'OWNER'];
+const ACTIVE_ROLES = ['FARM_MANAGER', 'OWNER', 'COURIER'];
 
 /** Garde les rôles en vigueur, sans doublon, dans l’ordre reçu. */
 export function activeRoleCodes(codes: (string | null | undefined)[]): string[] {
@@ -37,6 +37,10 @@ export type TabKey =
   | 'Team'
   | 'Settings'
   | 'Employees'
+  | 'Journal'
+  | 'Deliveries'
+  | 'Subscription'
+  | 'MissionHistory'
   | 'More';
 
 export type NavTarget =
@@ -69,7 +73,7 @@ export type MoreLink = {
 };
 
 export type RoleNav = {
-  homeMode: 'manager' | 'owner';
+  homeMode: 'manager' | 'owner' | 'courier';
   tabs: TabDef[];
   /** Rappel de droits affiché en bas du menu latéral. */
   note?: string;
@@ -109,11 +113,13 @@ const STACK = {
 export const ROLE_LABELS: Record<string, string> = {
   OWNER: 'Propriétaire',
   FARM_MANAGER: 'Gérant',
+  COURIER: 'Coursier',
 };
 
 export const ROLE_HINTS: Record<string, string> = {
-  OWNER: 'Contrôler',
-  FARM_MANAGER: 'Diriger',
+  OWNER: 'Superviser et approuver',
+  FARM_MANAGER: 'Gérer au quotidien',
+  COURIER: 'Livrer',
 };
 
 export function labelForRole(code: string | null | undefined) {
@@ -127,8 +133,8 @@ const manager: RoleNav = {
   homeMode: 'manager',
   tabs: [
     { key: 'Home', label: 'Accueil', icon: 'home' },
-    { key: 'Eggs', label: 'Œufs', icon: 'egg' },
-    { key: 'Milk', label: 'Lait', icon: 'milk' },
+    { key: 'Journal', label: 'Journal', icon: 'file' },
+    { key: 'Deliveries', label: 'Livraisons', icon: 'truck' },
     { key: 'Animals', label: 'Élevage', icon: 'leaf' },
     { key: 'More', label: 'Plus', icon: 'dots' },
   ],
@@ -140,11 +146,13 @@ const manager: RoleNav = {
       hint: 'KPI & alertes',
       target: { kind: 'tab', name: 'Home' },
     },
+    { key: 'journal', section: 'Pilotage', label: 'Journal de la ferme', target: { kind: 'tab', name: 'Journal' } },
+    { key: 'deliveries', section: 'Pilotage', label: 'Livraisons du coursier', target: { kind: 'tab', name: 'Deliveries' } },
     {
       key: 'approve',
-      label: 'Approbations',
+      label: 'Demandes d’accord',
       section: 'Pilotage',
-      hint: 'Demandes d’achat & factures fournisseur',
+      hint: 'Ce que le propriétaire doit approuver',
       target: { kind: 'tab', name: 'Approve' },
     },
     { key: 'alerts', section: 'Pilotage', label: 'Alertes', target: STACK.alerts },
@@ -273,12 +281,6 @@ const manager: RoleNav = {
       target: STACK.ownerReportWrite,
     },
     {
-      key: 'settings',
-      label: 'Paramètres régionaux',
-      section: 'Administration',
-      target: { kind: 'tab', name: 'Settings' },
-    },
-    {
       key: 'audit',
       label: 'Journal d’audit',
       section: 'Administration',
@@ -323,6 +325,9 @@ const manager: RoleNav = {
     },
   ],
   more: [
+    { key: 'approve', title: 'Demandes d’accord', sub: 'Ce que le propriétaire doit approuver', target: { kind: 'tab', name: 'Approve' } },
+    { key: 'eggs', title: 'Œufs', sub: 'Collectes du jour', target: { kind: 'tab', name: 'Eggs' } },
+    { key: 'milk', title: 'Lait', sub: 'Traites du matin et du soir', target: { kind: 'tab', name: 'Milk' } },
     { key: 'alerts', title: 'Alertes', sub: 'Santé, stocks, tâches, dettes', target: STACK.alerts },
     {
       key: 'employees',
@@ -397,12 +402,6 @@ const manager: RoleNav = {
       target: STACK.ownerReportWrite,
     },
     {
-      key: 'settings',
-      title: 'Paramètres régionaux',
-      sub: 'Devise, plateaux…',
-      target: { kind: 'tab', name: 'Settings' },
-    },
-    {
       key: 'audit',
       title: 'Journal d’audit',
       sub: 'Historique sensible',
@@ -449,12 +448,12 @@ const manager: RoleNav = {
 
 const owner: RoleNav = {
   homeMode: 'owner',
-  note: 'Supervision et administration · aucune approbation',
+  note: 'Rien ne sort sans votre accord',
   tabs: [
     { key: 'Home', label: 'Accueil', icon: 'home' },
-    { key: 'Farms', label: 'Sites', icon: 'home' },
-    { key: 'Results', label: 'Résultats', icon: 'chart' },
-    { key: 'OwnerReports', label: 'Rapports', icon: 'file' },
+    { key: 'Approve', label: 'Approuver', icon: 'check' },
+    { key: 'Journal', label: 'Journal', icon: 'file' },
+    { key: 'Deliveries', label: 'Livraisons', icon: 'truck' },
     { key: 'More', label: 'Plus', icon: 'dots' },
   ],
   drawer: [
@@ -464,6 +463,9 @@ const owner: RoleNav = {
       label: 'Accueil',
       target: { kind: 'tab', name: 'Home' },
     },
+    { key: 'approve', section: 'Pilotage', label: 'Approbations', target: { kind: 'tab', name: 'Approve' } },
+    { key: 'journal', section: 'Pilotage', label: 'Journal de la ferme', target: { kind: 'tab', name: 'Journal' } },
+    { key: 'deliveries', section: 'Pilotage', label: 'Livraisons du coursier', target: { kind: 'tab', name: 'Deliveries' } },
     { key: 'farms', section: 'Pilotage', label: 'Multi-sites', target: { kind: 'tab', name: 'Farms' } },
     {
       key: 'results',
@@ -521,10 +523,11 @@ const owner: RoleNav = {
       hint: 'Fiches RH',
       target: STACK.employees,
     },
+    { key: 'subscription', section: 'Gouvernance', label: 'Abonnement', target: { kind: 'tab', name: 'Subscription' } },
     {
       key: 'settings',
       section: 'Gouvernance',
-      label: 'Paramètres régionaux',
+      label: 'Paramètres de la ferme',
       target: { kind: 'tab', name: 'Settings' },
     },
     { key: 'facilities', section: 'Gouvernance', label: 'Installations', target: STACK.facilities },
@@ -547,12 +550,16 @@ const owner: RoleNav = {
     { key: 'profile', section: 'Compte', label: 'Profil', target: STACK.profile },
   ],
   more: [
+    { key: 'results', title: 'Résultats', sub: 'Recettes, dépenses, résultat', target: { kind: 'tab', name: 'Results' } },
+    { key: 'ownerReports', title: 'Rapports du gérant', sub: 'Bilans envoyés', target: { kind: 'tab', name: 'OwnerReports' } },
+    { key: 'farms', title: 'Sites', sub: 'Changer de ferme', target: { kind: 'tab', name: 'Farms' } },
+    { key: 'subscription', title: 'Abonnement', sub: 'Formule, échéance, paiement', target: { kind: 'tab', name: 'Subscription' } },
     { key: 'facilities', title: 'Installations', sub: 'Zones, bâtiments, enclos', target: STACK.facilities },
     { key: 'breeds', title: 'Espèces et races', sub: 'Référentiel de la ferme', target: STACK.breeds },
     {
       key: 'team',
       title: 'Comptes d’accès',
-      sub: 'Nommer le gérant, comptes',
+      sub: 'Gérant et coursier',
       target: { kind: 'tab', name: 'Team' },
     },
     {
@@ -672,7 +679,26 @@ const owner: RoleNav = {
   ],
 };
 
-/** Admin de ferme : comptes & réglages (pas d’approbation finance). */
+/** Coursier : ses missions, rien d’autre. */
+const courier: RoleNav = {
+  homeMode: 'courier',
+  tabs: [
+    { key: 'Home', label: 'Missions', icon: 'truck' },
+    { key: 'MissionHistory', label: 'Historique', icon: 'list' },
+    { key: 'More', label: 'Plus', icon: 'dots' },
+  ],
+  drawer: [
+    { key: 'deliveries', section: 'Livraisons', label: 'Mes missions', target: { kind: 'tab', name: 'Home' } },
+    { key: 'history', section: 'Livraisons', label: 'Historique', target: { kind: 'tab', name: 'MissionHistory' } },
+    { key: 'profile', section: 'Compte', label: 'Profil', target: STACK.profile },
+  ],
+  more: [
+    { key: 'outbox', title: 'Modifs hors ligne', sub: 'Étapes à envoyer', target: STACK.outbox },
+    { key: 'notif', title: 'Notifications', sub: 'Aussi via la cloche', target: STACK.notif },
+    { key: 'profile', title: 'Profil', sub: 'Aussi via l’avatar', target: STACK.profile },
+  ],
+};
+
 const DRAWER_ICONS: Record<string, IconName> = {
   alerts: 'alert',
   protocols: 'file',
@@ -682,6 +708,10 @@ const DRAWER_ICONS: Record<string, IconName> = {
   breeds: 'leaf',
   home: 'home',
   approve: 'check',
+  journal: 'file',
+  deliveries: 'truck',
+  history: 'list',
+  subscription: 'wallet',
   tasks: 'list',
   eggs: 'egg',
   milk: 'milk',
@@ -724,7 +754,7 @@ export function iconForDrawer(key: string): IconName {
   return DRAWER_ICONS[key] || 'dots';
 }
 
-/** Entrées affichées en pied de menu, communes à tous les rôles. */
+/** Pied de menu ; le support est réservé au gérant et au propriétaire. */
 export const DRAWER_FOOTER: DrawerDef[] = [
   { key: 'notif', label: 'Notifications', target: STACK.notif },
   { key: 'outbox', label: 'Synchronisation', target: STACK.outbox },
@@ -732,13 +762,15 @@ export const DRAWER_FOOTER: DrawerDef[] = [
 ];
 
 export function getRoleNav(roleCode: RoleCode | null | undefined): RoleNav {
-  return roleCode === 'FARM_MANAGER' ? manager : owner;
+  if (roleCode === 'FARM_MANAGER') return manager;
+  return roleCode === 'COURIER' ? courier : owner;
 }
 
 export function navigateRoleTarget(navigation: any, target: NavTarget) {
   if (target.kind === 'tab') {
     // Depuis le drawer (stack) ou un onglet : remonte jusqu’à Main.
-    navigation.navigate('Main', { screen: target.name });
+    // `pop` revient à l’onglet déjà ouvert au lieu d’empiler un second menu.
+    navigation.navigate('Main', { screen: target.name }, { pop: true });
     return;
   }
   // Écrans stack = navigateur racine (pas le Tab).

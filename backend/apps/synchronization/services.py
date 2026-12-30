@@ -105,6 +105,9 @@ def apply_sync_operation(
             result = _dispatch(
                 farm=farm, user=user, operation_type=operation_type, payload=payload or {}
             )
+            _mark_report_lines(
+                farm=farm, user=user, operation_type=operation_type, payload=payload or {}
+            )
         op.status = SyncOperation.Status.SYNCED
         op.result = result
         op.save(update_fields=["status", "result", "updated_at"])
@@ -135,6 +138,29 @@ def _payload_photo(payload: dict):
 
     encoded = payload.get("photo_base64")
     return image_file(decode_base64(encoded)) if encoded else None
+
+
+# Lignes du rapport reportées par chaque saisie faite depuis le journal.
+REPORT_LINES = {
+    "CREATE_EGG_COLLECTION": ["EGGS", "EGGS_BROKEN"],
+    "CREATE_MILK_COLLECTION": ["MILK", "MILK_LOST"],
+}
+
+
+def _mark_report_lines(*, farm, user, operation_type: str, payload: dict) -> None:
+    codes = REPORT_LINES.get(operation_type)
+    if not codes or not payload.get("report"):
+        return
+    from apps.journal.models import DailyReport
+    from apps.journal.services import mark_recorded
+
+    report = DailyReport.objects.filter(farm=farm, id=payload["report"]).first()
+    if report is None:
+        return
+    try:
+        mark_recorded(report=report, user=user, codes=codes)
+    except ValueError:
+        pass  # Rapport corrigé entre-temps : la saisie, elle, reste valable.
 
 
 def _dispatch_mission(*, farm, user, operation_type: str, payload: dict, at) -> dict:

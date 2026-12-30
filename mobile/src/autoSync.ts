@@ -58,7 +58,8 @@ async function runOnce() {
   try {
     await runFullSync();
     try {
-      await syncInAppNotifications();
+      // Le serveur calcule les alertes de la ferme, pas le coursier.
+      if ((await getMeta('role_code')) !== 'COURIER') await syncInAppNotifications();
     } catch {
       /* notifs optionnelles */
     }

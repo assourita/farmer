@@ -16,20 +16,28 @@ import {
   ListCard,
   ListRow,
   SectionHead,
-  Segmented,
   Tone,
   TotalCard,
 } from '../blocks';
-import { FormPage, frDay, InfoCard, Pair, TextBox } from '../form';
+import { ChipRow, FormPage, frDay, InfoCard, Pair, TextBox } from '../form';
 import {
   CachedPurchaseRequest,
   getCachedPurchaseRequests,
   pullAndCache,
 } from '../sync';
+import { decideSpending, fetchSpending } from '../operations';
+import { useShell } from '../shell/ShellContext';
 import { colors } from '../theme';
 import { GhostButton, PrimaryButton } from '../ui';
 
-type Mode = 'pr' | 'ff' | 'done';
+type Mode = 'sp' | 'pr' | 'ff' | 'done';
+
+const SPENDING: Record<string, { label: string; tone: Tone }> = {
+  PENDING: { label: 'Attente', tone: 'warn' },
+  APPROVED: { label: 'Accordée', tone: 'ok' },
+  REJECTED: { label: 'Refusée', tone: 'danger' },
+  CANCELLED: { label: 'Retirée', tone: 'neutral' },
+};
 
 const STATUS: Record<string, { label: string; tone: Tone }> = {
   DRAFT: { label: 'Brouillon', tone: 'neutral' },
@@ -50,9 +58,12 @@ function awaitsAuthorization(i: any) {
   );
 }
 
-/** File d'approbation du gérant : demandes d'achat et paiements fournisseur. */
+/** Dépenses, achats et factures : le gérant prépare, le propriétaire donne son accord. */
 export function ApprovalsScreen({ navigation, route }: any) {
-  const [mode, setMode] = useState<Mode>('pr');
+  const [mode, setMode] = useState<Mode>('sp');
+  const { roleCode } = useShell();
+  const decides = roleCode === 'OWNER';
+  const [spending, setSpending] = useState<any[]>([]);
   const [rows, setRows] = useState<CachedPurchaseRequest[]>([]);
   const [invoices, setInvoices] = useState<any[]>([]);
   const [done, setDone] = useState<any[]>([]);
@@ -73,7 +84,7 @@ export function ApprovalsScreen({ navigation, route }: any) {
     setOnline(!!net.isConnected);
     setRows(
       (await getCachedPurchaseRequests()).filter((r) =>
-        ['PENDING_APPROVAL', 'DRAFT'].includes(r.status)
+        (decides ? ['PENDING_APPROVAL'] : ['PENDING_APPROVAL', 'DRAFT']).includes(r.status)
       )
     );
     if (!net.isConnected) {
@@ -82,10 +93,12 @@ export function ApprovalsScreen({ navigation, route }: any) {
       return;
     }
     try {
-      const [supplier, all] = await Promise.all([
+      const [supplier, all, sp] = await Promise.all([
         fetchInvoices('SUPPLIER'),
         fetchPurchaseRequests(),
+        fetchSpending(),
       ]);
+      setSpending(sp);
       setInvoices(supplier.filter(awaitsAuthorization));
       setDone(
         all.filter((r: any) =>
@@ -96,7 +109,7 @@ export function ApprovalsScreen({ navigation, route }: any) {
     } catch (e: any) {
       setError(e?.message || 'Chargement impossible');
     }
-  }, []);
+  }, [decides]);
 
   useFocusEffect(
     useCallback(() => {
@@ -107,7 +120,7 @@ export function ApprovalsScreen({ navigation, route }: any) {
   const authorize = (inv: any) =>
     Alert.alert(
       'Autoriser le paiement ?',
-      `${inv.number} : ${formatFcfa(inv.balance_due_xof)} FCFA\nVous pourrez ensuite enregistrer le paiement.`,
+      `${inv.number} : ${formatFcfa(inv.balance_due_xof)} FCFA\nLe gérant pourra ensuite enregistrer le paiement.`,
       [
         { text: 'Annuler', style: 'cancel' },
         {
@@ -127,6 +140,29 @@ export function ApprovalsScreen({ navigation, route }: any) {
       ]
     );
 
+  const decide = (s: any, action: 'approve' | 'reject' | 'cancel') => {
+    const verb = { approve: 'Approuver', reject: 'Refuser', cancel: 'Retirer' }[action];
+    Alert.alert(`${verb} cette dépense ?`, `${s.label || s.kind_label} : ${formatFcfa(s.amount_xof)} FCFA`, [
+      { text: 'Annuler', style: 'cancel' },
+      {
+        text: verb,
+        style: action === 'approve' ? 'default' : 'destructive',
+        onPress: async () => {
+          setBusyId(s.id);
+          try {
+            await decideSpending(s.id, action);
+            await refresh();
+          } catch (e: any) {
+            Alert.alert('Opération refusée', e?.message || 'Réessayez.');
+          } finally {
+            setBusyId('');
+          }
+        },
+      },
+    ]);
+  };
+  const waiting = spending.filter((s) => s.status === 'PENDING');
+
   // Un brouillon se soumet d'abord : il ne compte pas dans le total.
   const toApprove = rows.filter((r) => r.status === 'PENDING_APPROVAL');
   const sum = (list: any[], key: string) =>
@@ -134,32 +170,63 @@ export function ApprovalsScreen({ navigation, route }: any) {
 
   return (
     <FormPage>
-      <Segmented
+      <ChipRow
         options={[
-          { key: 'pr', label: `À traiter${rows.length ? ` (${rows.length})` : ''}` },
-          {
-            key: 'ff',
-            label: `Paiements${invoices.length ? ` (${invoices.length})` : ''}`,
-          },
+          { key: 'sp', label: `Dépenses${waiting.length ? ` (${waiting.length})` : ''}` },
+          { key: 'pr', label: `Achats${rows.length ? ` (${rows.length})` : ''}` },
+          { key: 'ff', label: `Factures${invoices.length ? ` (${invoices.length})` : ''}` },
           { key: 'done', label: 'Traitées' },
         ]}
         value={mode}
-        onChange={setMode}
+        onChange={(k) => setMode(k as Mode)}
       />
       {!online && (
         <Banner
           icon="lock"
           tone="info"
-          text="Approbation possible uniquement en ligne."
+          text="Les accords demandent du réseau."
         />
       )}
       {!!error && <Banner icon="alert" tone="danger" text={error} />}
+
+      {mode === 'sp' && (
+        <>
+          {waiting.length > 0 && (
+            <TotalCard
+              label={decides ? 'Total à approuver' : 'En attente du propriétaire'}
+              amount={sum(waiting, 'amount_xof')}
+              note="Dépenses, avances et salaires"
+            />
+          )}
+          {waiting.length === 0 && <ListCard empty="Aucune dépense en attente." />}
+          {waiting.map((s) => (
+            <View key={s.id} style={styles.card}>
+              <ListRow
+                icon="wallet"
+                lines={3}
+                tone="warn"
+                title={s.label || s.kind_label}
+                subtitle={`${s.kind_label} · ${s.requested_by_name} le ${frDay(s.created_at)}\n${s.account_name} : solde ${formatFcfa(s.account_balance_xof)} FCFA`}
+                value={formatFcfa(s.amount_xof)}
+              />
+              {decides ? (
+                <Pair>
+                  <GhostButton label="Refuser" tone="danger" onPress={() => decide(s, 'reject')} disabled={!online || !!busyId} />
+                  <PrimaryButton label="Approuver" onPress={() => decide(s, 'approve')} busy={busyId === s.id} disabled={!online} />
+                </Pair>
+              ) : (
+                <GhostButton label="Retirer la demande" onPress={() => decide(s, 'cancel')} disabled={!online || !!busyId} />
+              )}
+            </View>
+          ))}
+        </>
+      )}
 
       {mode === 'pr' && (
         <>
           {toApprove.length > 0 && (
             <TotalCard
-              label="Total à approuver"
+              label={decides ? 'Total à approuver' : 'En attente du propriétaire'}
               amount={sum(toApprove, 'total_estimated_xof')}
               note={`${toApprove.length} demande${toApprove.length > 1 ? 's' : ''}`}
             />
@@ -187,7 +254,7 @@ export function ApprovalsScreen({ navigation, route }: any) {
         <>
           {invoices.length > 0 && (
             <TotalCard
-              label="Total à autoriser"
+              label={decides ? 'Total à autoriser' : 'En attente du propriétaire'}
               amount={sum(invoices, 'balance_due_xof')}
               note={`${invoices.length} facture${invoices.length > 1 ? 's' : ''} fournisseur`}
             />
@@ -208,24 +275,43 @@ export function ApprovalsScreen({ navigation, route }: any) {
                 }
                 value={formatFcfa(i.balance_due_xof)}
               />
-              <PrimaryButton
-                label="Autoriser"
-                onPress={() => authorize(i)}
-                busy={busyId === i.id}
-                disabled={!online}
-              />
+              {decides && (
+                <PrimaryButton
+                  label="Autoriser"
+                  onPress={() => authorize(i)}
+                  busy={busyId === i.id}
+                  disabled={!online}
+                />
+              )}
             </View>
           ))}
           <Banner
             icon="shield"
             tone="info"
-            text="Après votre autorisation, enregistrez le paiement dans Factures."
+            text={
+              decides
+                ? 'Après votre accord, le gérant enregistre le paiement.'
+                : 'Après l’accord du propriétaire, enregistrez le paiement dans Factures.'
+            }
           />
         </>
       )}
 
       {mode === 'done' && (
         <ListCard empty="Aucune demande traitée.">
+          {spending
+            .filter((s) => s.status !== 'PENDING')
+            .map((s) => (
+              <ListRow
+                key={s.id}
+                icon={s.status === 'APPROVED' ? 'check' : 'x'}
+                lines={3}
+                tone={SPENDING[s.status].tone}
+                title={s.label || s.kind_label}
+                subtitle={`${frDay(s.decided_at || s.created_at)} · ${formatFcfa(s.amount_xof)} FCFA${s.decision_note ? `\n${s.decision_note}` : ''}`}
+                pill={SPENDING[s.status].label}
+              />
+            ))}
           {done.map((r) => (
             <ListRow
               key={r.id}
@@ -251,6 +337,7 @@ export function ApprovalDetailScreen({ navigation, route }: any) {
   const [rejecting, setRejecting] = useState(false);
   const [busy, setBusy] = useState(false);
   const isDraft = cached.status === 'DRAFT';
+  const { roleCode } = useShell();
 
   useFocusEffect(
     useCallback(() => {
@@ -295,7 +382,7 @@ export function ApprovalDetailScreen({ navigation, route }: any) {
   if (isDraft) {
     footer = (
       <PrimaryButton
-        label="Soumettre pour approbation"
+        label="Envoyer au propriétaire"
         onPress={() =>
           act(() => submitPurchaseRequest(cached.id), 'Demande non soumise')
         }
@@ -303,6 +390,8 @@ export function ApprovalDetailScreen({ navigation, route }: any) {
         disabled={!online}
       />
     );
+  } else if (roleCode !== 'OWNER') {
+    footer = null;
   } else if (rejecting) {
     footer = (
       <Pair>

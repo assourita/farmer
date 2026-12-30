@@ -6,7 +6,10 @@ import { setupPushNotifications } from './push';
 import { resetToLogin } from './navigationRef';
 
 export const NO_ACCESS =
-  'FarmManager est réservé au propriétaire et au gérant de la ferme. Ce compte n’a plus accès : adressez-vous à votre gérant.';
+  'FARM MANAGER est réservé au propriétaire, au gérant et au coursier de la ferme. Ce compte n’a plus accès : adressez-vous au propriétaire.';
+
+const NO_FARM =
+  'Ce compte n’est rattaché à aucune ferme. L’administration de la plateforme se fait sur le site web.';
 
 async function clearSession() {
   await setMeta('access_token', '');
@@ -79,9 +82,13 @@ export async function persistSession(tokens: {
   await setMeta('refresh_token', tokens.refresh);
   const me = await fetchMe();
   await setMeta('user_id', me.id);
-  await setMeta('username', me.username);
+  // Nom affiché : « Moussa Coulibaly » plutôt que l’identifiant.
+  await setMeta(
+    'username',
+    [me.first_name, me.last_name].filter(Boolean).join(' ') || me.username
+  );
   const farms = await fetchMyFarms();
-  if (!farms.length) throw new Error('Aucune ferme associée.');
+  if (!farms.length) throw new Error(NO_FARM);
   const membership = farms.find((f: any) => f.is_default) ?? farms[0];
   await persistMembership(membership);
   try {
@@ -95,32 +102,4 @@ export async function persistSession(tokens: {
     /* push optionnel */
   }
   return { me, membership };
-}
-
-export async function persistOnboardResult(result: {
-  access: string;
-  refresh: string;
-  user: any;
-  membership: any;
-  farm: any;
-}) {
-  await setMeta('access_token', result.access);
-  await setMeta('refresh_token', result.refresh);
-  await setMeta('user_id', result.user?.id || '');
-  await setMeta('username', result.user?.username || '');
-  const membership = {
-    ...result.membership,
-    farm: result.farm || result.membership?.farm,
-  };
-  await persistMembership(membership);
-  try {
-    await pullAndCache();
-  } catch {
-    /* cache optionnel */
-  }
-  try {
-    await setupPushNotifications();
-  } catch {
-    /* push optionnel */
-  }
 }

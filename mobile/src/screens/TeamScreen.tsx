@@ -7,6 +7,7 @@ import {
   StyleSheet,
   Alert,
   Pressable,
+  Share,
   ScrollView,
 } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
@@ -14,7 +15,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import {
   fetchFarmMembers,
   fetchFarmRoles,
-  inviteFarmMember,
+  createFarmAccount,
   patchFarmMember,
 } from '../api';
 import { KeyboardModalShell } from '../keyboard';
@@ -25,7 +26,7 @@ import {
 } from '../ui';
 import { useShell } from '../shell/ShellContext';
 
-const ROLE_NAMES: Record<string, string> = { OWNER: 'Propriétaire', FARM_MANAGER: 'Gérant' };
+const ROLE_NAMES: Record<string, string> = { OWNER: 'Propriétaire', FARM_MANAGER: 'Gérant', COURIER: 'Coursier' };
 
 function roleLabel(m: any) {
   const codes = m.role_codes?.length
@@ -46,7 +47,10 @@ export function TeamScreen() {
   const [online, setOnline] = useState(true);
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
-  const [username, setUsername] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [roleCode, setRoleCode] = useState('FARM_MANAGER');
 
   const refresh = useCallback(async () => {
@@ -98,26 +102,40 @@ export function TeamScreen() {
   }, [rows, query]);
 
   const saveInvite = async () => {
-    if (!username.trim()) {
-      Alert.alert('Identifiant requis', 'Saisissez le username existant.');
+    if (!firstName.trim() || !lastName.trim() || !email.trim()) {
+      Alert.alert('À compléter', 'Indiquez le prénom, le nom et l’adresse e-mail.');
       return;
     }
     if (!online) {
-      Alert.alert('En ligne requis', 'Invitation impossible hors ligne.');
+      Alert.alert('En ligne requis', 'La création d’un compte demande du réseau.');
       return;
     }
     setBusy(true);
     try {
-      await inviteFarmMember({
-        username: username.trim(),
-        role_code: roleCode,
+      const created = await createFarmAccount({
+        first_name: firstName.trim(),
+        last_name: lastName.trim(),
+        email: email.trim(),
+        phone: phone.trim(),
+        role_codes: [roleCode],
       });
       setOpen(false);
-      setUsername('');
+      setFirstName('');
+      setLastName('');
+      setEmail('');
+      setPhone('');
       await refresh();
-      Alert.alert('Membre ajouté', 'Compte rattaché à la ferme.');
+      const message = `Compte FARM MANAGER\nAdresse e-mail : ${created.email || email.trim()}\nMot de passe provisoire : ${created.temporary_password}`;
+      Alert.alert(
+        'Compte créé',
+        `${message}\n\nCe mot de passe ne s’affiche qu’une fois. Il sera changé à la première connexion.`,
+        [
+          { text: 'Envoyer', onPress: () => void Share.share({ message }) },
+          { text: 'Fermer', style: 'cancel' },
+        ]
+      );
     } catch (e: any) {
-      Alert.alert('Erreur', e?.message || 'Invitation échouée');
+      Alert.alert('Erreur', e?.message || 'Compte non créé');
     } finally {
       setBusy(false);
     }
@@ -173,7 +191,7 @@ export function TeamScreen() {
       />
 
       <PrimaryButton
-        label="+ Inviter un compte"
+        label="Créer un compte"
         onPress={() => setOpen(true)}
         disabled={!online || busy}
       />
@@ -183,7 +201,7 @@ export function TeamScreen() {
         data={filtered}
         keyExtractor={(item) => item.id}
         ListEmptyComponent={
-          <Text style={styles.empty}>Aucun membre. Invitez un username.</Text>
+          <Text style={styles.empty}>Aucun compte.</Text>
         }
         renderItem={({ item }) => (
           <Pressable style={styles.card} onPress={() => toggleActive(item)}>
@@ -204,21 +222,47 @@ export function TeamScreen() {
       />
 
       <KeyboardModalShell visible={open} onClose={() => setOpen(false)}>
-            <Text style={styles.modalTitle}>Inviter un compte</Text>
+            <Text style={styles.modalTitle}>Créer un compte</Text>
             <Text style={styles.pageSub}>
-              Le username doit déjà exister sur la plateforme.
+              Gérant ou coursier. Les autres employés n’ont pas de compte.
             </Text>
             <TextInput
               style={styles.input}
-              placeholder="Username"
+              placeholder="Prénom"
               placeholderTextColor={colors.muted}
-              value={username}
-              onChangeText={setUsername}
+              value={firstName}
+              onChangeText={setFirstName}
+            />
+            <TextInput
+              style={styles.input}
+              placeholder="Nom"
+              placeholderTextColor={colors.muted}
+              value={lastName}
+              onChangeText={setLastName}
+            />
+            <TextInput
+              style={styles.input}
+              placeholder="Adresse e-mail"
+              placeholderTextColor={colors.muted}
+              value={email}
+              onChangeText={setEmail}
               autoCapitalize="none"
-              autoCorrect={false}
+              keyboardType="email-address"
+            />
+            <TextInput
+              style={styles.input}
+              placeholder="Téléphone (facultatif)"
+              placeholderTextColor={colors.muted}
+              value={phone}
+              onChangeText={setPhone}
+              keyboardType="phone-pad"
             />
             <Text style={styles.label}>Rôle</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={{ flexGrow: 0, marginBottom: 14 }}
+            >
               {roles.map((r) => (
                 <Pressable
                   key={r.code}
@@ -240,7 +284,7 @@ export function TeamScreen() {
               ))}
             </ScrollView>
             <PrimaryButton
-              label={busy ? 'Envoi…' : 'Inviter'}
+              label={busy ? 'Envoi…' : 'Créer le compte'}
               onPress={saveInvite}
               disabled={busy}
               busy={busy}

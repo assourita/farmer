@@ -159,35 +159,6 @@ export async function changePassword(
   return data;
 }
 
-/** Wizard public création ferme (6 étapes web). */
-export async function onboardFarm(payload: Record<string, unknown>) {
-  const res = await apiFetch('/farms/onboard/', {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    const detail =
-      err.detail ||
-      (typeof err === 'object'
-        ? Object.values(err)
-            .flat()
-            .filter(Boolean)
-            .slice(0, 3)
-            .join(' ')
-        : '') ||
-      'Création de la ferme impossible';
-    throw new Error(String(detail));
-  }
-  return res.json() as Promise<{
-    access: string;
-    refresh: string;
-    user: any;
-    farm: any;
-    membership: any;
-  }>;
-}
-
 export async function fetchMe() {
   const res = await apiFetch('/auth/me/');
   if (!res.ok) throw new Error('Session invalide');
@@ -483,7 +454,7 @@ function unwrapList(data: any): any[] {
 }
 
 /** Lit toutes les pages d'une liste (le serveur en renvoie 25 lignes à la fois). */
-async function fetchList(path: string, failure: string): Promise<any[]> {
+export async function fetchList(path: string, failure: string): Promise<any[]> {
   const rows: any[] = [];
   const glue = path.includes('?') ? '&' : '?';
   for (let page = 1; page <= 10; page += 1) {
@@ -497,7 +468,7 @@ async function fetchList(path: string, failure: string): Promise<any[]> {
 }
 
 /** Envoie une écriture et remonte le message d'erreur du serveur. */
-async function send(
+export async function send(
   path: string,
   method: 'POST' | 'PATCH',
   payload: unknown,
@@ -752,19 +723,9 @@ export async function fetchFarmRoles() {
   return Array.isArray(data) ? data : data.results ?? [];
 }
 
-export async function inviteFarmMember(payload: {
-  username: string;
-  role_code: string;
-}) {
-  const res = await apiFetch('/farms/members/', {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.detail || 'Invitation impossible');
-  }
-  return res.json();
+/** Compte neuf ; le mot de passe provisoire n’est renvoyé qu’une fois. */
+export function createFarmAccount(payload: Record<string, unknown>) {
+  return send('/farms/members/', 'POST', { ...payload, create_account: true }, 'Compte non créé');
 }
 
 export async function patchFarmMember(

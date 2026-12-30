@@ -92,3 +92,30 @@ def test_report_is_recorded_checked_and_corrected(demo, settings, tmp_path):
 def test_reporter_is_required(demo):
     res = demo["manager"].post("/api/journal/", {"content": "145 œufs"}, format="json")
     assert res.status_code == 400 and "employé" in res.data["detail"]
+
+
+def test_mobile_report_then_eggs_ticks_the_lines(demo):
+    """Saisies hors ligne : le rapport, puis la collecte reprise de ses chiffres."""
+    from uuid import uuid4
+
+    from apps.batches.models import AnimalBatch
+
+    def push(kind, payload):
+        res = demo["manager"].post(
+            "/api/sync/push/",
+            {"operations": [{"client_operation_id": str(uuid4()), "operation_type": kind,
+                             "payload": payload}]},
+            format="json",
+        )
+        assert res.data["results"][0]["status"] == "SYNCED", res.data
+
+    push("CREATE_DAILY_REPORT", {"content": WHATSAPP, "reporter_name": "Awa"})
+    report = demo["manager"].get("/api/journal/", {"search": "Awa"}).data["results"][0]
+    batch = AnimalBatch.objects.filter(species__code="POULTRY").first()
+    push("CREATE_EGG_COLLECTION", {
+        "batch": str(batch.id), "unit_mode": "EGG", "quantity": 145, "broken": 4,
+        "grades": {"M": 141}, "collected_at": report["reported_at"][:10], "report": report["id"],
+    })
+    report = demo["manager"].get("/api/journal/", {"search": "Awa"}).data["results"][0]
+    done = {i["code"]: i["recorded"] for i in report["items"]}
+    assert done["EGGS"] and done["EGGS_BROKEN"] and not done["SICK"]

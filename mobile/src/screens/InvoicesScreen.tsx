@@ -145,7 +145,8 @@ export function InvoiceDetailScreen({ navigation, route }: any) {
   const unpaid = isUnpaid(i);
   const total = Number(i.total_xof || 0);
   const paid = Number(i.amount_paid_xof ?? total - Number(i.balance_due_xof || 0));
-  const canPay = unpaid && roleCode === 'FARM_MANAGER';
+  const canPay =
+    unpaid && roleCode === 'FARM_MANAGER' && (isCustomer || !!i.payment_authorized_at);
 
   const share = () =>
     Share.share({
@@ -229,7 +230,7 @@ export function InvoiceDetailScreen({ navigation, route }: any) {
         <Banner
           icon="shield"
           tone="warn"
-          text="Le gérant n’a pas encore autorisé ce paiement."
+          text="Le propriétaire n’a pas encore autorisé ce paiement."
         />
       )}
     </FormPage>

@@ -14,7 +14,18 @@ import { KeyboardSafe } from './src/keyboard';
 import { getDb } from './src/db';
 import { startAutoSync, stopAutoSync } from './src/autoSync';
 import { LoginScreen } from './src/screens/LoginScreen';
-import { OnboardScreen } from './src/screens/OnboardScreen';
+import { CourierHistoryScreen, MissionStepScreen } from './src/screens/CourierScreens';
+import {
+  DeliveriesScreen,
+  DeliveryDetailScreen,
+  DeliveryFormScreen,
+} from './src/screens/DeliveriesScreen';
+import {
+  JournalScreen,
+  ReportDetailScreen,
+  ReportFormScreen,
+} from './src/screens/JournalScreen';
+import { SubscriptionScreen } from './src/screens/SubscriptionScreen';
 import { HomeRouter } from './src/screens/HomeRouter';
 import {
   AnimalFormScreen,
@@ -77,6 +88,7 @@ import {
   PaymentScreen,
 } from './src/screens/CollectScreen';
 import {
+  ExpenseScreen,
   TransferScreen,
   TreasuryScreen,
 } from './src/screens/TreasuryScreen';
@@ -144,6 +156,10 @@ const ALL_TABS: {
   { key: 'Team', label: 'Équipe', component: TeamScreen },
   { key: 'Settings', label: 'Réglages', component: FarmSettingsScreen },
   { key: 'Employees', label: 'Personnel', component: EmployeesScreen },
+  { key: 'Journal', label: 'Journal', component: JournalScreen },
+  { key: 'Deliveries', label: 'Livraisons', component: DeliveriesScreen },
+  { key: 'Subscription', label: 'Abonnement', component: SubscriptionScreen },
+  { key: 'MissionHistory', label: 'Historique', component: CourierHistoryScreen },
   { key: 'More', label: 'Plus', component: MoreScreen },
 ];
 
@@ -205,7 +221,10 @@ function MainDrawer() {
     badge: d.key === 'outbox' ? notifCount : undefined,
     onPress: () => navigateRoleTarget(navigation, d.target),
   });
-  const footerKeys = DRAWER_FOOTER.map((d) => d.key);
+  const footer = DRAWER_FOOTER.filter(
+    (d) => d.key !== 'support' || roleNav.homeMode !== 'courier'
+  );
+  const footerKeys = footer.map((d) => d.key);
 
   return (
     <AppDrawer
@@ -220,7 +239,7 @@ function MainDrawer() {
       items={roleNav.drawer
         .filter((d) => !footerKeys.includes(d.key))
         .map(toItem)}
-      footer={DRAWER_FOOTER.map(toItem)}
+      footer={footer.map(toItem)}
       onChangeRole={() => navigation.navigate('RoleMode')}
       onLogout={() => {
         void logoutSession(onLoggedOut);
@@ -241,7 +260,7 @@ function MainTabs() {
           <AppTabBar
             tabs={roleNav.tabs}
             active={state.routes[state.index].name}
-            onSelect={(key) => navigation.navigate(key)}
+            onSelect={(key) => navigation.navigate(key as 'Home')}
           />
         )}
       >
@@ -292,6 +311,12 @@ const DETAIL_SCREENS: [string, React.ComponentType<any>, string][] = [
   ['PartnerDetail', PartnerDetailScreen, 'Fiche partenaire'],
   ['PartnerForm', PartnerFormScreen, 'Nouveau partenaire'],
   ['OwnerReportDetail', OwnerReportDetailScreen, 'Rapport du gérant'],
+  ['MissionStep', MissionStepScreen, 'Livraison'],
+  ['DeliveryDetail', DeliveryDetailScreen, 'Livraison'],
+  ['DeliveryForm', DeliveryFormScreen, 'Nouvelle livraison'],
+  ['ReportDetail', ReportDetailScreen, 'Rapport'],
+  ['ReportForm', ReportFormScreen, 'Nouveau rapport'],
+  ['Expense', ExpenseScreen, 'Nouvelle dépense'],
   ['AnimalForm', AnimalFormScreen, 'Nouvel animal'],
 ];
 
@@ -370,17 +395,6 @@ export default function App() {
             <Stack.Screen name="Login" options={{ headerShown: false }}>
               {(props) => (
                 <LoginScreen
-                  {...props}
-                  onLoggedIn={() => {
-                    setAuthed(true);
-                    props.navigation.replace('Main');
-                  }}
-                />
-              )}
-            </Stack.Screen>
-            <Stack.Screen name="Onboard" options={{ headerShown: false }}>
-              {(props) => (
-                <OnboardScreen
                   {...props}
                   onLoggedIn={() => {
                     setAuthed(true);

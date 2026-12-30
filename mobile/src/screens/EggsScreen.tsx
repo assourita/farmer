@@ -31,24 +31,35 @@ const GRADES = [
 const DETAIL_GRADES = [...GRADES, { key: 'REJECT', label: 'Déclassés' }];
 const NO_DETAIL: Record<string, string> = {};
 
-export function EggsScreen() {
+export function EggsScreen({ route, navigation }: any) {
   const { roleCode } = useShell();
-  return roleCode === 'FARM_MANAGER' ? <EggsForm /> : <ProductionView first="eggs" />;
+  return roleCode === 'FARM_MANAGER' ? <EggsForm route={route} navigation={navigation} /> : <ProductionView first="eggs" />;
 }
 
-function EggsForm() {
+function EggsForm({ route, navigation }: any) {
   const [batches, setBatches] = useState<any[]>([]);
   const [buildings, setBuildings] = useState<any[]>([]);
   const [eggsPerTray, setEggsPerTray] = useState(30);
   const [batchId, setBatchId] = useState('');
   const [buildingId, setBuildingId] = useState('');
   const [trays, setTrays] = useState('0');
+  const [loose, setLoose] = useState('0');
   const [broken, setBroken] = useState('0');
   const [grade, setGrade] = useState('M');
   const [detailed, setDetailed] = useState(false);
   const [grades, setGrades] = useState(NO_DETAIL);
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
+
+  // Chiffres repris d’un rapport du journal.
+  const prefill = route?.params?.prefill;
+  React.useEffect(() => {
+    if (!prefill) return;
+    const eggs = Math.round(Number(prefill.total) || 0);
+    setTrays(String(Math.floor(eggs / eggsPerTray)));
+    setLoose(String(eggs % eggsPerTray));
+    setBroken(String(Math.round(Number(prefill.lost) || 0)));
+  }, [prefill, eggsPerTray]);
 
   useFocusEffect(
     useCallback(() => {
@@ -65,7 +76,8 @@ function EggsForm() {
   const num = (v: string) => Number(v.replace(',', '.')) || 0;
   const traysN = Math.round(num(trays));
   const brokenN = Math.round(num(broken));
-  const gross = traysN * eggsPerTray;
+  const looseN = Math.round(num(loose));
+  const gross = traysN * eggsPerTray + looseN;
   const net = Math.max(0, gross - brokenN);
   const heads = Number(batches.find((b) => b.id === batchId)?.current_count || 0);
   const percent = (part: number, whole: number) =>
@@ -78,8 +90,8 @@ function EggsForm() {
       Alert.alert('Lot manquant', 'Choisissez un lot de pondeuses.');
       return;
     }
-    if (traysN <= 0) {
-      Alert.alert('Plateaux', 'Indiquez le nombre de plateaux ramassés.');
+    if (gross <= 0) {
+      Alert.alert('Œufs', 'Indiquez les plateaux ou les œufs ramassés.');
       return;
     }
     setBusy(true);
@@ -87,11 +99,13 @@ function EggsForm() {
       const payload: Record<string, unknown> = {
         batch: batchId,
         building: buildingId || null,
-        unit_mode: 'TRAY',
-        trays_count: traysN,
+        ...(looseN > 0
+          ? { unit_mode: 'EGG', quantity: gross }
+          : { unit_mode: 'TRAY', trays_count: traysN }),
         broken: brokenN,
         notes: notes.trim(),
-        collected_at: isoDay(),
+        collected_at: prefill?.date || isoDay(),
+        ...(prefill ? { report: prefill.report } : {}),
       };
       if (detailed) {
         const g: Record<string, number> = {};
@@ -105,9 +119,11 @@ function EggsForm() {
       }
       await enqueueOperation('CREATE_EGG_COLLECTION', payload);
       setTrays('0');
+      setLoose('0');
       setBroken('0');
       setNotes('');
       setGrades(NO_DETAIL);
+      navigation.setParams({ prefill: undefined });
       await confirmQueued(`Collecte enregistrée : ${net} œufs`);
     } finally {
       setBusy(false);
@@ -153,6 +169,7 @@ function EggsForm() {
         onChange={setTrays}
         unit={`plateaux · ${gross} œufs`}
       />
+      <Stepper label="Œufs en plus des plateaux" value={loose} onChange={setLoose} unit="œufs" />
       <Stepper
         label="Œufs cassés"
         value={broken}
@@ -189,7 +206,7 @@ function EggsForm() {
         label={detailed ? 'Un seul calibre' : 'Détailler par calibre'}
         onPress={() => setDetailed((v) => !v)}
       />
-      {traysN > 0 && (
+      {gross > 0 && (
         <InfoCard
           rows={[
             ['Œufs bons', String(net)],

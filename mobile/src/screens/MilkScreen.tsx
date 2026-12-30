@@ -27,14 +27,14 @@ const SPECIES = [
 const num = (v: string) => Number(v.replace(',', '.')) || 0;
 const nowSession = () => (new Date().getHours() < 14 ? 'MORNING' : 'EVENING');
 
-export function MilkScreen({ route }: any) {
+export function MilkScreen({ route, navigation }: any) {
   const { roleCode } = useShell();
   if (roleCode !== 'FARM_MANAGER') return <ProductionView first="milk" />;
-  return <MilkForm route={route} />;
+  return <MilkForm route={route} navigation={navigation} />;
 }
 
 /** Saisie d'une traite ; fonctionne sans réseau comme la collecte d'œufs. */
-function MilkForm({ route }: any) {
+function MilkForm({ route, navigation }: any) {
   const [session, setSession] = useState(nowSession());
   const [species, setSpecies] = useState('CATTLE');
   const [females, setFemales] = useState<any[]>([]);
@@ -51,6 +51,14 @@ function MilkForm({ route }: any) {
   React.useEffect(() => {
     if (spoken) setLiters(String(spoken).replace('.', ','));
   }, [spoken]);
+
+  // Chiffres repris d’un rapport du journal.
+  const prefill = route?.params?.prefill;
+  React.useEffect(() => {
+    if (!prefill) return;
+    setLiters(String(prefill.total || '').replace('.', ','));
+    setLost(String(prefill.lost || '').replace('.', ','));
+  }, [prefill]);
 
   useFocusEffect(
     useCallback(() => {
@@ -88,13 +96,15 @@ function MilkForm({ route }: any) {
         home_use_l: num(home),
         lost_l: num(lost),
         notes: notes.trim(),
-        collected_at: isoDay(),
+        collected_at: prefill?.date || isoDay(),
+        ...(prefill ? { report: prefill.report } : {}),
       });
       setAnimalId('');
       setLiters('');
       setHome('');
       setLost('');
       setNotes('');
+      navigation.setParams({ prefill: undefined });
       await confirmQueued(`Traite enregistrée : ${litersText(total)} L`);
     } finally {
       setBusy(false);

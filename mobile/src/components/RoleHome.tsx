@@ -29,7 +29,7 @@ const QUICK: { tab: TabKey; label: string; icon: IconName }[] = [
 
 function quickActionsFor(nav: RoleNav) {
   // Le propriétaire consulte : aucune saisie rapide.
-  if (nav.homeMode === 'owner') return [];
+  if (nav.homeMode !== 'manager') return [];
   const reachable = new Set<string>([
     ...nav.tabs.map((t) => String(t.key)),
     ...nav.drawer.filter((d) => d.target.kind === 'tab').map((d) => String(d.target.name)),

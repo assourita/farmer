@@ -11,6 +11,7 @@ import {
 } from '../blocks';
 import { RoleHome } from '../components/RoleHome';
 import { navigateRoleTarget, TabKey } from '../nav/roleNav';
+import { fetchMissions, fetchReports, fetchSpending } from '../operations';
 import {
   CachedPurchaseRequest,
   getCachedInventoryItems,
@@ -19,7 +20,7 @@ import {
 } from '../sync';
 import { loadOpenTasks } from '../taskRows';
 
-/** Factures fournisseur à payer, pas encore autorisées par le gérant. */
+/** Factures fournisseur à payer, pas encore autorisées par le propriétaire. */
 function awaitsAuthorization(i: any) {
   return (
     i.status !== 'PAID' &&
@@ -35,6 +36,8 @@ export function ManagerHomeScreen({ navigation }: any) {
   const [openTasks, setOpenTasks] = useState(0);
   const [lateTasks, setLateTasks] = useState(0);
   const [toAuthorize, setToAuthorize] = useState<any[]>([]);
+  const [spending, setSpending] = useState<any[]>([]);
+  const [toCheck, setToCheck] = useState({ reports: 0, missions: 0 });
   const [treasury, setTreasury] = useState('—');
   const [milk, setMilk] = useState<string | null>(null);
   const [trays, setTrays] = useState<number | null>(null);
@@ -52,12 +55,20 @@ export function ManagerHomeScreen({ navigation }: any) {
     setLateTasks(tasks.filter((t) => t.status === 'OVERDUE').length);
     if (!online) return;
     const today = isoDay();
-    const [supplier, dash, milkDay, eggDay] = await Promise.all([
+    const [supplier, dash, milkDay, eggDay, sp, reports, missions] = await Promise.all([
       fetchInvoices('SUPPLIER').catch(() => []),
       fetchDashboard().catch(() => null),
       fetchMilkKpi(today, today).catch(() => null),
       fetchEggKpi(today, today).catch(() => null),
+      fetchSpending().catch(() => []),
+      fetchReports('?status=TO_CHECK').catch(() => []),
+      fetchMissions().catch(() => []),
     ]);
+    setSpending(sp.filter((s) => s.status === 'PENDING'));
+    setToCheck({
+      reports: reports.length,
+      missions: missions.filter((m) => m.status === 'DELIVERED').length,
+    });
     setToAuthorize(supplier.filter(awaitsAuthorization));
     setMilk(milkDay ? litersText(milkDay.liters) : null);
     setTrays(eggDay ? Math.round(eggDay.eggs_net / (eggDay.eggs_per_tray || 30)) : null);
@@ -66,17 +77,19 @@ export function ManagerHomeScreen({ navigation }: any) {
 
   const go = (name: TabKey) => () =>
     navigateRoleTarget(navigation, { kind: 'tab', name });
-  const total = requests.reduce(
-    (sum, r) => sum + Number(r.total_estimated_xof || 0),
-    0
-  );
+  // Ce que le propriétaire n’a pas encore accordé.
+  const waiting = requests.length + spending.length + toAuthorize.length;
+  const total =
+    requests.reduce((s, r) => s + Number(r.total_estimated_xof || 0), 0) +
+    spending.reduce((s, r) => s + Number(r.amount_xof || 0), 0) +
+    toAuthorize.reduce((s, i) => s + Number(i.balance_due_xof || 0), 0);
 
   return (
     <RoleHome
       roleKey="manager"
-      subtitle="Alertes, approbations et terrain"
+      subtitle="Ce qui demande votre attention"
       load={load}
-      offlineNote="Les approbations se font uniquement en ligne."
+      offlineNote="Œufs, lait et rapports se saisissent aussi sans réseau."
       kpis={[
         {
           label: 'Œufs aujourd’hui',
@@ -91,10 +104,10 @@ export function ManagerHomeScreen({ navigation }: any) {
           onPress: go('Milk'),
         },
         {
-          label: 'À approuver',
-          value: requests.length,
+          label: 'Attente du propriétaire',
+          value: waiting,
           hint: total > 0 ? `${formatFcfa(total)} FCFA` : 'rien en attente',
-          hintTone: total > 0 ? 'danger' : 'neutral',
+          hintTone: 'neutral',
           onPress: go('Approve'),
         },
         {
@@ -119,12 +132,17 @@ export function ManagerHomeScreen({ navigation }: any) {
         },
       ]}
       actions={[
-        { label: 'Approbations', icon: 'check', onPress: go('Approve') },
         {
-          label: 'Autoriser paiement',
-          hint: toAuthorize.length > 0 ? `${toAuthorize.length} en attente` : undefined,
-          icon: 'shield',
-          onPress: () => navigation.navigate('Main', { screen: 'Approve', params: { mode: 'ff' } }),
+          label: 'Journal',
+          hint: toCheck.reports ? `${toCheck.reports} à vérifier` : undefined,
+          icon: 'file',
+          onPress: go('Journal'),
+        },
+        {
+          label: 'Livraisons',
+          hint: toCheck.missions ? `${toCheck.missions} à vérifier` : undefined,
+          icon: 'truck',
+          onPress: go('Deliveries'),
         },
         {
           label: 'Assigner tâche',
@@ -152,7 +170,7 @@ export function ManagerHomeScreen({ navigation }: any) {
         />
       </ListCard>
       <SectionHead
-        title="File d’approbation"
+        title="Demandes d’achat"
         action="Tout voir"
         onAction={go('Approve')}
       />

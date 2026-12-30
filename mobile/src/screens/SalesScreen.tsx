@@ -242,7 +242,7 @@ export function SalesDetailScreen({ navigation, route }: any) {
           try {
             const done = await run();
             Alert.alert('C’est fait', done);
-            navigation.navigate('Main', { screen: 'Sales', params: { tab } });
+            navigation.navigate('Main', { screen: 'Sales', params: { tab } }, { pop: true });
           } catch (e: any) {
             Alert.alert('Action refusée', e?.message || 'Réessayez.');
           } finally {
@@ -536,7 +536,7 @@ export function QuoteFormScreen({ navigation, route }: any) {
         'Devis créé',
         `${quote.number} : vous pouvez le passer en commande.`
       );
-      navigation.navigate('Main', { screen: 'Sales', params: { tab: 'quotes' } });
+      navigation.navigate('Main', { screen: 'Sales', params: { tab: 'quotes' } }, { pop: true });
     } catch (e: any) {
       Alert.alert('Devis non créé', e?.message || 'Réessayez.');
     } finally {

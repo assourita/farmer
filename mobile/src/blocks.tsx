@@ -93,7 +93,7 @@ export function Greeting({ name, subtitle }: { name?: string; subtitle: string }
   return (
     <View>
       <Text style={styles.greetSub}>{subtitle}</Text>
-      <Text style={styles.greetName}>{name ? `Bonjour ${name}` : 'Bonjour'}</Text>
+      <Text style={styles.greetName}>{name ? `Bonjour ${name.split(' ')[0]}` : 'Bonjour'}</Text>
     </View>
   );
 }
@@ -229,6 +229,7 @@ export function ListRow({
   tone = 'ok',
   title,
   subtitle,
+  lines = 2,
   pill,
   pillTone,
   value,
@@ -239,6 +240,8 @@ export function ListRow({
   tone?: Tone;
   title: string;
   subtitle?: string;
+  /** Nombre de lignes du sous-titre avant coupure. */
+  lines?: number;
   pill?: string;
   pillTone?: Tone;
   value?: string;
@@ -262,7 +265,7 @@ export function ListRow({
           {title}
         </Text>
         {!!subtitle && (
-          <Text style={[styles.rowSub, { fontSize: fs(12, big) }]} numberOfLines={2}>
+          <Text style={[styles.rowSub, { fontSize: fs(12, big) }]} numberOfLines={lines}>
             {subtitle}
           </Text>
         )}

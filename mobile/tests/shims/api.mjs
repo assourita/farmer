@@ -13,3 +13,6 @@ export async function syncPush(ops) {
 export async function syncPull() {
   return server.pull();
 }
+export async function fetchList() {
+  return structuredClone(server.list ?? []);
+}

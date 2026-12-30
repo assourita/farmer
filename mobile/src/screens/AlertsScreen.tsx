@@ -50,7 +50,7 @@ export function AlertsScreen({ navigation }: any) {
         const net = await NetInfo.fetch();
         setOnline(!!net.isConnected);
         const main = (screen: string, params?: object) => () =>
-          navigation.navigate('Main', { screen, params });
+          navigation.navigate('Main', { screen, params }, { pop: true });
         const found: AlertRow[] = [];
 
         for (const i of (await getCachedInventoryItems()).filter(isLowStock)) {

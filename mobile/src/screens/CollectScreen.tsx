@@ -67,7 +67,7 @@ export function CollectScreen({ navigation }: any) {
         <Banner
           icon="shield"
           tone="info"
-          text="Seuls les paiements autorisés par le gérant sont acceptés."
+          text="Seuls les paiements autorisés par le propriétaire sont acceptés."
         />
       )}
       {rows.length > 0 && (
@@ -189,7 +189,7 @@ export function PaymentScreen({ navigation, route }: any) {
         <Banner
           icon="shield"
           tone="warn"
-          text="Sans autorisation du gérant, ce paiement peut être refusé."
+          text="Le propriétaire doit d’abord autoriser ce paiement."
         />
       )}
       <TextBox

@@ -1,5 +1,5 @@
 import NetInfo from '@react-native-community/netinfo';
-import { syncPull, syncPush } from './api';
+import { fetchList, syncPull, syncPush } from './api';
 import { getDb, getMeta, setMeta, SyncStatus } from './db';
 
 function uuid() {
@@ -191,8 +191,62 @@ export async function pullAndCache() {
   if (ept != null) {
     await setMeta('eggs_per_tray', String(ept));
   }
+  if ((await getMeta('role_code')) === 'COURIER') await refreshMissions();
   await setMeta('last_pull_at', new Date().toISOString());
   return data;
+}
+
+/** Missions du coursier gardées dans le téléphone, par ferme et par compte. */
+async function missionsKey() {
+  return `missions_${(await getMeta('farm_id')) || ''}_${(await getMeta('user_id')) || ''}`;
+}
+
+export async function refreshMissions() {
+  const rows = await fetchList('/missions/', 'Missions indisponibles');
+  await setMeta(await missionsKey(), JSON.stringify(rows));
+}
+
+/**
+ * Missions connues, avec par-dessus les étapes encore dans la file d’envoi :
+ * un enlèvement fait sans réseau permet de confirmer la livraison ensuite.
+ */
+export async function getCachedMissions(): Promise<any[]> {
+  let missions: any[] = [];
+  try {
+    missions = JSON.parse((await getMeta(await missionsKey())) || '[]');
+  } catch {
+    return [];
+  }
+  const db = await getDb();
+  const waiting = await db.getAllAsync<{ operation_type: string; payload: string }>(
+    `SELECT operation_type, payload FROM sync_outbox
+     WHERE status IN ('PENDING','SYNCING') AND farm_id = ? AND user_id = ?
+       AND operation_type IN ('MISSION_PICKUP','MISSION_DELIVER')
+     ORDER BY created_at ASC`,
+    (await getMeta('farm_id')) || '',
+    (await getMeta('user_id')) || ''
+  );
+  for (const row of waiting) {
+    const payload = JSON.parse(row.payload);
+    const mission = missions.find((m) => m.id === payload.mission);
+    if (!mission) continue;
+    const pickup = row.operation_type === 'MISSION_PICKUP';
+    mission.status = pickup ? 'PICKED_UP' : 'DELIVERED';
+    mission.status_label = pickup ? 'En route' : 'Livrée';
+    mission.waiting = true;
+    if (!pickup) mission.cash_collected_xof = payload.cash_collected_xof || 0;
+    for (const line of mission.lines) {
+      const sent = (payload.lines || []).find((l: any) => l.id === line.id);
+      if (sent && pickup) line.quantity_picked_up = sent.quantity_picked_up;
+      if (sent && !pickup) {
+        line.quantity_delivered = sent.quantity_delivered;
+        line.quantity_lost = sent.quantity_lost;
+        line.quantity_returned =
+          Number(line.quantity_picked_up) - sent.quantity_delivered - sent.quantity_lost;
+      }
+    }
+  }
+  return missions;
 }
 
 let pushInFlight: ReturnType<typeof sendOutbox> | null = null;

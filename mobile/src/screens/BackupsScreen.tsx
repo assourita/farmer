@@ -55,7 +55,7 @@ export function BackupsScreen() {
 
   const refresh = useCallback(async () => {
     if (!canManage) {
-      setError('Accès réservé admin, gérant et propriétaire.');
+      setError('Accès réservé au gérant et au propriétaire.');
       return;
     }
     const net = await NetInfo.fetch();

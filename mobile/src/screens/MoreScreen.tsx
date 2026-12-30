@@ -109,8 +109,8 @@ export function MoreScreen({ navigation }: any) {
           <View style={styles.featureWrap}>
             <FeatureTile
               scene="approvals"
-              title="Approbations"
-              subtitle="DA & FF"
+              title="Demandes"
+              subtitle="Accord attendu"
               onPress={() =>
                 navigateRoleTarget(rootNav(), {
                   kind: 'tab',
@@ -183,6 +183,8 @@ export function MoreScreen({ navigation }: any) {
         )
       )}
 
+      {roleNav.homeMode !== 'courier' && (
+        <>
       <QuickLink
         title="Mode / rôle"
         subtitle={`Changer le menu si plusieurs rôles · ${roleLabel}`}
@@ -193,6 +195,8 @@ export function MoreScreen({ navigation }: any) {
         subtitle="Ouvrir un ticket"
         onPress={() => rootNav()?.navigate('Support')}
       />
+        </>
+      )}
 
       <PrimaryButton
         label={busy ? 'Synchronisation…' : 'Synchroniser maintenant'}

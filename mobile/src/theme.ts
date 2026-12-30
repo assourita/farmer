@@ -41,13 +41,19 @@ export const roleThemes: Record<
     accent: colors.greenPrimary,
     soft: colors.greenSoft,
     label: 'Pilotage',
-    tagline: 'Décider · approuver · diriger',
+    tagline: 'Gérer la ferme au quotidien',
+  },
+  COURIER: {
+    accent: colors.greenPrimary,
+    soft: colors.greenSoft,
+    label: 'Coursier',
+    tagline: 'Enlever · livrer · confirmer',
   },
   OWNER: {
     accent: colors.greenPrimary,
     soft: colors.greenSoft,
     label: 'Propriétaire',
-    tagline: 'Consolider · superviser · lire',
+    tagline: 'Superviser · décider · approuver',
   },
 };
 
@@ -58,6 +64,7 @@ export function themeForRole(code?: string | null) {
 const roleAvatars: Record<string, { bg: string; fg: string }> = {
   OWNER: { bg: '#DDD6FE', fg: '#5B21B6' },
   FARM_MANAGER: { bg: '#FCD34D', fg: '#78350F' },
+  COURIER: { bg: '#BAE6FD', fg: '#075985' },
 };
 
 export function avatarForRole(code?: string | null) {

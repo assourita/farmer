@@ -29,10 +29,8 @@ import {
 } from '../ui';
 
 export function LoginScreen({
-  navigation,
   onLoggedIn,
 }: {
-  navigation?: any;
   onLoggedIn: () => void;
 }) {
   const insets = useSafeAreaInsets();
@@ -160,11 +158,12 @@ export function LoginScreen({
             <Icon name="leaf" size={30} color="#fff" />
           </View>
           <Text style={styles.brand}>FARM MANAGER</Text>
-          <Text style={styles.sub}>Gestion d’élevage, même sans réseau</Text>
+          <Text style={styles.sub}>Gestion intelligente des fermes maliennes</Text>
         </View>
 
         <View style={styles.panel}>
-          <Text style={styles.title}>Connexion</Text>
+          <Text style={styles.title}>Bienvenue</Text>
+          <Text style={styles.lead}>Connectez-vous à votre espace de gestion de ferme.</Text>
           {challenge ? (
             <>
               <Text style={styles.notice}>
@@ -207,8 +206,9 @@ export function LoginScreen({
           ) : (
             <>
               <Field
-                label="Identifiant"
-                placeholder="ex. awa.traore"
+                label="Adresse e-mail"
+                placeholder="exemple@ferme.com"
+                keyboardType="email-address"
                 autoCapitalize="none"
                 autoCorrect={false}
                 value={username}
@@ -265,13 +265,7 @@ export function LoginScreen({
           )}
         </View>
 
-        <Pressable
-          onPress={() => navigation?.navigate?.('Onboard')}
-          style={styles.linkWrap}
-        >
-          <Text style={styles.linkMuted}>Nouvelle exploitation ?</Text>
-          <Text style={styles.link}>Créer ma ferme</Text>
-        </Pressable>
+        <Text style={styles.reserved}>Accès réservé aux utilisateurs autorisés.</Text>
 
       </ScrollView>
     </KeyboardAvoidingView>
@@ -314,8 +308,9 @@ const styles = StyleSheet.create({
     color: colors.greenDeep,
     fontSize: 21,
     fontWeight: '800',
-    marginBottom: 14,
+    marginBottom: 4,
   },
+  lead: { color: colors.muted, fontSize: 14, marginBottom: 16 },
   error: {
     color: colors.danger,
     fontWeight: '600',
@@ -329,7 +324,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
   },
-  linkWrap: { marginTop: 24, alignItems: 'center', gap: 4 },
+  reserved: { marginTop: 22, textAlign: 'center', color: colors.muted, fontSize: 13 },
   linkMuted: { color: colors.muted, fontSize: 13 },
   link: { color: colors.greenPrimary, fontWeight: '700', fontSize: 15 },
 });

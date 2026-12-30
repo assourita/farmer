@@ -29,6 +29,10 @@ const OPERATIONS: Record<string, { label: string; icon: IconName }> = {
   CREATE_BATCH_EVENT: { label: 'Événement de lot', icon: 'list' },
   CREATE_FEED_CONSUMPTION: { label: 'Aliment du lot', icon: 'leaf' },
   CREATE_WEIGHT_RECORD: { label: 'Pesée', icon: 'scale' },
+  MISSION_PICKUP: { label: 'Enlèvement', icon: 'box' },
+  MISSION_DELIVER: { label: 'Livraison', icon: 'truck' },
+  MISSION_INCIDENT: { label: 'Incident de livraison', icon: 'alert' },
+  CREATE_DAILY_REPORT: { label: 'Rapport du journal', icon: 'file' },
   CREATE_STOCK_MOVEMENT: { label: 'Mouvement de stock', icon: 'box' },
 };
 

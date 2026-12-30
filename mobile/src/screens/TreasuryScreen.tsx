@@ -28,6 +28,7 @@ import {
   TextBox,
 } from '../form';
 import { payMethod } from '../labels';
+import { createMovement, pendingDetail } from '../operations';
 import { useShell } from '../shell/ShellContext';
 import { colors } from '../theme';
 import { GhostButton, PrimaryButton } from '../ui';
@@ -114,6 +115,13 @@ export function TreasuryScreen({ navigation }: any) {
           );
         })}
       </ListCard>
+      {!readOnly && (
+        <PrimaryButton
+          label="Nouvelle dépense"
+          onPress={() => navigation.navigate('Expense', { accounts })}
+          disabled={!online || !accounts.length}
+        />
+      )}
       <Pair>
         {!readOnly && (
           <PrimaryButton
@@ -151,7 +159,7 @@ export function TreasuryScreen({ navigation }: any) {
         <Banner
           icon="lock"
           tone="info"
-          text="Lecture seule : le gérant gère les paiements."
+          text="Le gérant saisit les paiements ; les sorties attendent votre accord."
         />
       )}
     </FormPage>
@@ -237,6 +245,56 @@ export function TransferScreen({ navigation, route }: any) {
           ]}
         />
       )}
+    </FormPage>
+  );
+}
+
+/** Dépense préparée par le gérant ; l’argent sort après l’accord du propriétaire. */
+export function ExpenseScreen({ navigation, route }: any) {
+  const accounts: any[] = route.params.accounts;
+  const [accountId, setAccountId] = useState(accounts[0]?.id || '');
+  const [amount, setAmount] = useState('');
+  const [notes, setNotes] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const save = async () => {
+    if (!Number(amount) || !notes.trim()) {
+      Alert.alert('À compléter', 'Indiquez le montant et le motif.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await createMovement({
+        account_id: accountId,
+        tx_type: 'OUT',
+        amount_xof: amount,
+        notes: notes.trim(),
+      });
+      navigation.goBack();
+      Alert.alert('Dépense envoyée', pendingDetail(res) || `${formatFcfa(amount)} FCFA`);
+    } catch (e: any) {
+      Alert.alert('Dépense refusée', e?.message || 'Réessayez.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <FormPage footer={<PrimaryButton label="Envoyer au propriétaire" onPress={save} busy={busy} />}>
+      <TextBox label="Motif" placeholder="Ex. Réparation des abreuvoirs" value={notes} onChangeText={setNotes} />
+      <TextBox
+        label="Montant (FCFA)"
+        value={amount}
+        onChangeText={(t) => setAmount(t.replace(/\D/g, ''))}
+        keyboardType="number-pad"
+      />
+      <SelectField
+        label="Compte débité"
+        value={accountId}
+        onChange={setAccountId}
+        options={accounts.map((a) => ({ key: a.id, label: `${a.name} · ${formatFcfa(a.balance_xof)} FCFA` }))}
+      />
+      <Banner icon="shield" tone="info" text="L’argent sort seulement après l’accord du propriétaire." />
     </FormPage>
   );
 }

@@ -59,7 +59,7 @@ export function RoleModeScreen({ navigation }: any) {
       await setMeta('role_label', labelForRole(chosen));
       await refreshShell();
     }
-    navigation.navigate('Main', { screen: 'Home' });
+    navigation.navigate('Main', { screen: 'Home' }, { pop: true });
   };
 
   return (

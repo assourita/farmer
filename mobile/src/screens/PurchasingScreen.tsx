@@ -56,10 +56,11 @@ const CATEGORY_LABEL: Record<string, string> = {
 
 export function PurchasingScreen() {
   const { roleCode } = useShell();
-  const canApprove = roleCode === 'FARM_MANAGER';
-  const canReceive = canApprove;
-  const canRequest = canApprove;
-  const canViewOrders = canApprove || roleCode === 'OWNER';
+  const canApprove = roleCode === 'OWNER';
+  const manages = roleCode === 'FARM_MANAGER';
+  const canReceive = manages;
+  const canRequest = manages;
+  const canViewOrders = manages || canApprove;
 
   const [tab, setTab] = useState<TabId>('demandes');
   const [requests, setRequests] = useState<any[]>([]);
@@ -153,7 +154,7 @@ export function PurchasingScreen() {
       await refresh();
       Alert.alert(
         'Demande créée',
-        `${pr.number || 'La demande'} est en brouillon : soumettez-la au gérant.`
+        `${pr.number || 'La demande'} est en brouillon : envoyez-la au propriétaire.`
       );
     } catch (e: any) {
       Alert.alert('Demande non créée', e?.message || 'Réessayez.');
@@ -207,7 +208,7 @@ export function PurchasingScreen() {
     if (canRequest && item.status === 'DRAFT') {
       list.push(
         small('Soumettre', () =>
-          act('Soumettre ?', `${item.number} part chez le gérant.`, async () => {
+          act('Soumettre ?', `${item.number} part chez le propriétaire.`, async () => {
             await submitPurchaseRequest(item.id);
           })
         )
@@ -234,7 +235,7 @@ export function PurchasingScreen() {
         )
       );
     }
-    if (canApprove && item.status === 'APPROVED') {
+    if (manages && item.status === 'APPROVED') {
       list.push(
         small('Commander', () =>
           act('Créer la commande ?', item.number, async () => {
@@ -250,7 +251,7 @@ export function PurchasingScreen() {
   const orderActions = (item: any) => {
     const list: React.ReactNode[] = [];
     if (
-      canApprove &&
+      manages &&
       ['RECEIVED', 'PARTIALLY_RECEIVED'].includes(item.status)
     ) {
       list.push(

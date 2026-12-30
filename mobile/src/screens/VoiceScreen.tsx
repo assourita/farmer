@@ -101,7 +101,7 @@ export function VoiceScreen() {
     if (cmd.intent === 'FEED') return navigation.navigate('Feed');
     if (cmd.intent === 'WEIGHT') return navigation.navigate('Weight');
     if (cmd.intent === 'MILK') {
-      return navigation.navigate('Main', { screen: 'Milk', params: { liters: cmd.quantity } });
+      return navigation.navigate('Main', { screen: 'Milk', params: { liters: cmd.quantity } }, { pop: true });
     }
     if (cmd.intent === 'SALE') {
       Alert.alert('Vente', 'Les ventes se saisissent depuis l’écran Ventes.');
