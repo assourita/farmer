@@ -2,7 +2,8 @@ import { Component, OnInit, computed, effect, inject, signal } from '@angular/co
 import { DatePipe, DecimalPipe, NgFor, NgIf } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { catchError, of } from 'rxjs';
+import { EMPTY, catchError, of } from 'rxjs';
+import { OperationsApiService } from '../../core/operations-api.service';
 import { apiErrorMessage } from '../../core/api-errors';
 import { AuthService } from '../../core/auth.service';
 import { downloadCsv, toCsv } from '../../core/csv';
@@ -51,6 +52,7 @@ export class MilkComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly fb = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
+  private readonly ops = inject(OperationsApiService);
 
   readonly dairy = DAIRY;
   readonly canRecord = computed(() => this.auth.hasPermission('milk.record'));
@@ -122,7 +124,17 @@ export class MilkComponent implements OnInit {
       .listAnimals()
       .pipe(catchError(() => of({ results: [] as Animal[] })))
       .subscribe((res) => this.animals.set(res.results));
-    if (this.route.snapshot.queryParamMap.has('saisir') && this.canRecord()) this.open();
+    const params = this.route.snapshot.queryParamMap;
+    if (params.has('saisir') && this.canRecord()) {
+      this.open();
+      if (params.has('rapport')) {
+        this.form.patchValue({
+          collected_at: params.get('date') || today(),
+          quantity_l: params.get('total') || '',
+          lost_l: params.get('perdu') || '',
+        });
+      }
+    }
   }
 
   barPct(v: number): number {
@@ -211,6 +223,7 @@ export class MilkComponent implements OnInit {
         next: (row) => {
           this.saving.set(false);
           this.recording.set(false);
+          this.closeReport();
           this.message.set(
             `Traite enregistrée : ${fmt(row.quantity_l)} L, dont ${fmt(row.net_l)} L à vendre.`
           );
@@ -231,6 +244,15 @@ export class MilkComponent implements OnInit {
         },
       });
   }
+
+  /** Coche les lignes du rapport d’où venait la saisie. */
+  private closeReport(): void {
+    const id = this.route.snapshot.queryParamMap.get('rapport');
+    if (!id || this.reportClosed) return;
+    this.reportClosed = true;
+    this.ops.markRecorded(id, 'MILK', 'MILK_LOST').pipe(catchError(() => EMPTY)).subscribe();
+  }
+  private reportClosed = false;
 
   exportCsv(): void {
     downloadCsv(

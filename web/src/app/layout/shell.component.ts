@@ -17,7 +17,7 @@ import {
   RouterOutlet,
 } from '@angular/router';
 import { NgFor, NgIf } from '@angular/common';
-import { Subject, forkJoin, of } from 'rxjs';
+import { Observable, Subject, forkJoin, of } from 'rxjs';
 import { catchError, debounceTime, filter, switchMap } from 'rxjs/operators';
 import { AuthService } from '../core/auth.service';
 import { FarmApiService } from '../core/farm-api.service';
@@ -106,6 +106,14 @@ export class ShellComponent implements OnInit, OnDestroy {
   readonly overdueCount = signal(0);
   readonly lowStockCount = signal(0);
   readonly paymentsCount = signal(0);
+  readonly journalCount = signal(0);
+  readonly deliveriesCount = signal(0);
+  private readonly pendingSpendingCount = signal(0);
+  /** Tout ce qui attend l’accord du propriétaire. */
+  readonly approvalsCount = computed(
+    () => this.pendingPurchaseCount() + this.pendingSpendingCount() + this.paymentsCount()
+  );
+  readonly isCourier = computed(() => this.activeNavMode() === 'COURIER');
   /** Mode sidebar actif (un rôle à la fois si cumul). */
   readonly navMode = signal<string>('');
 
@@ -176,7 +184,7 @@ export class ShellComponent implements OnInit, OnDestroy {
     () =>
       this.inAppUnread() +
       this.reminderCount() +
-      (this.canApprove() ? this.pendingPurchaseCount() : 0)
+      (this.canApprove() ? this.approvalsCount() : 0)
   );
 
   ngOnInit(): void {
@@ -196,12 +204,16 @@ export class ShellComponent implements OnInit, OnDestroy {
       'health.manage',
       'health.report'
     );
+    // Le coursier reçoit ses notifications, il ne les calcule pas pour la ferme.
+    const synced: Observable<unknown> = this.auth.hasPermission('dashboard.view')
+      ? this.api.syncNotifications()
+      : of(null);
     this.staleCounts.next();
     forkJoin({
       reminders: canHealth
         ? this.api.listHealthReminders().pipe(catchError(() => of({ count: 0, results: [] })))
         : of({ count: 0, results: [] }),
-      notifications: this.api.syncNotifications().pipe(
+      notifications: synced.pipe(
         catchError(() => of(null)),
         switchMap(() =>
           this.api.listNotifications().pipe(
@@ -209,7 +221,9 @@ export class ShellComponent implements OnInit, OnDestroy {
           )
         )
       ),
-      ping: this.api.reportsDashboard().pipe(catchError(() => of(null))),
+      ping: this.auth.hasPermission('dashboard.view')
+        ? this.api.reportsDashboard().pipe(catchError(() => of(null)))
+        : of({}),
     }).subscribe({
       next: (res) => {
         this.apiOnline.set(res.ping != null);
@@ -237,7 +251,23 @@ export class ShellComponent implements OnInit, OnDestroy {
         error: () => undefined,
       });
     }
+    if (this.auth.hasPermission('journal.record')) {
+      count('journal', { status: 'TO_CHECK' }).subscribe({
+        next: (res) => this.journalCount.set(res.count),
+        error: () => undefined,
+      });
+    }
+    if (this.auth.hasPermission('missions.manage')) {
+      count('missions', { status: 'DELIVERED' }).subscribe({
+        next: (res) => this.deliveriesCount.set(res.count),
+        error: () => undefined,
+      });
+    }
     if (!this.canApprove()) return;
+    count('spending', { status: 'PENDING' }).subscribe({
+      next: (res) => this.pendingSpendingCount.set(res.count),
+      error: () => undefined,
+    });
     count('purchasing/requests', { status: 'PENDING_APPROVAL' }).subscribe({
       next: (res) => this.pendingPurchaseCount.set(res.count),
       error: () => undefined,
@@ -260,7 +290,7 @@ export class ShellComponent implements OnInit, OnDestroy {
   badgeCount(badge?: NavBadge): number {
     switch (badge) {
       case 'approvals':
-        return this.canApprove() ? this.pendingPurchaseCount() : 0;
+        return this.canApprove() ? this.approvalsCount() : 0;
       case 'reminders':
         return this.reminderCount();
       case 'overdue':
@@ -269,6 +299,10 @@ export class ShellComponent implements OnInit, OnDestroy {
         return this.lowStockCount();
       case 'payments':
         return this.canApprove() ? this.paymentsCount() : 0;
+      case 'journal':
+        return this.journalCount();
+      case 'deliveries':
+        return this.deliveriesCount();
       default:
         return 0;
     }
@@ -276,7 +310,7 @@ export class ShellComponent implements OnInit, OnDestroy {
 
   activeOptions(item: NavItem): IsActiveMatchOptions {
     if (item.query) return ACTIVE_WITH_QUERY;
-    return item.path.startsWith('/app/spaces') ? ACTIVE_EXACT : ACTIVE_SUBSET;
+    return item.path.startsWith('/app/spaces') || item.path === '/app/courier' ? ACTIVE_EXACT : ACTIVE_SUBSET;
   }
 
   toggleCollapse(): void {

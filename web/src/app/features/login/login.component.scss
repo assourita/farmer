@@ -118,6 +118,19 @@
   }
 }
 
+.form-brand {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: var(--primary, #166534);
+}
+
+.field-help {
+  font-weight: 400;
+  color: var(--muted);
+}
+
 .hint {
   margin: 0;
   color: var(--muted);
@@ -125,8 +138,8 @@
 }
 
 .forgot {
-  margin: -0.35rem 0 0;
-  text-align: right;
+  margin: 0;
+  text-align: center;
   font-size: 0.875rem;
 }
 

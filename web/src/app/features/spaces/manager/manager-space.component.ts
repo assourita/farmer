@@ -5,6 +5,12 @@ import { RouterLink } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { AuthService } from '../../../core/auth.service';
+import {
+  DailyReport,
+  Mission,
+  OperationsApiService,
+  SpendingRequest,
+} from '../../../core/operations-api.service';
 import { toastSignals } from '../../../core/toast.service';
 import { FarmApiService } from '../../../core/farm-api.service';
 import {
@@ -79,7 +85,15 @@ import { GettingStartedComponent } from '../../../shared/getting-started.compone
 export class ManagerSpaceComponent implements OnInit {
   private readonly api = inject(FarmApiService);
   private readonly fb = inject(FormBuilder);
+  private readonly ops = inject(OperationsApiService);
   readonly auth = inject(AuthService);
+
+  /** Rapports du groupe WhatsApp encore à vérifier. */
+  readonly reports = signal<DailyReport[]>([]);
+  /** Livraisons non clôturées, celles à vérifier en premier. */
+  readonly missions = signal<Mission[]>([]);
+  /** Dépenses qui attendent l’accord du propriétaire. */
+  readonly spending = signal<SpendingRequest[]>([]);
 
   readonly loading = signal(true);
   readonly error = signal('');
@@ -101,7 +115,8 @@ export class ManagerSpaceComponent implements OnInit {
   readonly milk = signal<MilkKpi | null>(null);
   readonly payments = signal<Payment[]>([]);
   readonly pendingTotal = computed(() =>
-    this.pendingApprovals().reduce((t, r) => t + Number(r.total_estimated_xof || 0), 0)
+    this.pendingApprovals().reduce((t, r) => t + Number(r.total_estimated_xof || 0), 0) +
+    this.spending().reduce((t, s) => t + Number(s.amount_xof || 0), 0)
   );
   readonly firstName = computed(
     () => this.auth.user()?.first_name || this.auth.user()?.username || ''
@@ -142,7 +157,29 @@ export class ManagerSpaceComponent implements OnInit {
     this.reload();
   }
 
+  private loadOperations(): void {
+    this.ops
+      .reports({ status: 'TO_CHECK' })
+      .pipe(catchError(() => of({ results: [] as DailyReport[] })))
+      .subscribe((res) => this.reports.set(res.results));
+    this.ops
+      .missions({ status__in: 'ASSIGNED,PICKED_UP,DELIVERED' })
+      .pipe(catchError(() => of({ results: [] as Mission[] })))
+      .subscribe((res) =>
+        this.missions.set(
+          [...res.results].sort(
+            (a, b) => Number(b.status === 'DELIVERED') - Number(a.status === 'DELIVERED')
+          )
+        )
+      );
+    this.ops
+      .spending({ status: 'PENDING' })
+      .pipe(catchError(() => of({ results: [] as SpendingRequest[] })))
+      .subscribe((res) => this.spending.set(res.results));
+  }
+
   reload(): void {
+    this.loadOperations();
     this.loading.set(!this.report());
     forkJoin({
       report: this.api.reportsDashboard().pipe(catchError(() => of(null))),

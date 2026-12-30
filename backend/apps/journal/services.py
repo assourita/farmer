@@ -90,13 +90,13 @@ def check_report(*, report: DailyReport, user, content=None, note="") -> DailyRe
 
 
 @transaction.atomic
-def mark_recorded(*, report: DailyReport, user, code: str) -> DailyReport:
-    """Coche une ligne du rapport une fois reportée dans son module."""
+def mark_recorded(*, report: DailyReport, user, codes: list[str]) -> DailyReport:
+    """Coche les lignes du rapport une fois reportées dans leur module."""
     report = DailyReport.objects.select_for_update().get(pk=report.pk)
-    codes = {row["code"] for row in parse_report(report.content)}
-    if code not in codes:
+    known = {row["code"] for row in parse_report(report.content)}
+    done = [code for code in codes if code in known]
+    if not done:
         raise ValueError("Cette ligne ne figure pas dans le rapport.")
-    if code not in report.recorded:
-        report.recorded = [*report.recorded, code]
-        report.save(update_fields=["recorded", "updated_at"])
+    report.recorded = [*report.recorded, *(c for c in done if c not in report.recorded)]
+    report.save(update_fields=["recorded", "updated_at"])
     return report

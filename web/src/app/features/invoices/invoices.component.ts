@@ -222,7 +222,7 @@ export class InvoicesComponent implements OnInit, OnDestroy {
       return false;
     }
     if (invoice.invoice_type === 'SUPPLIER') {
-      // Paiement fournisseur : seulement si le gérant a autorisé (ou achat déjà approuvé côté API).
+      // Paiement fournisseur : seulement après l’accord du propriétaire.
       return !!invoice.payment_authorized_at || this.canPayOut();
     }
     return true;

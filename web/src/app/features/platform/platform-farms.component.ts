@@ -1,12 +1,13 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { NgFor, NgIf } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { PlatformApiService, PlatformFarm } from '../../core/platform-api.service';
 import { LabelPipe } from '../../shared/label.pipe';
 
 @Component({
   selector: 'app-platform-farms',
   standalone: true,
-  imports: [LabelPipe, NgIf, NgFor],
+  imports: [LabelPipe, NgIf, NgFor, RouterLink],
   templateUrl: './platform-farms.component.html',
   styleUrls: ['./platform-pages.scss'],
 })
@@ -32,7 +33,7 @@ export class PlatformFarmsComponent implements OnInit {
         this.loading.set(false);
       },
       error: () => {
-        this.error.set('Impossible de charger les exploitations.');
+        this.error.set('Impossible de charger les fermes.');
         this.loading.set(false);
       },
     });
@@ -46,7 +47,7 @@ export class PlatformFarmsComponent implements OnInit {
         this.farms.update((list) =>
           list.map((f) => (f.id === updated.id ? { ...f, ...updated } : f))
         );
-        this.msg.set(`${updated.name} → ${updated.status}`);
+        this.msg.set(`${updated.name} : ${updated.status === 'ACTIVE' ? 'accès rétabli' : 'accès suspendu, consultation seule'}.`);
         this.busyId.set(null);
       },
       error: () => {

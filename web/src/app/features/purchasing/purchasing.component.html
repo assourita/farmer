@@ -6,8 +6,8 @@
       <p>
         {{
           needOnly()
-            ? 'Signalez un besoin : le gérant l’approuve, puis réceptionne la livraison.'
-            : 'De la demande à la réception, avec l’accord du gérant'
+            ? 'Signalez un besoin : le propriétaire l’approuve, puis le gérant réceptionne la livraison.'
+            : 'De la demande à la réception, avec l’accord du propriétaire'
         }}
       </p>
     </div>
@@ -200,7 +200,7 @@
       </ng-container>
       <label>Notes <input formControlName="notes" /></label>
       <button type="submit" [disabled]="form.invalid || saving()">
-        {{ needOnly() ? 'Envoyer au gérant' : 'Créer le brouillon' }}
+        {{ needOnly() ? 'Envoyer au propriétaire' : 'Créer le brouillon' }}
       </button>
     </form>
   </app-drawer>

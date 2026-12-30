@@ -4,6 +4,7 @@ import { DatePipe, DecimalPipe, NgFor, NgIf } from '@angular/common';
 import { forkJoin, of } from 'rxjs';
 import { catchError, concatMap, map, toArray } from 'rxjs/operators';
 import { AuthService } from '../../core/auth.service';
+import { pendingApproval } from '../../core/operations-api.service';
 import { downloadCsv, toCsv } from '../../core/csv';
 import { FarmApiService } from '../../core/farm-api.service';
 import { CashAccount, Employee, PayrollDisbursement } from '../../core/models';
@@ -45,8 +46,11 @@ export class PayrollComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly fb = inject(FormBuilder);
 
-  /** Le serveur réserve les versements (salaires, avances) au gérant. */
-  readonly canPay = computed(() => this.auth.canApproveFinancial());
+  /** Le gérant prépare les versements ; ils partent après l’accord du propriétaire. */
+  readonly canPay = computed(() =>
+    this.auth.hasAnyPermission('finance.approve', 'employees.manage')
+  );
+  readonly needsApproval = computed(() => !this.auth.canApproveFinancial());
 
   readonly month = signal(monthKey(new Date()));
   readonly employees = signal<Employee[]>([]);
@@ -209,8 +213,8 @@ export class PayrollComponent implements OnInit {
               notes: `Salaire ${this.title()}`,
             })
             .pipe(
-              map(() => ({ row, error: '' })),
-              catchError((e) => of({ row, error: e?.error?.detail || 'refusé' }))
+              map((res) => ({ row, error: '', pending: !!pendingApproval(res) })),
+              catchError((e) => of({ row, error: e?.error?.detail || 'refusé', pending: false }))
             )
         ),
         toArray()
@@ -220,7 +224,14 @@ export class PayrollComponent implements OnInit {
         this.drawer.set(null);
         const failed = results.filter((r) => r.error);
         const done = results.length - failed.length;
-        if (done) this.message.set(`${done} salaire${done > 1 ? 's' : ''} versé${done > 1 ? 's' : ''}.`);
+        const s = done > 1 ? 's' : '';
+        if (done) {
+          this.message.set(
+            results.some((r) => r.pending)
+              ? `${done} salaire${s} envoyé${s} au propriétaire pour accord.`
+              : `${done} salaire${s} versé${s}.`
+          );
+        }
         if (failed.length) {
           this.error.set(
             `Non versé : ${failed.map((f) => `${f.row.employee.full_name} (${f.error})`).join(', ')}`
@@ -234,10 +245,12 @@ export class PayrollComponent implements OnInit {
     if (this.advanceForm.invalid || this.saving()) return;
     this.saving.set(true);
     this.api.createPayroll({ kind: 'ADVANCE', ...this.advanceForm.getRawValue() }).subscribe({
-      next: () => {
+      next: (res) => {
         this.saving.set(false);
         this.drawer.set(null);
-        this.message.set('Avance versée. Elle sera déduite du prochain salaire.');
+        this.message.set(
+          pendingApproval(res)?.detail ?? 'Avance versée. Elle sera déduite du prochain salaire.'
+        );
         this.reload();
       },
       error: (e) => {

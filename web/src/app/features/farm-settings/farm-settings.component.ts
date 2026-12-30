@@ -1,6 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { NgFor, NgIf } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { FarmApiService } from '../../core/farm-api.service';
 import { FarmSettings } from '../../core/models';
@@ -13,6 +14,10 @@ const ALL_METHODS = [
   { code: 'CHECK', label: 'Chèque' },
 ];
 
+const PROFILE_FIELDS = [
+  'name', 'phone', 'email', 'region', 'city', 'commune', 'locality', 'address',
+] as const;
+
 @Component({
   selector: 'app-farm-settings',
   standalone: true,
@@ -20,6 +25,7 @@ const ALL_METHODS = [
     NgIf,
     NgFor,
     ReactiveFormsModule,
+    RouterLink,
     IconComponent,
     LoadingStateComponent,
   ],
@@ -49,6 +55,14 @@ export class FarmSettingsComponent implements OnInit {
   ];
 
   readonly form = this.fb.nonNullable.group({
+    name: ['', Validators.required],
+    phone: [''],
+    email: ['', Validators.email],
+    region: [''],
+    city: [''],
+    commune: [''],
+    locality: [''],
+    address: [''],
     currency: ['XOF', Validators.required],
     language: ['fr', Validators.required],
     country: ['ML', Validators.required],
@@ -62,7 +76,7 @@ export class FarmSettingsComponent implements OnInit {
   ngOnInit(): void {
     if (!this.auth.hasPermission('farm.settings')) {
       this.loading.set(false);
-      this.error.set('Permission farm.settings requise.');
+      this.error.set('Seul le propriétaire règle les paramètres de la ferme.');
       return;
     }
     this.api.getFarmSettings().subscribe({
@@ -79,7 +93,9 @@ export class FarmSettingsComponent implements OnInit {
 
   applySettings(s: FarmSettings): void {
     this.saved = s;
+    const farm = this.auth.activeFarm();
     this.form.patchValue({
+      ...Object.fromEntries(PROFILE_FIELDS.map((k) => [k, farm?.[k] ?? ''])),
       currency: s.currency || 'XOF',
       language: s.language || 'fr',
       country: s.country || 'ML',
@@ -122,19 +138,20 @@ export class FarmSettingsComponent implements OnInit {
     this.saving.set(true);
     this.error.set('');
     this.message.set('');
-    const v = this.form.getRawValue();
+    const { name, phone, email, region, city, commune, locality, address, ...v } =
+      this.form.getRawValue();
     this.api
       .updateFarmSettings({
         ...v,
+        profile: { name, phone, email, region, city, commune, locality, address },
         payment_methods: this.selectedMethods(),
       })
       .subscribe({
         next: (s) => {
-          this.applySettings(s);
           this.message.set('Paramètres de la ferme enregistrés.');
           this.saving.set(false);
-          // Rafraîchir la ferme active (settings nested)
-          this.auth.loadFarms().subscribe();
+          // La ferme active porte le nom, l’adresse et les réglages.
+          this.auth.loadFarms().subscribe(() => this.applySettings(s));
         },
         error: (err) => {
           this.error.set(

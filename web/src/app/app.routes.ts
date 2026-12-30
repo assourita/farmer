@@ -44,13 +44,6 @@ export const routes: Routes = [
       ),
   },
   {
-    path: 'register',
-    loadComponent: () =>
-      import('./features/register/register.component').then(
-        (m) => m.RegisterComponent
-      ),
-  },
-  {
     path: 'platform',
     canActivate: [platformGuard],
     loadComponent: () =>
@@ -71,6 +64,31 @@ export const routes: Routes = [
           import('./features/platform/platform-farms.component').then(
             (m) => m.PlatformFarmsComponent
           ),
+      },
+      {
+        path: 'farms/new',
+        loadComponent: () =>
+          import('./features/register/register.component').then((m) => m.RegisterComponent),
+      },
+      {
+        path: 'farms/:id',
+        loadComponent: () =>
+          import('./features/platform/platform-farm.component').then((m) => m.PlatformFarmComponent),
+      },
+      {
+        path: 'plans',
+        loadComponent: () =>
+          import('./features/platform/platform-plans.component').then((m) => m.PlatformPlansComponent),
+      },
+      {
+        path: 'payments',
+        loadComponent: () =>
+          import('./features/platform/platform-payments.component').then((m) => m.PlatformPaymentsComponent),
+      },
+      {
+        path: 'tickets',
+        loadComponent: () =>
+          import('./features/platform/platform-tickets.component').then((m) => m.PlatformTicketsComponent),
       },
       {
         path: 'licenses',
@@ -97,6 +115,7 @@ export const routes: Routes = [
       },
       {
         path: 'dashboard',
+        canActivate: [permissionGuard('reports')],
         loadComponent: () =>
           import('./features/dashboard/dashboard.component').then(
             (m) => m.DashboardComponent
@@ -104,6 +123,7 @@ export const routes: Routes = [
       },
       {
         path: 'spaces/owner',
+        canActivate: [permissionGuard('reports')],
         loadComponent: () =>
           import('./features/spaces/owner/owner-space.component').then(
             (m) => m.OwnerSpaceComponent
@@ -119,6 +139,7 @@ export const routes: Routes = [
       },
       {
         path: 'spaces/manager',
+        canActivate: [permissionGuard('reports')],
         loadComponent: () =>
           import('./features/spaces/manager/manager-space.component').then(
             (m) => m.ManagerSpaceComponent
@@ -126,14 +147,45 @@ export const routes: Routes = [
       },
       {
         path: 'approvals',
-        canActivate: [permissionGuard('purchasing')],
+        canActivate: [permissionGuard('approvals')],
         loadComponent: () =>
           import('./features/approvals/approvals.component').then(
             (m) => m.ApprovalsComponent
           ),
       },
       {
+        path: 'deliveries',
+        canActivate: [permissionGuard('deliveries')],
+        loadComponent: () =>
+          import('./features/deliveries/deliveries.component').then((m) => m.DeliveriesComponent),
+      },
+      {
+        path: 'journal',
+        canActivate: [permissionGuard('journal')],
+        loadComponent: () =>
+          import('./features/journal/journal.component').then((m) => m.JournalComponent),
+      },
+      {
+        path: 'subscription',
+        canActivate: [permissionGuard('subscription')],
+        loadComponent: () =>
+          import('./features/subscription/subscription.component').then((m) => m.SubscriptionComponent),
+      },
+      {
+        path: 'courier',
+        canActivate: [permissionGuard('courier')],
+        loadComponent: () =>
+          import('./features/spaces/courier/courier-space.component').then((m) => m.CourierSpaceComponent),
+      },
+      {
+        path: 'courier/history',
+        canActivate: [permissionGuard('courier')],
+        loadComponent: () =>
+          import('./features/spaces/courier/courier-space.component').then((m) => m.CourierSpaceComponent),
+      },
+      {
         path: 'alerts',
+        canActivate: [permissionGuard('reports')],
         loadComponent: () =>
           import('./features/alerts/alerts.component').then(
             (m) => m.AlertsComponent
@@ -141,7 +193,7 @@ export const routes: Routes = [
       },
       {
         path: 'referentials',
-        canActivate: [permissionGuard('farm-settings')],
+        canActivate: [permissionGuard('referentials')],
         loadComponent: () =>
           import('./features/referentials/referentials.component').then(
             (m) => m.ReferentialsComponent

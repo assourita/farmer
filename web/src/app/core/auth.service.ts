@@ -56,7 +56,7 @@ export class AuthService {
     if (!m) return false;
     if (m.can_approve_financial === true) return true;
     const codes = m.role_codes || [m.role_code];
-    return codes.includes('FARM_MANAGER');
+    return codes.includes('OWNER');
   });
   readonly permissions = computed(
     () => new Set(this.activeMembership()?.permissions ?? [])
@@ -202,10 +202,6 @@ export class AuthService {
       .pipe(tap((u) => this.user.set(u)));
   }
 
-  register(payload: Record<string, string>) {
-    return this.http.post(`${this.api}/auth/register/`, payload);
-  }
-
   forgotPassword(identifier: string) {
     return this.http.post<{ email_enabled: boolean }>(
       `${this.api}/auth/password/forgot/`,
@@ -306,18 +302,8 @@ export class AuthService {
     );
   }
 
+  /** Ouverture d’une ferme par l’administrateur de la plateforme. */
   onboardFarm(payload: FarmOnboardPayload) {
-    return this.http
-      .post<FarmOnboardResponse>(`${this.api}/farms/onboard/`, payload)
-      .pipe(
-        tap((res) => {
-          this.storeTokens(res.access, res.refresh);
-          this.user.set(res.user);
-          this.setActiveFarm(res.farm.id);
-          if (res.membership) {
-            this.memberships.set([res.membership]);
-          }
-        })
-      );
+    return this.http.post<FarmOnboardResponse>(`${this.api}/farms/onboard/`, payload);
   }
 }

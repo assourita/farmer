@@ -3,14 +3,14 @@
     <div>
       <p class="crumb">Configuration</p>
       <h1>Comptes d’accès</h1>
-      <p>Seuls le propriétaire et le gérant se connectent. Une personne peut être les deux.</p>
+      <p>Propriétaire, gérant et coursier. Les autres employés n’ont pas de compte : ils envoient leurs rapports au gérant.</p>
     </div>
     <div class="header-actions" *ngIf="canManage()">
       <a class="btn-o" routerLink="/app/employees">Fiches du personnel</a>
       <button type="button" class="ghost with-icon" [disabled]="!filteredMembers().length" (click)="export()">
         <app-icon name="download" [size]="16"></app-icon> Excel
       </button>
-      <button type="button" class="with-icon" (click)="inviteOpen.set(true)">
+      <button type="button" class="with-icon" (click)="openInvite()">
         <app-icon name="plus" [size]="16"></app-icon> Ajouter un compte
       </button>
     </div>
@@ -107,15 +107,8 @@
         </li>
       </ul>
       <p class="note" *ngIf="!isOwner()">
-        <app-icon name="shield" [size]="16"></app-icon> Seul le propriétaire nomme le gérant.
+        <app-icon name="shield" [size]="16"></app-icon> Seul le propriétaire attribue les rôles.
       </p>
-
-      <ng-container *ngIf="m.permissions?.length">
-        <h3 class="sub">Permissions obtenues</h3>
-        <div class="chips">
-          <span class="chip" *ngFor="let p of m.permissions">{{ p }}</span>
-        </div>
-      </ng-container>
 
       <div class="fiche" *ngIf="selectedEmployee() as e">
         Fiche RH : <a routerLink="/app/employees" [queryParams]="{ id: e.id }">{{ e.full_name }}</a>
@@ -166,16 +159,41 @@
   <!-- Ajout d'un compte -->
   <app-drawer
     title="Ajouter un compte"
-    subtitle="Rattacher un utilisateur existant à la ferme"
+    [subtitle]="existing() ? 'Personne déjà inscrite sur une autre ferme' : 'Gérant ou coursier de la ferme'"
     [open]="inviteOpen()"
     (closed)="inviteOpen.set(false)"
   >
-    <form class="drawer-form" [formGroup]="form" (ngSubmit)="invite()">
+    <div class="drawer-form" *ngIf="created() as c">
+      <p><strong>{{ c.name }}</strong> peut se connecter.</p>
+      <p>Identifiant : <strong>{{ c.login }}</strong></p>
+      <p>Mot de passe provisoire : <strong class="temp-code">{{ c.password }}</strong></p>
+      <p class="muted small">Notez-le maintenant : il ne sera plus affiché. Il devra être changé à la première connexion.</p>
+      <button type="button" (click)="inviteOpen.set(false)">Terminé</button>
+    </div>
+
+    <form class="drawer-form" *ngIf="!created() && !existing()" [formGroup]="accountForm" (ngSubmit)="createAccount()">
+      <label>
+        Rôle
+        <select formControlName="role">
+          <option value="FARM_MANAGER">Gérant : gestion quotidienne</option>
+          <option value="COURIER">Coursier : livraisons de cette ferme</option>
+          <option value="OWNER">Propriétaire : supervision et approbations</option>
+        </select>
+      </label>
+      <label>Prénom <input formControlName="first_name" autocomplete="off" /></label>
+      <label>Nom <input formControlName="last_name" autocomplete="off" /></label>
+      <label>Adresse e-mail <input type="email" formControlName="email" autocomplete="off" placeholder="exemple@ferme.com" /></label>
+      <p class="muted small">Sans adresse e-mail, un identifiant est créé à partir du nom.</p>
+      <label>Téléphone <input formControlName="phone" inputmode="tel" autocomplete="off" placeholder="+223…" /></label>
+      <button type="submit" [disabled]="accountForm.invalid || saving()">{{ saving() ? 'Création…' : 'Créer le compte' }}</button>
+      <button type="button" class="link" (click)="existing.set(true)">Cette personne a déjà un compte</button>
+    </form>
+
+    <form class="drawer-form" *ngIf="!created() && existing()" [formGroup]="form" (ngSubmit)="invite()">
       <label>
         Identifiant de connexion
         <input formControlName="username" autocomplete="off" placeholder="ex. gerant.ferme" />
       </label>
-      <p class="muted small">L’utilisateur doit déjà avoir un compte.</p>
       <fieldset class="roles">
         <legend>Rôles</legend>
         <label class="check" *ngFor="let r of roles()">
@@ -188,6 +206,7 @@
         </label>
       </fieldset>
       <button type="submit" [disabled]="form.invalid">Ajouter</button>
+      <button type="button" class="link" (click)="existing.set(false)">Créer un nouveau compte</button>
     </form>
   </app-drawer>
 </section>

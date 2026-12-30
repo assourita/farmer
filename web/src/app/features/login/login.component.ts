@@ -91,7 +91,7 @@ export class LoginComponent {
     };
     const { username, password } = this.form.getRawValue();
     this.finish(
-      this.auth.login(username, password).pipe(
+      this.auth.login(username.trim(), password).pipe(
         switchMap((res): Observable<unknown> => {
           if ('challenge' in res) {
             // Mot de passe correct : on attend le code reçu par SMS / WhatsApp.
@@ -138,7 +138,7 @@ export class LoginComponent {
             err instanceof HttpErrorResponse && err.status === 401;
           this.error.set(
             wrongLogin
-              ? 'Nom d’utilisateur ou mot de passe incorrect.'
+              ? 'Adresse e-mail ou mot de passe incorrect.'
               : apiErrorMessage(err, 'Connexion impossible pour le moment.')
           );
         },

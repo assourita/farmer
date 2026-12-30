@@ -10,10 +10,8 @@ const PUBLIC_PATHS = [
   '/auth/login/verify/',
   '/auth/login/resend/',
   '/auth/refresh/',
-  '/auth/register/',
   '/auth/password/forgot/',
   '/auth/password/reset/',
-  '/farms/onboard/',
 ];
 
 /** Pages publiques (marché, vérification QR) : jamais de jeton ni d'en-tête de ferme. */

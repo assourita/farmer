@@ -1,7 +1,7 @@
 <section class="plat-page">
   <header class="plat-head">
     <h1>Vue d’ensemble</h1>
-    <p>Compteurs fermes, licences et abonnements SaaS.</p>
+    <p>Fermes, abonnements et demandes à traiter.</p>
   </header>
 
   <p class="plat-msg err" *ngIf="error()">{{ error() }}</p>
@@ -22,7 +22,7 @@
         <strong>{{ suspendedFarms() }}</strong>
       </div>
       <div class="plat-kpi">
-        <span>Licences lifetime</span>
+        <span>Accès permanents</span>
         <strong>{{ lifetimeCount() }}</strong>
       </div>
       <div class="plat-kpi">
@@ -32,12 +32,10 @@
     </div>
 
     <div class="plat-panel">
-      <h2>Raccourcis</h2>
-      <p class="plat-muted">
-        <a routerLink="/platform/farms">Gérer les exploitations</a>
-        ·
-        <a routerLink="/platform/licenses">Licences &amp; abonnements</a>
-      </p>
+      <h2>À traiter</h2>
+      <p><a routerLink="/platform/payments">{{ pendingPayments() }} paiement(s) à confirmer</a></p>
+      <p><a routerLink="/platform/tickets">{{ openTickets() }} demande(s) d’aide sans réponse</a></p>
+      <p><a routerLink="/platform/farms/new">Ouvrir une nouvelle ferme</a></p>
     </div>
   </ng-container>
 </section>

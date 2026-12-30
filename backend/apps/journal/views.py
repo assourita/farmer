@@ -90,6 +90,7 @@ class CheckReportView(_ReportAction):
 
 class MarkRecordedView(_ReportAction):
     def run(self, request, report):
-        return mark_recorded(
-            report=report, user=request.user, code=str(request.data.get("code") or "")
-        )
+        codes = request.data.get("codes")
+        if not isinstance(codes, list):
+            codes = [request.data.get("code")]
+        return mark_recorded(report=report, user=request.user, codes=[str(c) for c in codes])

@@ -8,12 +8,13 @@ import { AuthService } from '../../core/auth.service';
 import { FarmApiService } from '../../core/farm-api.service';
 import { Invoice, PurchaseRequest } from '../../core/models';
 import { toastSignals } from '../../core/toast.service';
-import { IconComponent, PageHeaderComponent } from '../../shared';
+import { OperationsApiService, SpendingRequest } from '../../core/operations-api.service';
+import { DrawerComponent, IconComponent, PageHeaderComponent } from '../../shared';
 import { LabelPipe } from '../../shared/label.pipe';
 
 type Tab = 'todo' | 'approved' | 'rejected' | 'all';
 
-/** Écran « File d’approbation » du gérant (maquette web gerant/approbations). */
+/** Le propriétaire approuve ; le gérant suit la réponse à ses demandes. */
 @Component({
   selector: 'app-approvals',
   standalone: true,
@@ -26,13 +27,26 @@ type Tab = 'todo' | 'approved' | 'rejected' | 'all';
     RouterLink,
     IconComponent,
     PageHeaderComponent,
+    DrawerComponent,
     LabelPipe,
   ],
   templateUrl: './approvals.component.html',
 })
 export class ApprovalsComponent implements OnInit {
   private readonly api = inject(FarmApiService);
+  private readonly ops = inject(OperationsApiService);
   readonly auth = inject(AuthService);
+
+  readonly spending = signal<SpendingRequest[]>([]);
+  readonly allSpending = signal(false);
+  readonly refusing = signal<SpendingRequest | null>(null);
+  readonly pendingSpending = computed(() => this.spending().filter((s) => s.status === 'PENDING'));
+  readonly spendingRows = computed(() =>
+    this.allSpending() ? this.spending() : this.pendingSpending()
+  );
+  readonly pendingSpendingTotal = computed(() =>
+    this.pendingSpending().reduce((sum, s) => sum + Number(s.amount_xof), 0)
+  );
 
   readonly canApprove = computed(() => this.auth.canApproveFinancial());
   readonly loading = signal(true);
@@ -85,7 +99,7 @@ export class ApprovalsComponent implements OnInit {
       this.rows().find((r) => r.id === this.selectedId()) || this.rows()[0] || null
   );
 
-  /** Factures fournisseurs dont le paiement attend l’autorisation du gérant. */
+  /** Factures fournisseurs dont le paiement attend l’accord du propriétaire. */
   readonly invoicesToAuthorize = computed(() =>
     this.invoices().filter(
       (i) =>
@@ -110,8 +124,12 @@ export class ApprovalsComponent implements OnInit {
         .listInvoices()
         .pipe(catchError(() => of({ results: [] as Invoice[] }))),
       accounts: this.api.listCashAccounts().pipe(catchError(() => of(null))),
+      spending: this.ops
+        .spending()
+        .pipe(catchError(() => of({ results: [] as SpendingRequest[] }))),
     }).subscribe({
       next: (res) => {
+        this.spending.set(res.spending.results);
         this.requests.set(res.requests.results || []);
         this.invoices.set(res.invoices.results || []);
         this.cash.set(
@@ -123,6 +141,29 @@ export class ApprovalsComponent implements OnInit {
       error: () => {
         this.error.set('Chargement des demandes impossible.');
         this.loading.set(false);
+      },
+    });
+  }
+
+  decide(s: SpendingRequest, action: 'approve' | 'reject' | 'cancel', note = ''): void {
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.ops.decideSpending(s.id, action, note.trim()).subscribe({
+      next: () => {
+        this.busy.set(false);
+        this.refusing.set(null);
+        this.message.set(
+          {
+            approve: `Accord donné : ${Number(s.amount_xof).toLocaleString('fr-FR')} FCFA payés depuis ${s.account_name}.`,
+            reject: 'Refus envoyé au gérant.',
+            cancel: 'Demande retirée.',
+          }[action]
+        );
+        this.reload();
+      },
+      error: (err) => {
+        this.busy.set(false);
+        this.error.set(err?.error?.detail || 'Opération impossible.');
       },
     });
   }

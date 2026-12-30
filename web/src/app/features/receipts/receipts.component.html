@@ -57,9 +57,9 @@
         </label>
         <label>Fournisseur / n° <input formControlName="reference" /></label>
         <label>Notes <input formControlName="notes" /></label>
-        <button type="submit" *ngIf="canRecord(); else noRight" [disabled]="form.invalid || saving()">Enregistrer la dépense</button>
+        <button type="submit" *ngIf="canRecord(); else noRight" [disabled]="form.invalid || saving()">{{ needsApproval() ? 'Envoyer au propriétaire' : 'Enregistrer la dépense' }}</button>
         <ng-template #noRight>
-          <p class="muted">Seul le gérant enregistre une sortie de caisse. Transmettez-lui cette photo ou passez par une demande d’achat.</p>
+          <p class="muted">Votre compte ne peut pas enregistrer de dépense.</p>
         </ng-template>
       </form>
     </section>

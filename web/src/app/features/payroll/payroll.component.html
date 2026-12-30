@@ -19,7 +19,7 @@
       </button>
       <button type="button" class="ghost" *ngIf="canPay()" (click)="openAdvance()">Avance</button>
       <button type="button" *ngIf="canPay()" [disabled]="!selectedRows().length" (click)="openPay()">
-        Enregistrer les versements
+        {{ needsApproval() ? 'Envoyer au propriétaire' : 'Enregistrer les versements' }}
       </button>
     </div>
   </header>
@@ -59,8 +59,8 @@
   <p class="muted" *ngIf="failed()">
     Chargement impossible. <button type="button" class="ghost" (click)="reload()">Réessayer</button>
   </p>
-  <p class="muted" *ngIf="!canPay() && !loading()">
-    Les versements de salaires et d’avances sont faits par le gérant.
+  <p class="muted" *ngIf="needsApproval() && !loading()">
+    Vous préparez les salaires et les avances ; l’argent sort après l’accord du propriétaire.
   </p>
 
   <div class="table-wrap" *ngIf="!loading() && !failed()">

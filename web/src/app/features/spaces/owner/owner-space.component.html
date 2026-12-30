@@ -16,8 +16,8 @@
       <a class="btn-o" routerLink="/app/consolidation">
         <app-icon name="building" [size]="16"></app-icon> Changer de site
       </a>
-      <a class="btn-p" routerLink="/app/owner-reports">
-        <app-icon name="file-text" [size]="16"></app-icon> Rapports
+      <a class="btn-p" routerLink="/app/approvals">
+        <app-icon name="check" [size]="16"></app-icon> Approuver ({{ toApprove() }})
       </a>
     </div>
   </header>
@@ -60,6 +60,40 @@
         tone="amber"
         link="/app/invoices"
       ></app-kpi>
+    </div>
+
+    <div class="g-1-1">
+      <section class="card">
+        <div class="card-h">
+          <h2>À approuver</h2>
+          <a routerLink="/app/approvals">Tout voir</a>
+        </div>
+        <a class="rw" *ngFor="let a of approvals().slice(0, 4)" routerLink="/app/approvals">
+          <span class="tile sm amber"><app-icon [name]="a.icon" [size]="16"></app-icon></span>
+          <span class="rw-main">
+            <strong>{{ a.title }}</strong>
+            <small>{{ a.detail }}</small>
+          </span>
+          <span class="rw-end">{{ a.amount | number: '1.0-0' }} FCFA</span>
+        </a>
+        <p class="empty-line" *ngIf="!approvals().length">Rien n’attend votre accord.</p>
+      </section>
+
+      <section class="card">
+        <div class="card-h">
+          <h2>Livraisons du coursier</h2>
+          <a routerLink="/app/deliveries">Tout voir</a>
+        </div>
+        <a class="rw" *ngFor="let m of missions().slice(0, 4)" routerLink="/app/deliveries" [queryParams]="{ id: m.id }">
+          <span class="tile sm blue"><app-icon name="truck" [size]="16"></app-icon></span>
+          <span class="rw-main">
+            <strong>{{ m.customer_name }}</strong>
+            <small>{{ m.courier_name }} · {{ m.scheduled_for | date: 'dd/MM' }}</small>
+          </span>
+          <span class="rw-end"><span class="badge" [class.red]="m.has_incident">{{ m.has_incident ? 'Incident' : m.status_label }}</span></span>
+        </a>
+        <p class="empty-line" *ngIf="!missions().length">Aucune livraison récente.</p>
+      </section>
     </div>
 
     <div class="g-2-1">
@@ -188,7 +222,7 @@
 
     <p class="readonly-banner">
       <app-icon name="shield" [size]="18"></app-icon>
-      Espace en lecture seule : les approbations et paiements restent au gérant.
+      Le gérant enregistre et prépare. Aucune dépense ne sort sans votre accord.
     </p>
   </ng-container>
 </section>

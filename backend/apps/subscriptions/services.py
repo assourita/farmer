@@ -349,14 +349,14 @@ def reactivate_subscription(
 def ensure_default_plans() -> dict[str, SubscriptionPlan]:
     """Seed configurable plans — amounts live in DB, not in code paths."""
     defaults = [
-        ("discovery", "Découverte", SubscriptionPlan.BillingPeriod.MONTHLY, 0, 14, 0),
-        ("basic", "Basic", SubscriptionPlan.BillingPeriod.MONTHLY, 15000, 7, 10),
-        ("standard", "Standard", SubscriptionPlan.BillingPeriod.MONTHLY, 35000, 7, 20),
-        ("premium", "Premium", SubscriptionPlan.BillingPeriod.MONTHLY, 75000, 14, 30),
-        ("custom", "Personnalisée", SubscriptionPlan.BillingPeriod.CUSTOM, 0, 7, 40),
+        ("discovery", "Découverte", SubscriptionPlan.BillingPeriod.MONTHLY, 0, 14, 0, "Pour essayer la plateforme"),
+        ("basic", "Basic", SubscriptionPlan.BillingPeriod.MONTHLY, 15000, 7, 10, "Pour une petite ferme"),
+        ("standard", "Standard", SubscriptionPlan.BillingPeriod.MONTHLY, 35000, 7, 20, "Pour une ferme avec plusieurs activités"),
+        ("premium", "Premium", SubscriptionPlan.BillingPeriod.MONTHLY, 75000, 14, 30, "Pour une grande ferme ou plusieurs sites"),
+        ("custom", "Personnalisée", SubscriptionPlan.BillingPeriod.CUSTOM, 0, 7, 40, "Conditions à convenir"),
     ]
     plans = {}
-    for code, name, period, price, grace, order in defaults:
+    for code, name, period, price, grace, order, description in defaults:
         # Un prix changé par l'administrateur n'est jamais remis à sa valeur de départ.
         plan, _ = SubscriptionPlan.objects.get_or_create(
             code=code,
@@ -367,7 +367,7 @@ def ensure_default_plans() -> dict[str, SubscriptionPlan]:
                 "grace_period_days": grace,
                 "is_active": True,
                 "sort_order": order,
-                "description": f"Offre {name} — tarif modifiable en administration.",
+                "description": description,
             },
         )
         plans[code] = plan

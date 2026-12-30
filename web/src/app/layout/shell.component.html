@@ -64,6 +64,7 @@
     <div class="sidebar-foot">
       <a
         class="foot-link"
+        *ngIf="!isCourier()"
         routerLink="/app/support"
         routerLinkActive="active"
         title="Support"
@@ -86,7 +87,7 @@
 
   <div class="main">
     <header class="topbar">
-      <div class="search-wrap">
+      <div class="search-wrap" [class.off]="isCourier()">
         <app-search-input
           placeholder="Rechercher un animal, un partenaire, un article…"
           [value]="searchQuery()"
@@ -149,23 +150,23 @@
             <p class="drop-title">Notifications</p>
             <a
               *ngFor="let n of inAppNotifications()"
-              [routerLink]="n.link || '/app/support'"
+              [routerLink]="n.link || homePath()"
               (click)="closeOverlays()"
               [class.unread]="!n.read_at"
             >
               {{ n.title }}
             </a>
-            <a routerLink="/app/health" (click)="closeOverlays()">
+            <a *ngIf="!isCourier()" routerLink="/app/health" (click)="closeOverlays()">
               Rappels sanitaires · {{ reminderCount() }}
             </a>
             <a
               *ngIf="canApprove()"
-              routerLink="/app/purchasing"
+              routerLink="/app/approvals"
               (click)="closeOverlays()"
             >
-              Achats à approuver · {{ pendingPurchaseCount() }}
+              À approuver · {{ approvalsCount() }}
             </a>
-            <a routerLink="/app/support" (click)="closeOverlays()">
+            <a *ngIf="!isCourier()" routerLink="/app/support" (click)="closeOverlays()">
               Centre support · {{ inAppUnread() }} non lue(s)
             </a>
             <p class="muted" *ngIf="notifTotal() === 0">Rien de nouveau</p>
@@ -237,12 +238,16 @@
     </header>
 
     <main class="content" (click)="searchOpen.set(false); notifOpen.set(false); userMenuOpen.set(false)">
+      <div class="suspended" role="alert" *ngIf="farm()?.status === 'SUSPENDED'">
+        <strong>Abonnement suspendu.</strong> Vos données restent consultables, les saisies reprennent après le paiement.
+        <a *ngIf="auth.hasPermission('subscription.manage')" routerLink="/app/subscription">Voir l’abonnement</a>
+      </div>
       <router-outlet />
     </main>
   </div>
 
   <nav class="tabbar" aria-label="Navigation principale">
-    <a *ngFor="let t of tabs()" [routerLink]="t.path" routerLinkActive="active">
+    <a *ngFor="let t of tabs()" [routerLink]="t.path" routerLinkActive="active" [routerLinkActiveOptions]="activeOptions(t)">
       <app-icon [name]="t.icon" [size]="22"></app-icon>
       <span>{{ t.label }}</span>
     </a>

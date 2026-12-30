@@ -51,6 +51,13 @@ export interface Farm {
   exploitation_type?: string;
   description?: string;
   settings?: FarmSettings;
+  address?: string;
+  commune?: string;
+  locality?: string;
+  phone?: string;
+  email?: string;
+  owner_full_name?: string;
+  owner_phone?: string;
 }
 
 export interface FarmOnboardPayload {

@@ -168,11 +168,11 @@ export class PurchasingComponent implements OnInit {
           if (this.needOnly()) {
             this.api.submitPurchaseRequest(pr.id).subscribe({
               next: () => {
-                this.message.set('Besoin soumis au gérant.');
+                this.message.set('Besoin envoyé au propriétaire.');
                 this.reload();
               },
               error: () => {
-                this.message.set('Brouillon créé. Utilisez « Soumettre » pour l’envoyer au gérant.');
+                this.message.set('Brouillon créé. Utilisez « Soumettre » pour l’envoyer au propriétaire.');
                 this.reload();
               },
             });
@@ -191,7 +191,7 @@ export class PurchasingComponent implements OnInit {
   submit(id: string): void {
     this.api.submitPurchaseRequest(id).subscribe({
       next: () => {
-        this.message.set('Demande soumise au gérant.');
+        this.message.set('Demande envoyée au propriétaire.');
         this.reload();
       },
       error: (e) => this.error.set(e?.error?.detail || 'Soumission refusée.'),
@@ -262,6 +262,6 @@ export class PurchasingComponent implements OnInit {
   }
 
   canCreateOrder(): boolean {
-    return this.canApprove() || this.auth.hasPermission('purchases.approve');
+    return this.auth.hasAnyPermission('purchases.request', 'purchases.approve');
   }
 }

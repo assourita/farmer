@@ -8,7 +8,12 @@ export async function login(page: Page, username: string, password = DEMO_PASSWO
   await page.locator('input[formcontrolname="username"]').fill(username);
   await page.locator('input[formcontrolname="password"]').fill(password);
   await page.getByRole('button', { name: 'Se connecter' }).click();
-  await expect(page).toHaveURL(/\/app(\/|$)/, { timeout: 30_000 });
+  await expect(page).toHaveURL(/\/(app|platform)(\/|$)/, { timeout: 30_000 });
+}
+
+/** Ferme la session en cours pour passer à un autre compte. */
+export async function logout(page: Page) {
+  await page.evaluate(() => localStorage.clear());
 }
 
 /** Choisit la première option non vide et active d'un <select>. */

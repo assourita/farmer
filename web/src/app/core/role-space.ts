@@ -1,13 +1,15 @@
-/** Les deux espaces de l’application (gérant, propriétaire) et leurs menus. */
+/** Les trois espaces de la ferme (propriétaire, gérant, coursier) et leurs menus. */
 
-export type RoleSpaceId = 'owner' | 'manager';
+export type RoleSpaceId = 'owner' | 'manager' | 'courier';
 
 export type NavBadge =
   | 'approvals'
   | 'reminders'
   | 'overdue'
   | 'lowstock'
-  | 'payments';
+  | 'payments'
+  | 'journal'
+  | 'deliveries';
 
 export type NavItem = {
   path: string;
@@ -30,6 +32,7 @@ export const ROLE_SPACE_META: Record<
 > = {
   owner: { code: 'OWNER', label: 'Propriétaire', path: '/app/spaces/owner' },
   manager: { code: 'FARM_MANAGER', label: 'Gérant', path: '/app/spaces/manager' },
+  courier: { code: 'COURIER', label: 'Coursier', path: '/app/courier' },
 };
 
 export const ROLE_NAV_GROUPS: Record<string, NavGroup[]> = {
@@ -38,6 +41,9 @@ export const ROLE_NAV_GROUPS: Record<string, NavGroup[]> = {
       title: 'Supervision',
       items: [
         { path: '/app/spaces/owner', label: 'Accueil', icon: 'home' },
+        { path: '/app/approvals', label: 'Approbations', icon: 'check', badge: 'approvals' },
+        { path: '/app/journal', label: 'Journal de la ferme', icon: 'clipboard-list' },
+        { path: '/app/deliveries', label: 'Livraisons', icon: 'truck' },
         { path: '/app/owner-reports', label: 'Rapports du gérant', icon: 'list' },
         { path: '/app/reports', label: 'Résultats', icon: 'bar-chart-3' },
         { path: '/app/consolidation', label: 'Sites / fermes', icon: 'building' },
@@ -61,10 +67,11 @@ export const ROLE_NAV_GROUPS: Record<string, NavGroup[]> = {
       title: 'Argent',
       items: [
         { path: '/app/treasury', label: 'Trésorerie', icon: 'wallet' },
-        { path: '/app/invoices', label: 'Factures PDF', icon: 'file-text' },
+        { path: '/app/invoices', label: 'Factures & paiements', icon: 'file-text' },
         { path: '/app/costs', label: 'Prix de revient', icon: 'scale' },
-        { path: '/app/sales', label: 'Ventes', icon: 'truck' },
+        { path: '/app/sales', label: 'Ventes', icon: 'tag' },
         { path: '/app/purchasing', label: 'Achats', icon: 'shopping-cart' },
+        { path: '/app/inventory', label: 'Stocks', icon: 'package' },
         { path: '/app/market', label: 'Marché', icon: 'tag' },
         { path: '/app/tabaski', label: 'Mode Tabaski', icon: 'paw-print' },
       ],
@@ -72,11 +79,12 @@ export const ROLE_NAV_GROUPS: Record<string, NavGroup[]> = {
     {
       title: 'Administration',
       items: [
+        { path: '/app/subscription', label: 'Abonnement', icon: 'shield-check' },
+        { path: '/app/settings/regional', label: 'Paramètres de la ferme', icon: 'settings' },
         { path: '/app/team', label: 'Comptes d’accès', icon: 'users' },
         { path: '/app/employees', label: 'Personnel', icon: 'file-text' },
         { path: '/app/referentials', label: 'Installations', icon: 'building', query: { tab: 'buildings' } },
         { path: '/app/referentials', label: 'Espèces & races', icon: 'leaf', query: { tab: 'species' } },
-        { path: '/app/settings/regional', label: 'Paramètres de la ferme', icon: 'settings' },
         { path: '/app/support', label: 'Support & sauvegardes', icon: 'life-buoy' },
         { path: '/app/audit', label: 'Journal d’audit', icon: 'shield-check' },
         { path: '/app/help', label: 'Centre d’aide', icon: 'help-circle' },
@@ -88,7 +96,9 @@ export const ROLE_NAV_GROUPS: Record<string, NavGroup[]> = {
       title: 'Pilotage',
       items: [
         { path: '/app/spaces/manager', label: 'Accueil', icon: 'home' },
-        { path: '/app/approvals', label: 'Approbations', icon: 'check', badge: 'approvals' },
+        { path: '/app/journal', label: 'Journal de la ferme', icon: 'clipboard-list', badge: 'journal' },
+        { path: '/app/deliveries', label: 'Livraisons', icon: 'truck', badge: 'deliveries' },
+        { path: '/app/approvals', label: 'Demandes d’accord', icon: 'check' },
         { path: '/app/alerts', label: 'Alertes', icon: 'alert-triangle', badge: 'reminders' },
         { path: '/app/tasks', label: 'Équipe & tâches', icon: 'users', badge: 'overdue' },
         { path: '/app/farm-map', label: 'Carte de la ferme', icon: 'map' },
@@ -112,7 +122,7 @@ export const ROLE_NAV_GROUPS: Record<string, NavGroup[]> = {
       items: [
         { path: '/app/inventory', label: 'Stocks', icon: 'package', badge: 'lowstock' },
         { path: '/app/purchasing', label: 'Achats', icon: 'shopping-cart' },
-        { path: '/app/sales', label: 'Ventes', icon: 'truck' },
+        { path: '/app/sales', label: 'Ventes', icon: 'tag' },
         { path: '/app/partners', label: 'Clients et fournisseurs', icon: 'users' },
         { path: '/app/market', label: 'Marché', icon: 'tag' },
         { path: '/app/tabaski', label: 'Mode Tabaski', icon: 'paw-print' },
@@ -121,7 +131,7 @@ export const ROLE_NAV_GROUPS: Record<string, NavGroup[]> = {
     {
       title: 'Finance',
       items: [
-        { path: '/app/invoices', label: 'Factures & paiements', icon: 'shield-check', badge: 'payments' },
+        { path: '/app/invoices', label: 'Factures & paiements', icon: 'file-text' },
         { path: '/app/treasury', label: 'Trésorerie', icon: 'wallet' },
         { path: '/app/receivables', label: 'Créances & dettes', icon: 'bar-chart-3' },
         { path: '/app/receipts', label: 'Lecteur de reçus', icon: 'receipt' },
@@ -135,9 +145,19 @@ export const ROLE_NAV_GROUPS: Record<string, NavGroup[]> = {
         { path: '/app/owner-reports', label: 'Rapport au propriétaire', icon: 'file-text' },
         { path: '/app/reports', label: 'Statistiques', icon: 'bar-chart-3' },
         { path: '/app/employees', label: 'Personnel', icon: 'users' },
-        { path: '/app/settings/regional', label: 'Paramètres régionaux', icon: 'settings' },
+        { path: '/app/referentials', label: 'Bâtiments et enclos', icon: 'building', query: { tab: 'buildings' } },
         { path: '/app/audit', label: 'Journal d’audit', icon: 'shield-check' },
         { path: '/app/help', label: 'Centre d’aide', icon: 'help-circle' },
+      ],
+    },
+  ],
+  COURIER: [
+    {
+      title: 'Livraisons',
+      items: [
+        { path: '/app/courier', label: 'Mes missions', icon: 'truck' },
+        { path: '/app/courier/history', label: 'Historique', icon: 'clock' },
+        { path: '/app/help', label: 'Aide', icon: 'help-circle' },
       ],
     },
   ],
@@ -147,15 +167,19 @@ export const ROLE_NAV_GROUPS: Record<string, NavGroup[]> = {
 const ROLE_TABS: Record<string, Array<[path: string, label: string]>> = {
   OWNER: [
     ['/app/spaces/owner', 'Accueil'],
-    ['/app/owner-reports', 'Rapports'],
-    ['/app/treasury', 'Argent'],
-    ['/app/animals', 'Élevage'],
+    ['/app/approvals', 'Approuver'],
+    ['/app/journal', 'Journal'],
+    ['/app/deliveries', 'Livraisons'],
   ],
   FARM_MANAGER: [
     ['/app/spaces/manager', 'Accueil'],
-    ['/app/animals', 'Élevage'],
+    ['/app/journal', 'Journal'],
+    ['/app/deliveries', 'Livraisons'],
     ['/app/eggs', 'Œufs'],
-    ['/app/milk', 'Lait'],
+  ],
+  COURIER: [
+    ['/app/courier', 'Missions'],
+    ['/app/courier/history', 'Historique'],
   ],
 };
 
@@ -167,11 +191,12 @@ export function tabsForRole(code: string): NavItem[] {
   });
 }
 
-const HOME_PRIORITY: RoleSpaceId[] = ['manager', 'owner'];
+const HOME_PRIORITY: RoleSpaceId[] = ['manager', 'owner', 'courier'];
 
 const CODE_TO_SPACE: Record<string, RoleSpaceId> = {
   FARM_MANAGER: 'manager',
   OWNER: 'owner',
+  COURIER: 'courier',
 };
 
 export function roleCodesFromMembership(m: {
@@ -248,8 +273,9 @@ export function navModeOptions(codes: string[]): Array<{
     const space = CODE_TO_SPACE[code];
     const meta = space ? ROLE_SPACE_META[space] : null;
     const hints: Record<string, string> = {
-      OWNER: 'Contrôler',
-      FARM_MANAGER: 'Diriger',
+      OWNER: 'Approuver et contrôler',
+      FARM_MANAGER: 'Gérer au quotidien',
+      COURIER: 'Livrer',
     };
     return {
       code,

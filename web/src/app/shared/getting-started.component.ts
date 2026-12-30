@@ -87,7 +87,7 @@ export class GettingStartedComponent implements OnInit {
       { key: 'milk', title: 'Saisir une traite', hint: 'Litres du matin ou du soir', link: '/app/milk', icon: 'milk', done: (c['milk'] ?? 0) > 0, allowed: has('milk.record') },
       { key: 'partners', title: 'Ajouter un client', hint: 'Avec son numéro WhatsApp', link: '/app/partners', icon: 'users', done: (c['partners'] ?? 0) > 0, allowed: has('partners.manage') },
       { key: 'cash', title: 'Ouvrir une caisse', hint: 'Caisse, banque ou compte Mobile Money', link: '/app/treasury', icon: 'wallet', done: (c['accounts'] ?? 0) > 0, allowed: has('treasury.manage') },
-      { key: 'team', title: 'Donner un accès au gérant', hint: 'Deux comptes : propriétaire et gérant', link: '/app/team', icon: 'user', done: (c['members'] ?? 0) > 1, allowed: has('users.manage') },
+      { key: 'team', title: 'Créer le compte du gérant', hint: 'Puis celui du coursier, si la ferme livre', link: '/app/team', icon: 'user', done: (c['members'] ?? 0) > 1, allowed: has('users.manage') },
       { key: 'security', title: 'Protéger votre compte', hint: 'Code par SMS ou WhatsApp à la connexion', link: '/app/profile', icon: 'shield-check', done: !!u?.two_factor_enabled, allowed: !!u?.two_factor_suggested || !!u?.two_factor_enabled },
     ];
     return all.filter((s) => s.allowed).map(({ allowed, ...s }) => s);

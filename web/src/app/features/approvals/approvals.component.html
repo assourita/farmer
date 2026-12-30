@@ -1,13 +1,59 @@
 <section class="page dash">
   <app-page-header
-    eyebrow="Pilotage / Approbations"
-    title="File d’approbation"
-    subtitle="Vous êtes le seul à approuver achats, dépenses et avances."
+    [eyebrow]="canApprove() ? 'Supervision / Approbations' : 'Pilotage / Demandes'"
+    [title]="canApprove() ? 'À approuver' : 'Demandes au propriétaire'"
+    [subtitle]="
+      canApprove()
+        ? 'Aucun achat, aucune dépense et aucun salaire ne part sans votre accord.'
+        : 'Achats, dépenses et salaires préparés, avec la réponse du propriétaire.'
+    "
   ></app-page-header>
 
-  <p class="hint" *ngIf="!canApprove()">
-    Lecture seule : seul le gérant peut approuver (règle RG-02).
-  </p>
+  <section class="card" *ngIf="spending().length">
+    <div class="card-h">
+      <h2>Dépenses, avances et salaires</h2>
+      <span class="count" *ngIf="pendingSpending().length">
+        {{ pendingSpendingTotal() | number: '1.0-0' }} FCFA en attente
+      </span>
+    </div>
+    <div class="rw" *ngFor="let s of spendingRows()">
+      <span class="tile sm" [class.amber]="s.status === 'PENDING'" [class.red]="s.status === 'REJECTED'">
+        <app-icon [name]="s.kind === 'EXPENSE' ? 'wallet' : 'users'" [size]="16"></app-icon>
+      </span>
+      <div class="rw-main">
+        <strong>{{ s.label || s.kind_label }} · {{ s.amount_xof | number: '1.0-0' }} FCFA</strong>
+        <small>
+          {{ s.kind_label }} · {{ s.requested_by_name }} le {{ s.created_at | date: 'dd/MM' }} · {{ s.account_name }}
+          (solde {{ s.account_balance_xof | number: '1.0-0' }})
+        </small>
+        <small *ngIf="s.notes">{{ s.notes }}</small>
+        <small *ngIf="s.decision_note">Réponse : {{ s.decision_note }}</small>
+      </div>
+      <div class="rw-end">
+        <ng-container *ngIf="s.status === 'PENDING'; else decided">
+          <ng-container *ngIf="canApprove(); else waiting">
+            <button type="button" class="ghost rw-act" [disabled]="busy()" (click)="refusing.set(s)">Refuser</button>
+            <button type="button" class="rw-act" [disabled]="busy()" (click)="decide(s, 'approve')">Approuver</button>
+          </ng-container>
+          <ng-template #waiting>
+            <span class="badge amber">En attente</span>
+            <button type="button" class="ghost rw-act" [disabled]="busy()" (click)="decide(s, 'cancel')">Retirer</button>
+          </ng-template>
+        </ng-container>
+        <ng-template #decided>
+          <span class="badge" [class.red]="s.status === 'REJECTED'" [class.grey]="s.status === 'CANCELLED'">
+            {{ s.status_label }}
+          </span>
+        </ng-template>
+      </div>
+    </div>
+    <button type="button" class="link" *ngIf="spending().length > pendingSpending().length" (click)="allSpending.set(!allSpending())">
+      {{ allSpending() ? 'Masquer les réponses passées' : 'Voir les réponses passées' }}
+    </button>
+    <p class="empty-line" *ngIf="!spendingRows().length">Rien en attente.</p>
+  </section>
+
+  <h2 class="part">Demandes d’achat</h2>
 
   <div class="split-detail">
     <div class="dash">
@@ -173,4 +219,16 @@
       <a class="link" routerLink="/app/purchasing">Ouvrir dans Achats</a>
     </aside>
   </div>
+
+  <app-drawer
+    title="Refuser la dépense"
+    [subtitle]="refusing()?.label || ''"
+    [open]="!!refusing()"
+    (closed)="refusing.set(null)"
+  >
+    <form class="drawer-form" *ngIf="refusing() as s" (submit)="$event.preventDefault(); decide(s, 'reject', reason.value)">
+      <label>Motif, visible par le gérant <input #reason placeholder="Ex. À reporter au mois prochain" /></label>
+      <button type="submit" class="btn-reject" [disabled]="busy()">Refuser</button>
+    </form>
+  </app-drawer>
 </section>

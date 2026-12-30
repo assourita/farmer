@@ -5,7 +5,8 @@ import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { AuthService } from '../../../core/auth.service';
 import { FarmApiService } from '../../../core/farm-api.service';
-import { EggKpi, Invoice, MilkKpi, OwnerPeriodicReport, Payment } from '../../../core/models';
+import { EggKpi, Invoice, MilkKpi, OwnerPeriodicReport, Payment, PurchaseRequest } from '../../../core/models';
+import { Mission, OperationsApiService, SpendingRequest } from '../../../core/operations-api.service';
 import {
   IconComponent,
   KpiComponent,
@@ -74,7 +75,34 @@ import { GettingStartedComponent } from '../../../shared/getting-started.compone
 })
 export class OwnerSpaceComponent implements OnInit {
   private readonly api = inject(FarmApiService);
+  private readonly ops = inject(OperationsApiService);
   readonly auth = inject(AuthService);
+  readonly missions = signal<Mission[]>([]);
+  private readonly requests = signal<PurchaseRequest[]>([]);
+  private readonly spending = signal<SpendingRequest[]>([]);
+  private readonly supplierInvoices = signal<Invoice[]>([]);
+  /** Achats, dépenses et factures qui attendent l’accord du propriétaire. */
+  readonly approvals = computed(() => [
+    ...this.spending().map((s) => ({
+      icon: s.kind === 'EXPENSE' ? 'wallet' : 'users',
+      title: s.label || s.kind_label,
+      detail: `${s.kind_label} · ${s.requested_by_name}`,
+      amount: Number(s.amount_xof),
+    })),
+    ...this.requests().map((r) => ({
+      icon: 'shopping-cart',
+      title: r.notes || r.items?.[0]?.description || r.number,
+      detail: `Achat · ${r.requested_by_name || r.number}`,
+      amount: Number(r.total_estimated_xof || 0),
+    })),
+    ...this.supplierInvoices().map((i) => ({
+      icon: 'file-text',
+      title: i.partner_name || i.number,
+      detail: `Facture ${i.number}`,
+      amount: Number(i.balance_due_xof || 0),
+    })),
+  ]);
+  readonly toApprove = computed(() => this.approvals().length);
 
 
   readonly loading = signal(true);
@@ -150,7 +178,25 @@ export class OwnerSpaceComponent implements OnInit {
     };
   }
 
+  private loadOperations(): void {
+    this.ops
+      .missions({ page_size: 10 })
+      .pipe(catchError(() => of({ results: [] as Mission[] })))
+      .subscribe((res) => this.missions.set(res.results));
+    this.ops
+      .spending({ status: 'PENDING' })
+      .pipe(catchError(() => of({ results: [] as SpendingRequest[] })))
+      .subscribe((res) => this.spending.set(res.results));
+    this.api
+      .listPurchaseRequests()
+      .pipe(catchError(() => of({ results: [] as PurchaseRequest[] })))
+      .subscribe((res) =>
+        this.requests.set(res.results.filter((r) => r.status === 'PENDING_APPROVAL'))
+      );
+  }
+
   reload(): void {
+    this.loadOperations();
     this.loading.set(true);
     forkJoin({
       report: this.api.reportsDashboard().pipe(catchError(() => of(null))),
@@ -185,6 +231,9 @@ export class OwnerSpaceComponent implements OnInit {
         );
         const open = (res.invoices.results || []).filter((i) =>
           ['ISSUED', 'PARTIALLY_PAID'].includes(i.status)
+        );
+        this.supplierInvoices.set(
+          open.filter((i) => i.invoice_type === 'SUPPLIER' && !i.payment_authorized_at)
         );
         this.invoiceCount.set(
           open.filter((i) => i.invoice_type === 'CUSTOMER').length

@@ -23,6 +23,9 @@ def ctx():
     demo = seed_demo_platform()
     plans = ensure_default_plans()
 
+    # Chaque essai part d'une ferme sans abonnement.
+    Subscription.objects.filter(farm=demo["farm"]).delete()
+
     def client(user):
         c = APIClient()
         c.force_authenticate(user)

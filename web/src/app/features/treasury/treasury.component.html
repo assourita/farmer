@@ -128,7 +128,7 @@
     [title]="drawer() === 'out' ? 'Sortie d’argent' : 'Entrée d’argent'"
     [subtitle]="
       drawer() === 'out'
-        ? 'Dépense payée hors facture. Les factures fournisseurs se paient depuis la page Factures.'
+        ? (needsApproval() ? 'Le propriétaire doit donner son accord avant la sortie. ' : 'Dépense payée hors facture. ') + 'Les factures fournisseurs se paient depuis la page Factures.'
         : 'Argent reçu hors facture. Les paiements des clients s’encaissent depuis la page Factures.'
     "
     [open]="drawer() === 'in' || drawer() === 'out'"

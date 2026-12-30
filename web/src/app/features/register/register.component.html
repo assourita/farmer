@@ -1,50 +1,25 @@
-<div class="auth-page wizard-page">
-  <aside class="auth-aside">
-    <a class="brand" routerLink="/login">
-      <span class="mark">FM</span>
-      <strong>FARM MANAGER</strong>
-    </a>
-    <div class="aside-body">
-      <p class="eyebrow">Nouvelle exploitation</p>
-      <h1>Créer une ferme</h1>
-      <p>
-        Identité, propriétaire, localisation et responsables — puis ouvrez
-        l’espace de travail. Les détails opérationnels se complètent ensuite.
-      </p>
-      <ol class="step-rail">
-        <li *ngFor="let t of [1, 2, 3, 4, 5, 6]" [class.active]="step() === t" [class.done]="step() > t">
-          <span>{{ t }}</span>
-          {{
-            t === 1
-              ? 'Général'
-              : t === 2
-                ? 'Propriétaire'
-                : t === 3
-                  ? 'Lieu'
-                  : t === 4
-                    ? 'Caractéristiques'
-                    : t === 5
-                      ? 'Comptes'
-                      : 'Régional'
-          }}
-        </li>
-      </ol>
-    </div>
-    <a routerLink="/login" class="back">← Retour à la connexion</a>
-  </aside>
-
+<div class="wizard-page">
   <section class="auth-main">
-    <div class="auth-card wizard-card">
+    <div class="auth-card wizard-card" *ngIf="done() as d">
+      <h2>Ferme {{ d.name }} créée</h2>
+      <p *ngFor="let a of d.accounts">{{ a }}</p>
+      <p class="hint">Chaque compte change son mot de passe à la première connexion.</p>
+      <div class="wizard-actions">
+        <a class="link" [routerLink]="['/platform/farms', d.id]">Ouvrir la fiche de la ferme</a>
+        <a class="link" routerLink="/platform/farms">Toutes les fermes</a>
+      </div>
+    </div>
+    <div class="auth-card wizard-card" *ngIf="!done()">
       <p class="step-meta">Étape {{ step() }} sur 6</p>
       <h2>{{ stepTitle() }}</h2>
       <p class="hint" *ngIf="step() === 1">Commençons par identifier l’exploitation.</p>
-      <p class="hint" *ngIf="step() === 2">Qui est le propriétaire légal de la ferme ?</p>
+      <p class="hint" *ngIf="step() === 2">Qui est le propriétaire de la ferme ?</p>
       <p class="hint" *ngIf="step() === 3">Où se situe l’exploitation (Mali) ?</p>
       <p class="hint" *ngIf="step() === 4">
         Optionnel — prépare les modules. Vous pourrez compléter plus tard.
       </p>
       <p class="hint" *ngIf="step() === 5">
-        Désignez propriétaire et gérant. Un même compte peut cumuler les rôles.
+        Ouvrez les comptes du propriétaire et du gérant. Le coursier s’ajoute ensuite.
       </p>
       <p class="hint" *ngIf="step() === 6">
         Défauts Mali / FCFA — modifiables ensuite.
@@ -263,7 +238,7 @@
               <input formControlName="owner_username" autocomplete="username" />
             </label>
             <label>
-              Mot de passe *
+              Mot de passe provisoire *
               <input
                 type="password"
                 formControlName="owner_password"
@@ -293,7 +268,7 @@
               <input formControlName="manager_username" />
             </label>
             <label>
-              Mot de passe *
+              Mot de passe provisoire *
               <input type="password" formControlName="manager_password" />
             </label>
             <label>
@@ -308,8 +283,8 @@
         </div>
 
         <p class="hint">
-          L’application sert au propriétaire et au gérant. Bergers, trayeuses et ouvriers
-          s’ajoutent ensuite dans « Personnel », sans compte.
+          Le propriétaire ajoute son coursier depuis « Comptes d’accès ». Les autres employés
+          n’ont pas de compte.
         </p>
       </form>
 
@@ -388,14 +363,11 @@
           (click)="finish()"
           [disabled]="loading()"
         >
-          {{ loading() ? 'Création…' : 'Créer ma ferme' }}
+          {{ loading() ? 'Création…' : 'Créer la ferme' }}
         </button>
       </div>
 
-      <p class="footer-line">
-        Déjà une ferme ?
-        <a routerLink="/login" class="link">Se connecter</a>
-      </p>
+      <p class="footer-line"><a routerLink="/platform/farms" class="link">Annuler</a></p>
     </div>
   </section>
 </div>

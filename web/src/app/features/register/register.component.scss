@@ -372,3 +372,6 @@ label {
     display: none;
   }
 }
+
+/* Affiché dans l’espace d’administration. */
+.wizard-page { color: var(--text, #1a1a1a); }

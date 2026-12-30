@@ -12,3 +12,4 @@ export { ListToolsComponent } from './list-tools.component';
 export { PagerComponent } from './pager.component';
 export * from './kpi.component';
 export * from './week-bars.component';
+export * from './quantity-input.component';

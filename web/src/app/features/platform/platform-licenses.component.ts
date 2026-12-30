@@ -1,6 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { NgFor, NgIf } from '@angular/common';
+import { DatePipe, NgFor, NgIf } from '@angular/common';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import {
@@ -15,7 +15,7 @@ import { LabelPipe } from '../../shared/label.pipe';
 @Component({
   selector: 'app-platform-licenses',
   standalone: true,
-  imports: [LabelPipe, NgIf, NgFor, ReactiveFormsModule],
+  imports: [DatePipe, LabelPipe, NgIf, NgFor, ReactiveFormsModule],
   templateUrl: './platform-licenses.component.html',
   styleUrls: ['./platform-pages.scss'],
 })
@@ -76,7 +76,7 @@ export class PlatformLicensesComponent implements OnInit {
         }
       },
       error: () => {
-        this.error.set('Impossible de charger les licences.');
+        this.error.set('Impossible de charger les abonnements.');
         this.loading.set(false);
       },
     });
@@ -89,13 +89,13 @@ export class PlatformLicensesComponent implements OnInit {
     const { farm_id, notes } = this.lifetimeForm.getRawValue();
     this.api.grantLifetime(farm_id, notes).subscribe({
       next: () => {
-        this.msg.set('Licence lifetime accordée.');
+        this.msg.set('Accès permanent accordé.');
         this.busy.set(false);
         this.reload();
       },
       error: (err) => {
         this.error.set(
-          err?.error?.detail || 'Échec de l’attribution lifetime.'
+          err?.error?.detail || 'Accès permanent refusé.'
         );
         this.busy.set(false);
       },

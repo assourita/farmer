@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { NgFor, NgIf } from '@angular/common';
 import { AuthService } from '../../core/auth.service';
 import { FarmOnboardPayload } from '../../core/models';
@@ -57,7 +57,7 @@ const STEP_TITLES = [
   'Propriétaire',
   'Localisation',
   'Caractéristiques',
-  'Propriétaire et gérant',
+  'Comptes du propriétaire et du gérant',
   'Paramètres régionaux',
 ];
 
@@ -71,7 +71,8 @@ const STEP_TITLES = [
 export class RegisterComponent {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
-  private readonly router = inject(Router);
+
+  readonly done = signal<{ id: string; name: string; accounts: string[] } | null>(null);
 
   readonly step = signal(1);
   readonly error = signal('');
@@ -338,16 +339,15 @@ export class RegisterComponent {
     this.error.set('');
     const payload = this.buildPayload();
     this.auth.onboardFarm(payload).subscribe({
-      next: () => {
-        this.auth.loadFarms().subscribe({
-          next: () => {
-            this.loading.set(false);
-            void this.router.navigateByUrl('/app');
-          },
-          error: () => {
-            this.loading.set(false);
-            void this.router.navigateByUrl('/app');
-          },
+      next: (res) => {
+        this.loading.set(false);
+        const st = this.staff.getRawValue();
+        this.done.set({
+          id: res.farm.id,
+          name: res.farm.name,
+          accounts: st.manager_same_as_owner
+            ? [`Propriétaire et gérant : ${st.owner_username}`]
+            : [`Propriétaire : ${st.owner_username}`, `Gérant : ${st.manager_username}`],
         });
       },
       error: (err) => {

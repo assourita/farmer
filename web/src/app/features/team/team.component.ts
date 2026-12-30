@@ -14,8 +14,8 @@ import { toastSignals } from '../../core/toast.service';
 import { DrawerComponent } from '../../shared/drawer.component';
 import { IconComponent } from '../../shared/icon.component';
 
-/** Les deux seuls rôles ; le propriétaire est seul à les donner. */
-const OWNER_GATED_ROLES = new Set(['OWNER', 'FARM_MANAGER']);
+/** Les trois seuls rôles ; le propriétaire est seul à les donner. */
+const OWNER_GATED_ROLES = new Set(['OWNER', 'FARM_MANAGER', 'COURIER']);
 
 @Component({
   selector: 'app-team',
@@ -61,9 +61,45 @@ export class TeamComponent implements OnInit {
   readonly draftActive = signal(true);
   readonly saving = signal(false);
 
-  readonly form = this.fb.nonNullable.group({
-    username: ['', Validators.required],
+  /** Personne nouvelle, ou compte déjà ouvert dans une autre ferme. */
+  readonly existing = signal(false);
+  readonly created = signal<{ name: string; login: string; password: string } | null>(null);
+  readonly form = this.fb.nonNullable.group({ username: ['', Validators.required] });
+  readonly accountForm = this.fb.nonNullable.group({
+    first_name: ['', Validators.required],
+    last_name: ['', Validators.required],
+    email: ['', Validators.email],
+    phone: [''],
+    role: ['FARM_MANAGER', Validators.required],
   });
+
+  openInvite(): void {
+    this.created.set(null);
+    this.existing.set(false);
+    this.accountForm.reset();
+    this.inviteOpen.set(true);
+  }
+
+  createAccount(): void {
+    if (this.accountForm.invalid || this.saving()) return;
+    const { role, ...person } = this.accountForm.getRawValue();
+    this.saving.set(true);
+    this.api.createFarmAccount({ ...person, role_codes: [role] }).subscribe({
+      next: (m) => {
+        this.saving.set(false);
+        this.created.set({
+          name: m.user_label || m.username || '',
+          login: person.email || m.username || '',
+          password: m.temporary_password,
+        });
+        this.reload();
+      },
+      error: (err) => {
+        this.saving.set(false);
+        this.error.set(apiErrorMessage(err, 'Création du compte impossible.'));
+      },
+    });
+  }
 
   readonly activeCount = computed(
     () => this.members().filter((m) => m.is_active).length
@@ -242,8 +278,11 @@ export class TeamComponent implements OnInit {
   toggleInviteRole(code: string, checked: boolean): void {
     if (!this.canToggleRole(code)) return;
     const cur = new Set(this.selectedInviteRoles());
-    if (checked) cur.add(code);
-    else cur.delete(code);
+    if (checked && code === 'COURIER') cur.clear();
+    if (checked) {
+      if (code !== 'COURIER') cur.delete('COURIER');
+      cur.add(code);
+    } else cur.delete(code);
     if (!cur.size) cur.add('FARM_MANAGER');
     this.selectedInviteRoles.set([...cur]);
   }
@@ -296,13 +335,17 @@ export class TeamComponent implements OnInit {
   toggleDraftRole(code: string, checked: boolean): void {
     if (!this.canToggleRole(code)) {
       this.error.set(
-        'Seul le propriétaire peut attribuer Propriétaire ou Gérant.'
+        'Seul le propriétaire attribue les rôles.'
       );
       return;
     }
     const cur = new Set(this.draftRoles());
-    if (checked) cur.add(code);
-    else cur.delete(code);
+    // Le coursier n’a pas d’autre rôle.
+    if (checked && code === 'COURIER') cur.clear();
+    if (checked) {
+      if (code !== 'COURIER') cur.delete('COURIER');
+      cur.add(code);
+    } else cur.delete(code);
     if (!cur.size) {
       this.error.set('Au moins un rôle est requis.');
       return;

@@ -247,6 +247,11 @@ h3 {
   color: var(--ink);
 }
 
+/* Lien sans classe : couleur de l’application plutôt que le bleu du navigateur. */
+:where(a) {
+  color: var(--accent);
+}
+
 a.link,
 .link {
   color: var(--accent);
@@ -776,6 +781,7 @@ a.with-icon {
 .btn-p {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.45rem;
   padding: 0.6rem 1.05rem;
   border-radius: var(--radius-sm);
@@ -1699,6 +1705,26 @@ a.rw-main {
       width: 100%;
       min-height: 3.25rem;
       justify-content: center;
+    }
+  }
+}
+
+/* Petit écran : le libellé passe à la ligne au lieu d’être coupé par les boutons. */
+@media (max-width: 560px) {
+  .rw {
+    flex-wrap: wrap;
+
+    .rw-main {
+      flex-basis: 60%;
+
+      strong,
+      small {
+        white-space: normal;
+      }
+    }
+
+    .rw-end {
+      margin-left: auto;
     }
   }
 }

@@ -660,6 +660,20 @@ export class FarmApiService {
     return this.http.post<FarmMembership>(`${this.api}/farms/members/`, payload);
   }
 
+  /** Compte neuf ; le mot de passe provisoire n’est renvoyé qu’une fois. */
+  createFarmAccount(payload: {
+    first_name: string;
+    last_name: string;
+    email: string;
+    phone: string;
+    role_codes: string[];
+  }) {
+    return this.http.post<FarmMembership & { temporary_password: string }>(
+      `${this.api}/farms/members/`,
+      { ...payload, create_account: true }
+    );
+  }
+
   updateFarmMember(
     id: string,
     payload: {
@@ -783,7 +797,7 @@ export class FarmApiService {
     return this.http.get<FarmSettings>(`${this.api}/farms/settings/`);
   }
 
-  updateFarmSettings(payload: Partial<FarmSettings>) {
+  updateFarmSettings(payload: Partial<FarmSettings> & { profile?: Record<string, string> }) {
     return this.http.patch<FarmSettings>(
       `${this.api}/farms/settings/`,
       payload

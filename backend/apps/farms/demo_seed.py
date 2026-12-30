@@ -30,6 +30,11 @@ from apps.partners.models import BusinessPartner
 from apps.permissions.models import Role
 from apps.permissions.services import provision_farm_roles, set_membership_roles
 from apps.species.models import Species
+from apps.subscriptions.services import (
+    create_subscription_for_farm,
+    current_subscription,
+    ensure_default_plans,
+)
 from apps.species.services import ensure_default_species_and_breeds
 from apps.tasks.models import Task
 from apps.treasury.models import CashAccount
@@ -463,6 +468,8 @@ def seed_demo_platform(
         )
 
     _seed_courier_and_journal(farm, users, employees, customer, cash)
+    if not farm.has_lifetime_license and current_subscription(farm) is None:
+        create_subscription_for_farm(farm=farm, plan=ensure_default_plans()["standard"])
 
     return {
         "farm": farm,

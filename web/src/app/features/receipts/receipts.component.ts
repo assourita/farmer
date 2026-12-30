@@ -3,6 +3,7 @@ import { DecimalPipe, NgFor, NgIf } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { apiErrorMessage } from '../../core/api-errors';
 import { AuthService } from '../../core/auth.service';
+import { pendingApproval } from '../../core/operations-api.service';
 import { FarmApiService } from '../../core/farm-api.service';
 import { CashAccount } from '../../core/models';
 import { PremiumApiService, ReceiptDraft } from '../../core/premium-api.service';
@@ -36,8 +37,11 @@ export class ReceiptsComponent implements OnInit {
   private readonly toasts = toastSignals(this.message, this.error);
   readonly categories = Object.entries(CATEGORY_LABEL);
 
-  /** Une sortie de caisse hors facture est réservée au gérant (règle de la ferme). */
-  readonly canRecord = computed(() => this.auth.canApproveFinancial());
+  /** Le gérant prépare la dépense ; elle sort de la caisse après l’accord du propriétaire. */
+  readonly canRecord = computed(() =>
+    this.auth.hasAnyPermission('treasury.manage', 'finance.approve')
+  );
+  readonly needsApproval = computed(() => !this.auth.canApproveFinancial());
 
   readonly form = this.fb.nonNullable.group({
     account_id: ['', Validators.required],
@@ -93,9 +97,12 @@ export class ReceiptsComponent implements OnInit {
         notes: v.notes,
       })
       .subscribe({
-        next: () => {
+        next: (res) => {
           this.saving.set(false);
-          this.message.set(`Dépense de ${v.amount_xof.toLocaleString('fr-FR')} FCFA enregistrée.`);
+          this.message.set(
+            pendingApproval(res)?.detail ??
+              `Dépense de ${v.amount_xof.toLocaleString('fr-FR')} FCFA enregistrée.`
+          );
           this.draft.set(null);
           this.preview.set(null);
         },

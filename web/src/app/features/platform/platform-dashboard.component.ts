@@ -26,6 +26,9 @@ export class PlatformDashboardComponent implements OnInit {
   readonly licenses = signal<PlatformLicense[]>([]);
   readonly subscriptions = signal<PlatformSubscription[]>([]);
 
+  readonly pendingPayments = signal(0);
+  readonly openTickets = signal(0);
+
   readonly activeFarms = computed(
     () => this.farms().filter((f) => f.status === 'ACTIVE').length
   );
@@ -43,6 +46,12 @@ export class PlatformDashboardComponent implements OnInit {
   );
 
   ngOnInit(): void {
+    this.api.listPayments().subscribe((list) =>
+      this.pendingPayments.set(list.filter((p) => p.status === 'PENDING').length)
+    );
+    this.api.listTickets().subscribe((list) =>
+      this.openTickets.set(list.filter((t) => !t.reply).length)
+    );
     forkJoin({
       farms: this.api.listFarms().pipe(catchError(() => of([] as PlatformFarm[]))),
       licenses: this.api

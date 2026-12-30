@@ -13,6 +13,8 @@
           <app-icon name="plus" [size]="16"></app-icon> Nouvelle opération
         </button>
         <div class="ops-menu" *ngIf="opsOpen()">
+          <a routerLink="/app/journal" [queryParams]="{ saisir: 1 }" (click)="opsOpen.set(false)">Rapport WhatsApp</a>
+          <a routerLink="/app/deliveries" [queryParams]="{ saisir: 1 }" (click)="opsOpen.set(false)">Livraison à confier</a>
           <a routerLink="/app/eggs" [queryParams]="{ saisir: 1 }" (click)="opsOpen.set(false)">Collecte d’œufs</a>
           <a routerLink="/app/milk" [queryParams]="{ saisir: 1 }" (click)="opsOpen.set(false)">Traite du lait</a>
           <a routerLink="/app/animals" (click)="opsOpen.set(false)">Nouvel animal</a>
@@ -24,8 +26,8 @@
       <a class="btn-o" routerLink="/app/reports">
         <app-icon name="file-text" [size]="16"></app-icon> Exporter
       </a>
-      <a class="btn-p" routerLink="/app/approvals" *ngIf="canApprove()">
-        <app-icon name="check" [size]="16"></app-icon> Approuver ({{ pendingApprovals().length }})
+      <a class="btn-p" routerLink="/app/journal" [queryParams]="{ saisir: 1 }">
+        <app-icon name="clipboard-list" [size]="16"></app-icon> Rapport du jour
       </a>
     </div>
   </header>
@@ -37,9 +39,9 @@
   <ng-container *ngIf="!loading() && report() as r">
     <div class="kpi-row">
       <app-kpi
-        label="À approuver"
+        label="Chez le propriétaire"
         [value]="(pendingTotal() | number: '1.0-0') + ' FCFA'"
-        [hint]="pendingApprovals().length + ' demande(s)'"
+        [hint]="pendingApprovals().length + spending().length + ' demande(s) en attente'"
         icon="check"
         tone="amber"
         link="/app/approvals"
@@ -75,6 +77,44 @@
       ></app-kpi>
     </div>
 
+    <div class="g-1-1">
+      <section class="card">
+        <div class="card-h">
+          <h2>Journal de la ferme</h2>
+          <a routerLink="/app/journal">Tout voir</a>
+        </div>
+        <a class="rw" *ngFor="let d of reports().slice(0, 4)" routerLink="/app/journal" [queryParams]="{ id: d.id }">
+          <span class="tile sm amber"><app-icon name="clipboard-list" [size]="16"></app-icon></span>
+          <span class="rw-main">
+            <strong>{{ d.reporter_name }} · {{ d.activity_label }}</strong>
+            <small>{{ d.reported_at | date: 'dd/MM HH:mm' }} · {{ d.content }}</small>
+          </span>
+          <span class="rw-end"><span class="badge amber">À vérifier</span></span>
+        </a>
+        <p class="empty-line" *ngIf="!reports().length">Aucun rapport à vérifier.</p>
+      </section>
+
+      <section class="card">
+        <div class="card-h">
+          <h2>Livraisons en cours</h2>
+          <a routerLink="/app/deliveries">Tout voir</a>
+        </div>
+        <a class="rw" *ngFor="let m of missions().slice(0, 4)" routerLink="/app/deliveries" [queryParams]="{ id: m.id }">
+          <span class="tile sm blue"><app-icon name="truck" [size]="16"></app-icon></span>
+          <span class="rw-main">
+            <strong>{{ m.customer_name }}</strong>
+            <small>{{ m.number }} · {{ m.courier_name }} · {{ m.scheduled_for | date: 'dd/MM' }}</small>
+          </span>
+          <span class="rw-end">
+            <span class="badge" [class.amber]="m.status === 'DELIVERED'" [class.blue]="m.status === 'PICKED_UP'" [class.grey]="m.status === 'ASSIGNED'">
+              {{ m.status === 'DELIVERED' ? 'À vérifier' : m.status_label }}
+            </span>
+          </span>
+        </a>
+        <p class="empty-line" *ngIf="!missions().length">Aucune livraison en cours.</p>
+      </section>
+    </div>
+
     <div class="g-2-1">
       <section class="card">
         <div class="card-h">
@@ -86,7 +126,7 @@
 
       <section class="card">
         <div class="card-h">
-          <h2>File d’approbation</h2>
+          <h2>En attente du propriétaire</h2>
           <a routerLink="/app/approvals">Tout voir</a>
         </div>
         <div class="rw" *ngFor="let req of pendingApprovals().slice(0, 4)">
@@ -101,10 +141,17 @@
             </button>
           </span>
         </div>
-        <p class="after-cash" *ngIf="pendingApprovals().length" [class.low]="cashAfter() < 0">
+        <a class="rw" *ngFor="let s of spending().slice(0, 4)" routerLink="/app/approvals">
+          <span class="tile sm amber"><app-icon name="wallet" [size]="16"></app-icon></span>
+          <span class="rw-main">
+            <strong>{{ s.label || s.kind_label }}</strong>
+            <small>{{ s.kind_label }} · {{ s.amount_xof | number: '1.0-0' }} FCFA</small>
+          </span>
+        </a>
+        <p class="after-cash" *ngIf="pendingTotal()" [class.low]="cashAfter() < 0">
           Trésorerie si tout est payé : <strong>{{ cashAfter() | number: '1.0-0' }} FCFA</strong>
         </p>
-        <p class="empty-line" *ngIf="!pendingApprovals().length">Aucune demande en attente.</p>
+        <p class="empty-line" *ngIf="!pendingTotal() && !pendingApprovals().length">Aucune demande en attente.</p>
       </section>
     </div>
 
@@ -164,7 +211,7 @@
 
       <section class="card">
         <div class="card-h">
-          <h2>Paiements à autoriser</h2>
+          <h2>Factures en attente d’accord</h2>
           <a routerLink="/app/invoices">Tout voir</a>
         </div>
         <div class="rw" *ngFor="let inv of invoicesToAuthorize().slice(0, 3)">
@@ -186,12 +233,12 @@
             </button>
           </span>
         </div>
-        <p class="empty-line" *ngIf="!invoicesToAuthorize().length">Aucune facture à autoriser.</p>
+        <p class="empty-line" *ngIf="!invoicesToAuthorize().length">Aucune facture en attente.</p>
       </section>
     </div>
 
     <div class="g-1-1">
-      <section class="card" *ngIf="canApprove()">
+      <section class="card">
         <div class="card-h">
           <h2>Demandes approuvées à commander</h2>
           <a routerLink="/app/purchasing">Achats</a>
@@ -213,7 +260,7 @@
 
       <section class="card">
         <div class="card-h">
-          <h2>Livraisons attendues</h2>
+          <h2>Réceptions attendues</h2>
           <a routerLink="/app/purchasing">Achats</a>
         </div>
         <a class="rw" *ngFor="let o of pendingReceipts()" routerLink="/app/purchasing">

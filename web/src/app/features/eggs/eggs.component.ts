@@ -2,6 +2,8 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DatePipe, DecimalPipe, NgFor, NgIf } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { EMPTY, catchError } from 'rxjs';
+import { OperationsApiService } from '../../core/operations-api.service';
 import { AuthService } from '../../core/auth.service';
 import { FarmApiService } from '../../core/farm-api.service';
 import {
@@ -48,6 +50,7 @@ export class EggsComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly fb = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
+  private readonly ops = inject(OperationsApiService);
 
   readonly gradeKeys = GRADES;
   readonly canRecord = computed(() => this.auth.hasPermission('eggs.record'));
@@ -184,7 +187,18 @@ export class EggsComponent implements OnInit {
 
   ngOnInit(): void {
     this.reload();
-    if (this.route.snapshot.queryParamMap.has('saisir') && this.canRecord()) this.open('collect');
+    const params = this.route.snapshot.queryParamMap;
+    if (params.has('saisir') && this.canRecord()) {
+      this.open('collect');
+      if (params.has('rapport')) {
+        this.form.patchValue({
+          collected_at: params.get('date') || this.form.getRawValue().collected_at,
+          unit_mode: 'EGG',
+          quantity: Number(params.get('total')) || 0,
+          broken: Number(params.get('perdu')) || 0,
+        });
+      }
+    }
   }
 
   eggsPerTray(): number {
@@ -351,6 +365,7 @@ export class EggsComponent implements OnInit {
           `Collecte OK : +${c.net_quantity} œufs en stock (brut ${c.quantity}, cassés ${c.broken})${ponte}.`
         );
         this.panel.set('');
+        this.closeReport();
         this.form.patchValue({
           quantity: 0,
           trays_count: 0,
@@ -371,6 +386,15 @@ export class EggsComponent implements OnInit {
       },
     });
   }
+
+  /** Coche les lignes du rapport d’où venait la saisie. */
+  private closeReport(): void {
+    const id = this.route.snapshot.queryParamMap.get('rapport');
+    if (!id || this.reportClosed) return;
+    this.reportClosed = true;
+    this.ops.markRecorded(id, 'EGGS', 'EGGS_BROKEN').pipe(catchError(() => EMPTY)).subscribe();
+  }
+  private reportClosed = false;
 
   submitFeed(): void {
     if (this.feedForm.invalid || !this.canFeed()) return;

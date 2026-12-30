@@ -1,0 +1,99 @@
+<section class="page dash">
+  <header class="dash-head">
+    <div>
+      <p class="eyebrow">Livraisons</p>
+      <h1>{{ history ? 'Historique' : 'Mes missions' }}</h1>
+      <p class="sub">
+        {{ history
+          ? 'Vos livraisons confirmées et ce que le gérant a clôturé.'
+          : auth.activeFarm()?.name || '' }}
+      </p>
+    </div>
+  </header>
+
+  <app-loading-state *ngIf="loading()" message="Chargement…"></app-loading-state>
+
+  <div class="missions" *ngIf="!loading()">
+    <article class="card mission" *ngFor="let m of rows()">
+      <div class="top">
+        <div>
+          <h2>{{ m.customer_name }}</h2>
+          <p class="hint">{{ m.number }} · {{ m.scheduled_for | date: 'dd/MM/yyyy' }}</p>
+        </div>
+        <span class="badge" [class.grey]="m.status === 'ASSIGNED'" [class.blue]="m.status === 'PICKED_UP'" [class.amber]="m.status === 'DELIVERED'" [class.red]="m.status === 'CANCELLED'">
+          {{ m.status_label }}
+        </span>
+      </div>
+      <p *ngIf="m.address">{{ m.address }}</p>
+      <div class="contact" *ngIf="m.contact_phone && !history">
+        <a [href]="'tel:' + m.contact_phone">Appeler {{ m.contact_phone }}</a>
+      </div>
+      <ul>
+        <li *ngFor="let l of m.lines">
+          {{ l.label }} : <strong>{{ qty(history ? l.quantity_delivered : m.status === 'PICKED_UP' ? l.quantity_picked_up : l.quantity_planned, l) }}</strong>
+          <ng-container *ngIf="history && (+l.quantity_returned || +l.quantity_lost)">
+            <br />Rapporté {{ qty(l.quantity_returned, l) }}, perdu {{ qty(l.quantity_lost, l) }}
+          </ng-container>
+        </li>
+      </ul>
+      <p class="note" *ngIf="m.instructions && !history">{{ m.instructions }}</p>
+      <p *ngIf="!history">Valeur : <strong>{{ due(m) | number: '1.0-0' }} FCFA</strong></p>
+      <p *ngIf="history && +m.cash_collected_xof">Argent remis : <strong>{{ +m.cash_collected_xof | number: '1.0-0' }} FCFA</strong></p>
+
+      <div class="go" *ngIf="!history">
+        <button type="button" class="btn-p" *ngIf="m.status === 'ASSIGNED'" (click)="start(m, 'pickup')">
+          <app-icon name="package" [size]="18"></app-icon> J’enlève les produits
+        </button>
+        <button type="button" class="btn-p" *ngIf="m.status === 'PICKED_UP'" (click)="start(m, 'deliver')">
+          <app-icon name="check" [size]="18"></app-icon> Livraison faite
+        </button>
+        <button type="button" class="btn-o" (click)="start(m, 'incident')">Signaler un incident</button>
+      </div>
+    </article>
+  </div>
+  <section class="card" *ngIf="!loading() && !rows().length">
+    <p class="empty-line">{{ history ? 'Aucune livraison passée.' : 'Aucune mission pour le moment.' }}</p>
+  </section>
+  <a routerLink="/app/courier/history" *ngIf="!history && !loading()">Voir mes livraisons passées</a>
+
+  <app-drawer
+    [title]="step() === 'pickup' ? 'Enlèvement' : step() === 'deliver' ? 'Livraison faite' : 'Signaler un incident'"
+    [subtitle]="current()?.customer_name || ''"
+    [open]="!!step()"
+    (closed)="step.set(null)"
+  >
+    <form class="drawer-form" *ngIf="step()" (submit)="$event.preventDefault(); send()">
+      <ng-container *ngIf="step() === 'pickup'">
+        <p class="hint">Comptez avant de partir : le stock de la ferme diminue de cette quantité.</p>
+        <div class="entry" *ngFor="let e of entries(); let i = index; trackBy: byIndex">
+          <p class="field-title">{{ e.line.label }} · prévu {{ qty(e.line.quantity_planned, e.line) }}</p>
+          <app-quantity-input [productType]="e.line.product_type" [unit]="e.line.unit" [perTray]="regional.eggsPerTray()" [value]="e.quantity" [label]="e.line.label" (valueChange)="set(i, { quantity: $event })"></app-quantity-input>
+        </div>
+      </ng-container>
+
+      <ng-container *ngIf="step() === 'deliver'">
+        <div class="entry" *ngFor="let e of entries(); let i = index; trackBy: byIndex">
+          <p class="field-title">{{ e.line.label }} · remis au client</p>
+          <app-quantity-input [productType]="e.line.product_type" [unit]="e.line.unit" [perTray]="regional.eggsPerTray()" [value]="e.quantity" label="Remis" (valueChange)="set(i, { quantity: $event })"></app-quantity-input>
+          <p class="field-title">Cassé ou perdu</p>
+          <app-quantity-input [productType]="e.line.product_type" [unit]="e.line.unit" [perTray]="regional.eggsPerTray()" [value]="e.lost" label="Perdu" (valueChange)="set(i, { lost: $event })"></app-quantity-input>
+          <label *ngIf="e.lost > 0">Cause de la perte <input [value]="e.reason" (input)="set(i, { reason: $any($event.target).value })" placeholder="Ex. Casse sur la route" /></label>
+          <p class="hint" [class.error]="back(e) < 0">
+            {{ back(e) < 0 ? 'Vous dépassez la quantité enlevée.' : 'À rapporter à la ferme : ' + qty(back(e), e.line) }}
+          </p>
+        </div>
+        <label>Reçu par <input [value]="receiver()" (input)="receiver.set($any($event.target).value)" placeholder="Nom de la personne" /></label>
+        <label>Argent encaissé (FCFA) <input inputmode="numeric" [value]="cash()" (input)="cash.set($any($event.target).value)" placeholder="0" /></label>
+      </ng-container>
+
+      <label>
+        {{ step() === 'incident' ? 'Que s’est-il passé ?' : 'Observation' }}
+        <textarea rows="3" [value]="note()" (input)="note.set($any($event.target).value)"></textarea>
+      </label>
+      <label *ngIf="step() !== 'pickup'">Photo <input type="file" accept="image/*" capture="environment" (change)="pickPhoto($event)" /></label>
+      <button type="submit" class="btn-p" [disabled]="invalid()">
+        {{ saving() ? 'Envoi…' : step() === 'pickup' ? 'Je pars avec ces produits' : step() === 'deliver' ? 'Confirmer la livraison' : 'Envoyer au gérant' }}
+      </button>
+    </form>
+  </app-drawer>
+</section>

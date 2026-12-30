@@ -1,0 +1,52 @@
+.acts { flex-wrap: wrap; }
+
+.lines-edit { display: grid; gap: 0.75rem; }
+
+.line-edit {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+
+  .line-foot { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem; }
+  .price { width: 7rem; }
+}
+
+.qties { width: 100%; font-size: 0.86rem; }
+.qties td, .qties th { padding: 0.4rem 0.3rem; }
+
+.kv {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.88rem;
+
+  span { color: var(--muted); }
+  strong { text-align: right; }
+}
+
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+
+  li {
+    border-left: 3px solid var(--line);
+    padding-left: 0.75rem;
+    font-size: 0.88rem;
+  }
+  li.incident { border-color: #dc2626; }
+  small { display: block; color: var(--muted); }
+  p { margin: 0.2rem 0 0; }
+  img { margin-top: 0.4rem; max-width: 100%; max-height: 14rem; border-radius: 0.5rem; }
+}
+
+.detail { display: grid; gap: 1rem; }
+.foot { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+
+.by { display: block; color: var(--muted); }

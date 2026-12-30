@@ -1,9 +1,9 @@
 <div class="platform-shell">
   <aside class="platform-nav">
     <div class="brand">
-      <span class="mark">SA</span>
+      <span class="mark">FM</span>
       <div>
-        <strong>Super-admin</strong>
+        <strong>Administration</strong>
         <small>Plateforme FARM MANAGER</small>
       </div>
     </div>
@@ -11,8 +11,11 @@
       <a routerLink="/platform" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
         Vue d’ensemble
       </a>
-      <a routerLink="/platform/farms" routerLinkActive="active">Exploitations</a>
-      <a routerLink="/platform/licenses" routerLinkActive="active">Licences</a>
+      <a routerLink="/platform/farms" routerLinkActive="active">Fermes</a>
+      <a routerLink="/platform/payments" routerLinkActive="active">Paiements</a>
+      <a routerLink="/platform/licenses" routerLinkActive="active">Abonnements</a>
+      <a routerLink="/platform/plans" routerLinkActive="active">Formules et prix</a>
+      <a routerLink="/platform/tickets" routerLinkActive="active">Demandes d’aide</a>
     </nav>
     <div class="nav-foot">
       <p class="who" *ngIf="auth.user() as u">

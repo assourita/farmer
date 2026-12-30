@@ -2,6 +2,7 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DatePipe, DecimalPipe, NgFor, NgIf } from '@angular/common';
 import { AuthService } from '../../core/auth.service';
+import { pendingApproval } from '../../core/operations-api.service';
 import { CsvColumn } from '../../core/csv';
 import { FarmApiService } from '../../core/farm-api.service';
 import { ListStore } from '../../core/list-store';
@@ -44,8 +45,11 @@ export class TreasuryComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
 
   readonly canManage = computed(() => this.auth.hasPermission('treasury.manage'));
-  /** Sortie hors facture : gérant uniquement (le serveur applique la même règle). */
-  readonly canPayOut = computed(() => this.auth.canApproveFinancial());
+  /** Le gérant prépare la dépense ; elle sort de la caisse après l’accord du propriétaire. */
+  readonly canPayOut = computed(() =>
+    this.auth.hasAnyPermission('treasury.manage', 'finance.approve')
+  );
+  readonly needsApproval = computed(() => !this.auth.canApproveFinancial());
 
   readonly accounts = signal<CashAccount[]>([]);
   readonly journal = new ListStore<TreasuryTransaction>((q) =>
@@ -101,7 +105,12 @@ export class TreasuryComponent implements OnInit {
   reload(): void {
     this.journal.reload();
     this.api.listCashAccounts().subscribe({
-      next: (res) => this.accounts.set(res.results),
+      next: (res) => {
+        this.accounts.set(res.results);
+        if (!this.moveForm.value.account_id) {
+          this.moveForm.patchValue({ account_id: res.results[0]?.id ?? '' });
+        }
+      },
       error: () => this.error.set('Chargement des comptes impossible.'),
     });
   }
@@ -127,7 +136,11 @@ export class TreasuryComponent implements OnInit {
     this.api
       .createTreasuryMovement({ ...this.moveForm.getRawValue(), tx_type: kind === 'in' ? 'IN' : 'OUT' })
       .subscribe({
-        next: () => this.done(kind === 'in' ? 'Entrée enregistrée.' : 'Sortie enregistrée.'),
+        next: (res) =>
+          this.done(
+            pendingApproval(res)?.detail ??
+              (kind === 'in' ? 'Entrée enregistrée.' : 'Sortie enregistrée.')
+          ),
         error: (e) => this.failed(e?.error?.detail || 'Opération refusée.'),
       });
   }

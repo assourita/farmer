@@ -1,0 +1,272 @@
+<section class="page dash">
+  <header class="dash-head">
+    <div>
+      <p class="eyebrow">Commerce / Livraisons</p>
+      <h1>Livraisons du coursier</h1>
+      <p class="sub">
+        {{ canManage()
+          ? 'Vous confiez la livraison, le coursier la confirme, vous vérifiez et clôturez.'
+          : 'Suivi des missions du coursier : livré, rapporté, perdu et encaissé.' }}
+      </p>
+    </div>
+    <div class="acts">
+      <button type="button" class="btn-o" (click)="exportCsv()" [disabled]="!rows().length">
+        <app-icon name="file-text" [size]="16"></app-icon> Exporter
+      </button>
+      <button type="button" class="btn-p" *ngIf="canManage()" (click)="openCreate()">
+        <app-icon name="plus" [size]="16"></app-icon> Nouvelle livraison
+      </button>
+    </div>
+  </header>
+
+  <app-loading-state *ngIf="loading()" message="Chargement…"></app-loading-state>
+
+  <ng-container *ngIf="!loading()">
+    <div class="kpi-row">
+      <app-kpi label="En cours" [value]="counts().open" hint="À enlever ou en route" icon="truck" tone="blue"></app-kpi>
+      <app-kpi label="À vérifier" [value]="counts().check" hint="Livrées, non clôturées" icon="check" tone="amber"></app-kpi>
+      <app-kpi label="Livré sur 30 jours" [value]="+(summary()?.delivered_xof ?? 0) | number: '1.0-0'" hint="FCFA" icon="wallet"></app-kpi>
+      <app-kpi label="Pertes sur 30 jours" [value]="+(summary()?.lost_xof ?? 0) | number: '1.0-0'" hint="FCFA, casse et manquants" icon="alert-triangle" tone="red"></app-kpi>
+    </div>
+
+    <nav class="utabs" aria-label="Livraisons">
+      <button type="button" [class.active]="tab() === 'check'" (click)="tab.set('check')">À vérifier <span class="count">{{ counts().check }}</span></button>
+      <button type="button" [class.active]="tab() === 'open'" (click)="tab.set('open')">En cours <span class="count">{{ counts().open }}</span></button>
+      <button type="button" [class.active]="tab() === 'closed'" (click)="tab.set('closed')">Clôturées <span class="count">{{ counts().closed }}</span></button>
+      <button type="button" [class.active]="tab() === 'all'" (click)="tab.set('all')">Toutes <span class="count">{{ counts().all }}</span></button>
+    </nav>
+
+    <div class="table-wrap">
+      <table class="stack" *ngIf="rows().length; else none">
+        <thead>
+          <tr>
+            <th>N°</th>
+            <th>Prévue le</th>
+            <th>Client et coursier</th>
+            <th>Produits</th>
+            <th class="num">Montant (FCFA)</th>
+            <th>Statut</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let m of rows()" class="clickable" tabindex="0" (click)="open(m)" (keydown.enter)="open(m)">
+            <td data-label="N°"><strong>{{ m.number }}</strong></td>
+            <td data-label="Prévue le">{{ m.scheduled_for | date: 'dd/MM/yyyy' }}</td>
+            <td data-label="Client">{{ m.customer_name }}<small class="by">par {{ m.courier_name }}</small></td>
+            <td data-label="Produits">{{ content(m) }}</td>
+            <td data-label="Montant (FCFA)" class="num">{{ amount(m) | number: '1.0-0' }}</td>
+            <td data-label="Statut">
+              <span class="badge {{ tone(m) }}">{{ statusText(m) }}</span>
+              <span class="badge red" *ngIf="m.has_incident">Incident</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <ng-template #none>
+        <app-empty-state message="Aucune livraison dans cette liste."></app-empty-state>
+      </ng-template>
+    </div>
+
+    <section class="card" *ngIf="summary()?.couriers?.length">
+      <div class="card-h"><h2>Par coursier · 30 jours</h2></div>
+      <div class="rw" *ngFor="let c of summary()!.couriers">
+        <span class="tile sm"><app-icon name="user" [size]="16"></app-icon></span>
+        <span class="rw-main">
+          <strong>{{ c.name }}</strong>
+          <small>
+            {{ c.missions }} livraison(s), {{ c.open }} en cours · rapporté {{ +c.returned_xof | number: '1.0-0' }} · perdu
+            {{ +c.lost_xof | number: '1.0-0' }} FCFA
+          </small>
+        </span>
+        <span class="rw-end">{{ +c.delivered_xof | number: '1.0-0' }} FCFA</span>
+      </div>
+    </section>
+  </ng-container>
+
+  <!-- Détail, vérification et clôture -->
+  <app-drawer
+    [title]="selected()?.number ? 'Livraison ' + selected()!.number : 'Livraison'"
+    [subtitle]="selected()?.customer_name || ''"
+    [open]="!!selected()"
+    (closed)="selectedId.set(null)"
+  >
+    <div class="detail" *ngIf="selected() as m">
+      <div>
+        <div class="kv"><span>Statut</span><strong>{{ statusText(m) }}</strong></div>
+        <div class="kv"><span>Coursier</span><strong>{{ m.courier_name }}</strong></div>
+        <div class="kv"><span>Prévue le</span><strong>{{ m.scheduled_for | date: 'dd/MM/yyyy' }}</strong></div>
+        <div class="kv" *ngIf="m.address"><span>Adresse</span><strong>{{ m.address }}</strong></div>
+        <div class="kv" *ngIf="m.contact_phone"><span>Téléphone</span><strong><a [href]="'tel:' + m.contact_phone">{{ m.contact_phone }}</a></strong></div>
+        <div class="kv" *ngIf="m.receiver_name"><span>Reçue par</span><strong>{{ m.receiver_name }}</strong></div>
+        <div class="kv" *ngIf="+m.cash_collected_xof"><span>Argent encaissé</span><strong>{{ +m.cash_collected_xof | number: '1.0-0' }} FCFA</strong></div>
+        <div class="kv" *ngIf="m.invoice_number"><span>Facture</span><strong><a routerLink="/app/invoices">{{ m.invoice_number }}</a></strong></div>
+      </div>
+
+      <ng-container *ngIf="!closing()">
+        <div class="table-wrap">
+          <table class="qties">
+            <thead><tr><th>Produit</th><th>Prévu</th><th>Livré</th><th>Rapporté</th><th>Perdu</th></tr></thead>
+            <tbody>
+              <tr *ngFor="let l of m.lines">
+                <td><strong>{{ l.label }}</strong><small *ngIf="l.loss_reason"><br />{{ l.loss_reason }}</small></td>
+                <td>{{ qty(l.quantity_planned, l) }}</td>
+                <td>{{ m.delivered_at ? qty(l.quantity_delivered, l) : '—' }}</td>
+                <td>{{ m.delivered_at ? qty(l.quantity_returned, l) : '—' }}</td>
+                <td>{{ m.delivered_at ? qty(l.quantity_lost, l) : '—' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="foot" *ngIf="canManage()">
+          <button type="button" class="btn-p" *ngIf="m.status === 'DELIVERED'" (click)="startClose(m)">Vérifier et clôturer</button>
+          <button
+            type="button"
+            class="btn-o"
+            *ngIf="(m.status === 'ASSIGNED' || m.status === 'PICKED_UP') && !cancelling()"
+            (click)="cancelling.set(true)"
+          >
+            Annuler la livraison
+          </button>
+        </div>
+        <form class="drawer-form" *ngIf="cancelling()" (submit)="$event.preventDefault(); cancel(m, why.value)">
+          <label>Motif <input #why placeholder="Ex. Client absent" /></label>
+          <p class="hint" *ngIf="m.status === 'PICKED_UP'">Les produits enlevés reviennent en stock.</p>
+          <div class="foot">
+            <button type="submit" [disabled]="saving()">Confirmer l’annulation</button>
+            <button type="button" class="ghost" (click)="cancelling.set(false)">Retour</button>
+          </div>
+        </form>
+      </ng-container>
+
+      <form class="drawer-form" *ngIf="closing() as lines" [formGroup]="closeForm" (ngSubmit)="close(m)">
+        <p class="hint">Comptez ce qui revient à la ferme, puis corrigez si besoin.</p>
+        <div class="line-edit" *ngFor="let l of lines; let i = index; trackBy: byIndex">
+          <strong>{{ l.line.label }} · {{ qty(l.line.quantity_picked_up, l.line) }} enlevés</strong>
+          <div class="line-foot">
+            <div>
+              <p class="field-title">Livré</p>
+              <app-quantity-input
+                [productType]="l.line.product_type"
+                [unit]="l.line.unit"
+                [perTray]="regional.eggsPerTray()"
+                [value]="l.delivered"
+                label="Livré"
+                (valueChange)="setClose(i, { delivered: $event })"
+              ></app-quantity-input>
+            </div>
+            <div>
+              <p class="field-title">Perdu ou cassé</p>
+              <app-quantity-input
+                [productType]="l.line.product_type"
+                [unit]="l.line.unit"
+                [perTray]="regional.eggsPerTray()"
+                [value]="l.lost"
+                label="Perdu"
+                (valueChange)="setClose(i, { lost: $event })"
+              ></app-quantity-input>
+            </div>
+          </div>
+          <p class="hint" [class.error]="returned(l) < 0">
+            {{ returned(l) < 0 ? 'Livré et perdu dépassent la quantité enlevée.' : 'Retour en stock : ' + qty(returned(l), l.line) }}
+          </p>
+        </div>
+        <label>Argent remis par le coursier (FCFA) <input inputmode="numeric" formControlName="cash_received_xof" placeholder="0" /></label>
+        <div class="two" *ngIf="+closeForm.value.cash_received_xof!">
+          <label>
+            Mode
+            <select formControlName="method">
+              <option value="CASH">Espèces</option>
+              <option value="MOBILE_MONEY">Orange Money / Moov Money</option>
+              <option value="BANK_TRANSFER">Banque</option>
+            </select>
+          </label>
+          <label>
+            Caisse
+            <select formControlName="cash_account">
+              <option *ngFor="let a of accounts()" [value]="a.id">{{ a.name }}</option>
+            </select>
+          </label>
+        </div>
+        <label>Observation <input formControlName="note" /></label>
+        <div class="foot">
+          <button type="submit" [disabled]="saving() || closeInvalid()">{{ saving() ? 'Clôture…' : 'Clôturer la livraison' }}</button>
+          <button type="button" class="ghost" (click)="closing.set(null)">Retour</button>
+        </div>
+      </form>
+
+      <div>
+        <p class="field-title">Historique</p>
+        <ul class="timeline">
+          <li *ngFor="let e of m.events" [class.incident]="e.kind === 'INCIDENT'">
+            <strong>{{ e.kind_label }}</strong>
+            <small>{{ e.happened_at | date: 'dd/MM/yyyy HH:mm' }} · {{ e.user_name }}</small>
+            <p *ngIf="e.note">{{ e.note }}</p>
+            <a *ngIf="e.photo" [href]="e.photo" target="_blank" rel="noopener"><img [src]="e.photo" alt="Photo jointe par le coursier" /></a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </app-drawer>
+
+  <!-- Nouvelle livraison -->
+  <app-drawer title="Nouvelle livraison" subtitle="Le coursier la reçoit sur son téléphone" [open]="creating()" (closed)="creating.set(false)">
+    <p class="hint" *ngIf="!couriers().length">
+      Aucun coursier dans cette ferme. Le propriétaire crée son compte dans « Comptes d’accès ».
+    </p>
+    <form class="drawer-form" *ngIf="couriers().length" [formGroup]="form" (ngSubmit)="create()">
+      <div class="two">
+        <label>
+          Coursier
+          <select formControlName="courier">
+            <option *ngFor="let c of couriers()" [value]="c.id">{{ c.name }}</option>
+          </select>
+        </label>
+        <label>Date <input type="date" formControlName="scheduled_for" /></label>
+      </div>
+      <label *ngIf="orders().length">
+        Commande déjà prise
+        <select formControlName="sales_order">
+          <option value="">Aucune, je choisis les produits</option>
+          <option *ngFor="let o of orders()" [value]="o.id">{{ o.number }} · {{ o.customer_name }} · {{ +o.total_xof | number: '1.0-0' }} FCFA</option>
+        </select>
+      </label>
+
+      <ng-container *ngIf="!form.value.sales_order">
+        <label>
+          Client
+          <select formControlName="customer" (change)="pickCustomer($any($event.target).value)">
+            <option value="">Choisir un client…</option>
+            <option *ngFor="let c of customers()" [value]="c.id">{{ c.name }}</option>
+          </select>
+        </label>
+        <div class="lines-edit">
+          <div class="line-edit" *ngFor="let l of draft(); let i = index; trackBy: byIndex">
+            <select aria-label="Produit" [value]="l.product" (change)="pickProduct(i, $any($event.target).value)">
+              <option value="">Produit…</option>
+              <option *ngFor="let p of products()" [value]="p.id" [selected]="p.id === l.product">{{ p.name }}</option>
+            </select>
+            <div class="line-foot" *ngIf="product(l.product) as p">
+              <app-quantity-input
+                [productType]="p.product_type"
+                [unit]="p.unit"
+                [perTray]="regional.eggsPerTray()"
+                [value]="l.quantity"
+                (valueChange)="setLine(i, { quantity: $event })"
+              ></app-quantity-input>
+              <label class="price">Prix par {{ p.unit }} <input inputmode="numeric" [value]="l.price" (input)="setLine(i, { price: $any($event.target).value })" /></label>
+              <button type="button" class="ghost" *ngIf="draft().length > 1" (click)="removeLine(i)">Retirer</button>
+            </div>
+          </div>
+          <button type="button" class="ghost" (click)="addLine()">Ajouter un produit</button>
+        </div>
+        <p class="hint">Total : <strong>{{ draftTotal() | number: '1.0-0' }} FCFA</strong></p>
+      </ng-container>
+
+      <label>Adresse de livraison <input formControlName="address" placeholder="Quartier, repère" /></label>
+      <label>Téléphone du client <input formControlName="contact_phone" inputmode="tel" /></label>
+      <label>Consignes <input formControlName="instructions" placeholder="Ex. Encaisser à la livraison" /></label>
+      <button type="submit" class="btn-p" [disabled]="!canCreate()">{{ saving() ? 'Envoi…' : 'Confier la livraison' }}</button>
+    </form>
+  </app-drawer>
+</section>

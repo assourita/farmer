@@ -1,0 +1,143 @@
+<section class="page dash">
+  <header class="dash-head">
+    <div>
+      <p class="eyebrow">Pilotage / Journal</p>
+      <h1>Journal de la ferme</h1>
+      <p class="sub">
+        {{ canRecord()
+          ? 'Collez les rapports du groupe WhatsApp, vérifiez-les, puis reportez les chiffres.'
+          : 'Rapports quotidiens des employés, saisis et vérifiés par le gérant.' }}
+      </p>
+    </div>
+    <div class="acts">
+      <button type="button" class="btn-o" (click)="exportCsv()" [disabled]="!reports().length">
+        <app-icon name="file-text" [size]="16"></app-icon> Exporter
+      </button>
+      <button type="button" class="btn-p" *ngIf="canRecord()" (click)="openEntry()">
+        <app-icon name="plus" [size]="16"></app-icon> Nouveau rapport
+      </button>
+    </div>
+  </header>
+
+  <div class="filters-row">
+    <input type="search" placeholder="Rechercher un mot, un employé…" aria-label="Rechercher" [value]="query()" (change)="query.set($any($event.target).value); reload()" />
+    <select aria-label="Statut" [value]="status()" (change)="status.set($any($event.target).value); reload()">
+      <option value="">Tous les statuts</option>
+      <option value="TO_CHECK">À vérifier</option>
+      <option value="VALIDATED">Validés</option>
+      <option value="CORRECTED">Corrigés</option>
+    </select>
+    <select aria-label="Activité" [value]="activity()" (change)="activity.set($any($event.target).value); reload()">
+      <option value="">Toutes les activités</option>
+      <option *ngFor="let a of activities" [value]="a[0]">{{ a[1] }}</option>
+    </select>
+    <input type="date" aria-label="Jour" [value]="day()" (change)="day.set($any($event.target).value); reload()" />
+  </div>
+
+  <app-loading-state *ngIf="loading()" message="Chargement…"></app-loading-state>
+
+  <div class="reports" *ngIf="!loading()">
+    <button type="button" class="report" *ngFor="let r of reports()" [class.on]="selected()?.id === r.id" (click)="open(r)">
+      <span class="top">
+        <strong>{{ r.reporter_name }} · {{ r.activity_label }}</strong>
+        <span class="badge {{ tone(r) }}">{{ r.status_label }}</span>
+      </span>
+      <span class="text">{{ r.content }}</span>
+      <small>
+        {{ r.reported_at | date: 'dd/MM/yyyy HH:mm' }} · {{ r.source_label }} · saisi par {{ r.entered_by_name }}{{ r.photo ? ' · photo' : '' }}
+      </small>
+    </button>
+    <app-empty-state *ngIf="!reports().length" message="Aucun rapport pour ce filtre."></app-empty-state>
+    <p class="hint" *ngIf="total() > reports().length">{{ reports().length }} rapports affichés sur {{ total() }}. Affinez avec les filtres.</p>
+  </div>
+
+  <app-drawer
+    [title]="selected()?.reporter_name || 'Rapport'"
+    [subtitle]="selected() ? selected()!.activity_label + ' · ' + (selected()!.reported_at | date: 'dd/MM/yyyy HH:mm') : ''"
+    [open]="!!selected()"
+    (closed)="selected.set(null)"
+  >
+    <div class="detail" *ngIf="selected() as r">
+      <span><span class="badge {{ tone(r) }}">{{ r.status_label }}</span></span>
+      <p class="full-text" *ngIf="!correcting()">{{ r.content }}</p>
+      <a *ngIf="r.photo" [href]="r.photo" target="_blank" rel="noopener"><img [src]="r.photo" alt="Photo jointe au rapport" /></a>
+
+      <div class="foot" *ngIf="canRecord() && !correcting()">
+        <button type="button" class="btn-p" *ngIf="r.status === 'TO_CHECK'" [disabled]="saving()" (click)="check(r)">Valider</button>
+        <button type="button" class="btn-o" (click)="correcting.set(true)">Corriger</button>
+      </div>
+      <form class="drawer-form" *ngIf="correcting()" (submit)="$event.preventDefault(); check(r, text.value, why.value)">
+        <label>Texte corrigé <textarea #text rows="6" [value]="r.content"></textarea></label>
+        <label>Motif <input #why placeholder="Ex. Recompté avec Moussa" /></label>
+        <div class="foot">
+          <button type="submit" [disabled]="saving()">Enregistrer la correction</button>
+          <button type="button" class="ghost" (click)="correcting.set(false)">Retour</button>
+        </div>
+      </form>
+
+      <div class="found" *ngIf="r.items.length">
+        <p class="field-title">Chiffres du rapport</p>
+        <div class="found-row" *ngFor="let i of r.items">
+          <span>{{ i.label }} : <strong>{{ +i.quantity | number: '1.0-2' }} {{ unit(i.quantity, i.unit) }}</strong></span>
+          <span *ngIf="i.recorded"><span class="badge">Reporté</span></span>
+          <span *ngIf="!i.recorded && canRecord()">
+            <a class="link" *ngIf="target(i) as t" [routerLink]="t.link" [queryParams]="prefill(r, i)">{{ t.label }}</a>
+            <button type="button" class="ghost small-btn" (click)="markDone(r, i)">Déjà fait</button>
+          </span>
+        </div>
+      </div>
+
+      <div *ngIf="r.changes.length">
+        <p class="field-title">Historique</p>
+        <ul class="history">
+          <li *ngFor="let c of r.changes">
+            <strong>{{ c.status_label }}</strong> par {{ c.user_name }}, {{ c.created_at | date: 'dd/MM/yyyy HH:mm' }}
+            <small *ngIf="c.note">{{ c.note }}</small>
+            <small *ngIf="c.previous_content">Avant : {{ c.previous_content }}</small>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </app-drawer>
+
+  <app-drawer title="Nouveau rapport" subtitle="Collez le message du groupe ou écrivez-le" [open]="entering()" (closed)="entering.set(false)">
+    <form class="drawer-form" [formGroup]="form" (ngSubmit)="save()">
+      <label>
+        Message de l’employé
+        <textarea rows="7" formControlName="content" placeholder="Œufs collectés : 145&#10;Œufs cassés : 4&#10;Poules malades : 2&#10;Aliment restant : 3 sacs"></textarea>
+      </label>
+      <div class="sp-box" *ngIf="preview().length">
+        <small>Chiffres reconnus</small>
+        <div *ngFor="let i of preview()">{{ i.label }} : <strong>{{ +i.quantity | number: '1.0-2' }} {{ unit(i.quantity, i.unit) }}</strong></div>
+      </div>
+      <label>
+        Employé
+        <select formControlName="employee">
+          <option value="">Autre personne…</option>
+          <option *ngFor="let e of employees()" [value]="e.id">{{ e.full_name }}</option>
+        </select>
+      </label>
+      <label *ngIf="!form.value.employee">Nom <input formControlName="reporter_name" placeholder="Ex. Moussa" /></label>
+      <div class="two">
+        <label>Reçu le <input type="datetime-local" formControlName="reported_at" /></label>
+        <label>
+          Origine
+          <select formControlName="source">
+            <option value="WHATSAPP">Groupe WhatsApp</option>
+            <option value="PHONE">Appel</option>
+            <option value="ORAL">De vive voix</option>
+          </select>
+        </label>
+      </div>
+      <label>
+        Activité
+        <select formControlName="activity">
+          <option value="">Selon le message</option>
+          <option *ngFor="let a of activities" [value]="a[0]">{{ a[1] }}</option>
+        </select>
+      </label>
+      <label>Photo, si nécessaire <input type="file" accept="image/*" (change)="pickPhoto($event)" /></label>
+      <button type="submit" class="btn-p" [disabled]="!canSave()">{{ saving() ? 'Enregistrement…' : 'Enregistrer le rapport' }}</button>
+    </form>
+  </app-drawer>
+</section>

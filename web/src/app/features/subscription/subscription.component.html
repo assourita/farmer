@@ -1,0 +1,70 @@
+<section class="page dash">
+  <header class="dash-head">
+    <div>
+      <p class="eyebrow">Administration / Abonnement</p>
+      <h1>Abonnement</h1>
+      <p class="sub">{{ data()?.farm_name || 'Votre ferme' }} : formule en cours, renouvellement et paiements.</p>
+    </div>
+  </header>
+
+  <app-loading-state *ngIf="loading()" message="Chargement…"></app-loading-state>
+
+  <ng-container *ngIf="data() as d">
+    <div class="kpi-row">
+      <app-kpi label="Accès" [value]="d.farm_status === 'SUSPENDED' ? 'Suspendu' : d.has_access ? 'Ouvert' : 'À régulariser'" [hint]="d.farm_status === 'SUSPENDED' ? 'Consultation seule' : d.has_access ? 'Toutes les fonctions' : 'Aucun abonnement en cours'" icon="shield-check" [tone]="d.farm_status === 'SUSPENDED' ? 'red' : d.has_access ? '' : 'amber'"></app-kpi>
+      <app-kpi label="Formule" [value]="d.lifetime ? 'Permanente' : d.subscription?.plan?.name || 'Aucune'" [hint]="d.lifetime ? 'Sans échéance' : ((d.subscription?.status || '') | label)" icon="layers" tone="blue"></app-kpi>
+      <app-kpi label="Échéance" [value]="d.lifetime || !endsAt() ? '—' : (endsAt() | date: 'dd/MM/yyyy')" [hint]="daysLeft() === null || d.lifetime ? '' : daysLeft()! >= 0 ? daysLeft() + ' jour(s) restants' : 'Dépassée'" icon="calendar" tone="amber"></app-kpi>
+    </div>
+
+    <p class="hint" *ngIf="waiting() as w">
+      Votre paiement de {{ +w.amount_xof | number: '1.0-0' }} FCFA déclaré le {{ w.created_at | date: 'dd/MM/yyyy' }} attend sa confirmation.
+    </p>
+
+    <section class="card" *ngIf="!d.lifetime">
+      <div class="card-h"><h2>Renouveler ou changer de formule</h2></div>
+      <div class="rw" *ngFor="let p of d.plans">
+        <span class="tile sm"><app-icon name="layers" [size]="16"></app-icon></span>
+        <span class="rw-main">
+          <strong>{{ p.name }}</strong>
+          <small>{{ p.description || limits(p) }}</small>
+        </span>
+        <span class="rw-end">
+          {{ +p.price_xof | number: '1.0-0' }} FCFA {{ period(p) }}
+          <button type="button" class="rw-act" [disabled]="!!waiting()" (click)="choose(p)">Choisir</button>
+        </span>
+      </div>
+      <p class="empty-line" *ngIf="!d.plans.length">Aucune formule proposée. <a routerLink="/app/support">Écrire au support</a></p>
+    </section>
+
+    <section class="card">
+      <div class="card-h"><h2>Paiements</h2></div>
+      <div class="rw" *ngFor="let p of d.payments">
+        <span class="tile sm"><app-icon name="receipt" [size]="16"></app-icon></span>
+        <span class="rw-main">
+          <strong>{{ p.plan_name || 'Abonnement' }}</strong>
+          <small>{{ p.created_at | date: 'dd/MM/yyyy' }} · {{ p.method_label }}{{ p.reference ? ' · réf. ' + p.reference : '' }}</small>
+        </span>
+        <span class="rw-end">{{ +p.amount_xof | number: '1.0-0' }} FCFA <span class="badge {{ tone(p) }}">{{ p.status_label }}</span></span>
+      </div>
+      <p class="empty-line" *ngIf="!d.payments.length">Aucun paiement enregistré.</p>
+    </section>
+  </ng-container>
+
+  <app-drawer title="Payer l’abonnement" [subtitle]="chosen()?.name || ''" [open]="!!chosen()" (closed)="chosen.set(null)">
+    <form class="drawer-form" *ngIf="chosen() as p" [formGroup]="form" (ngSubmit)="pay(p)">
+      <label>Nombre de périodes <input type="number" min="1" max="24" formControlName="periods" /></label>
+      <label>
+        Payé par
+        <select formControlName="method">
+          <option value="MOBILE_MONEY">Orange Money / Moov Money</option>
+          <option value="CASH">Espèces</option>
+          <option value="BANK_TRANSFER">Virement bancaire</option>
+          <option value="CHECK">Chèque</option>
+        </select>
+      </label>
+      <label>Référence du paiement <input formControlName="reference" placeholder="Numéro de transaction" /></label>
+      <p class="hint">À payer : <strong>{{ +p.price_xof * form.value.periods! | number: '1.0-0' }} FCFA</strong></p>
+      <button type="submit" class="btn-p" [disabled]="form.invalid || saving()">{{ saving() ? 'Envoi…' : 'J’ai payé' }}</button>
+    </form>
+  </app-drawer>
+</section>

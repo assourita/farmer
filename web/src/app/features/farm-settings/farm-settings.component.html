@@ -17,8 +17,15 @@
       <div class="two">
         <label>
           Nom de la ferme
-          <input [value]="auth.activeFarm()?.name || ''" readonly title="Le nom se modifie à la création de la ferme" />
+          <input formControlName="name" />
         </label>
+        <label>Téléphone de la ferme <input formControlName="phone" inputmode="tel" /></label>
+        <label>Adresse e-mail <input formControlName="email" type="email" /></label>
+        <label>Région <input formControlName="region" /></label>
+        <label>Ville ou cercle <input formControlName="city" /></label>
+        <label>Commune <input formControlName="commune" /></label>
+        <label>Quartier ou village <input formControlName="locality" /></label>
+        <label>Adresse ou repère <input formControlName="address" /></label>
         <label>
           Pays
           <select formControlName="country">
@@ -86,7 +93,7 @@
     </form>
 
     <section class="card">
-      <div class="card-h"><h2>Ferme et licence</h2></div>
+      <div class="card-h"><h2>Ferme et abonnement</h2></div>
       <div class="kv"><span>Localité</span><strong>{{ auth.activeFarm()?.city || '—' }}{{ auth.activeFarm()?.region ? ', ' + auth.activeFarm()?.region : '' }}</strong></div>
       <div class="kv"><span>Code ferme</span><strong>{{ auth.activeFarm()?.code || auth.activeFarm()?.slug || '—' }}</strong></div>
       <div class="kv"><span>Statut</span><strong>{{ auth.activeFarm()?.status === 'ACTIVE' ? 'Active' : (auth.activeFarm()?.status || '—') }}</strong></div>
@@ -102,9 +109,14 @@
         <span class="tile sm amber"><app-icon name="shield" [size]="16"></app-icon></span>
         <div class="rw-main">
           <strong>Abonnement</strong>
-          <small>Géré par l’équipe de la plateforme</small>
+          <small>Formule, échéance et paiements</small>
         </div>
+        <a class="btn-o" routerLink="/app/subscription">Gérer</a>
       </div>
+      <a class="rw" routerLink="/app/referentials" [queryParams]="{ tab: 'buildings' }">
+        <span class="tile sm"><app-icon name="building" [size]="16"></app-icon></span>
+        <div class="rw-main"><strong>Bâtiments, enclos et sites</strong><small>Poulaillers, étables, magasins</small></div>
+      </a>
     </section>
   </div>
 </section>
