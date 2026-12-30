@@ -17,9 +17,15 @@ def bootstrap_database() -> None:
     if not os.getenv("RENDER") and os.getenv("RUN_MIGRATIONS") != "1":
         return
 
+    # Chaque processus gunicorn passe ici : un seul à la fois touche à la base.
+    import fcntl
+    import tempfile
+
     from apps.accounts.bootstrap import prepare_database
 
-    prepare_database(log=lambda message: print(message, flush=True))
+    with open(os.path.join(tempfile.gettempdir(), "farm-prepare.lock"), "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        prepare_database(log=lambda message: print(message, flush=True))
 
 
 bootstrap_database()
