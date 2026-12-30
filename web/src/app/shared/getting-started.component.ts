@@ -84,9 +84,10 @@ export class GettingStartedComponent implements OnInit {
       { key: 'batches', title: 'Créer un premier lot', hint: 'Volailles, ovins… avec leur effectif', link: '/app/batches', icon: 'layers', done: (c['batches'] ?? 0) > 0, allowed: has('batches.manage') },
       { key: 'stock', title: 'Enregistrer l’aliment en stock', hint: 'Pour suivre les jours restants', link: '/app/inventory', icon: 'package', done: (c['items'] ?? 0) > 0, allowed: has('inventory.manage', 'inventory.receive') },
       { key: 'eggs', title: 'Saisir une collecte', hint: 'Œufs ou plateaux du jour', link: '/app/eggs', icon: 'egg', done: (c['eggs'] ?? 0) > 0, allowed: has('eggs.record', 'batches.manage') },
+      { key: 'milk', title: 'Saisir une traite', hint: 'Litres du matin ou du soir', link: '/app/milk', icon: 'milk', done: (c['milk'] ?? 0) > 0, allowed: has('milk.record') },
       { key: 'partners', title: 'Ajouter un client', hint: 'Avec son numéro WhatsApp', link: '/app/partners', icon: 'users', done: (c['partners'] ?? 0) > 0, allowed: has('partners.manage') },
       { key: 'cash', title: 'Ouvrir une caisse', hint: 'Caisse, banque ou compte Mobile Money', link: '/app/treasury', icon: 'wallet', done: (c['accounts'] ?? 0) > 0, allowed: has('treasury.manage') },
-      { key: 'team', title: 'Inviter l’équipe', hint: 'Un compte par rôle : gérant, ouvrier…', link: '/app/team', icon: 'user', done: (c['members'] ?? 0) > 1, allowed: has('users.manage') },
+      { key: 'team', title: 'Donner un accès au gérant', hint: 'Deux comptes : propriétaire et gérant', link: '/app/team', icon: 'user', done: (c['members'] ?? 0) > 1, allowed: has('users.manage') },
       { key: 'security', title: 'Protéger votre compte', hint: 'Code par SMS ou WhatsApp à la connexion', link: '/app/profile', icon: 'shield-check', done: !!u?.two_factor_enabled, allowed: !!u?.two_factor_suggested || !!u?.two_factor_enabled },
     ];
     return all.filter((s) => s.allowed).map(({ allowed, ...s }) => s);
@@ -115,6 +116,7 @@ export class GettingStartedComponent implements OnInit {
       batches: count('batches', ['batches.view']),
       items: count('inventory/items', ['inventory.view']),
       eggs: count('eggs/collections', ['eggs.view']),
+      milk: count('milk/collections', ['milk.view']),
       partners: count('partners', ['partners.view']),
       accounts: count('treasury/accounts', ['finance.view', 'treasury.manage']),
       members: count('farms/members', ['users.manage']),

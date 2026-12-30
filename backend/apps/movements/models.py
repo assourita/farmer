@@ -11,6 +11,8 @@ class AnimalMovement(UUIDModel, TimeStampedModel):
         BATCH_CHANGE = "BATCH_CHANGE", "Changement de lot"
         FARM_ENTRY = "FARM_ENTRY", "Entrée dans la ferme"
         FARM_EXIT = "FARM_EXIT", "Sortie de la ferme"
+        TRANSHUMANCE_OUT = "TRANSHUMANCE_OUT", "Départ en transhumance"
+        TRANSHUMANCE_IN = "TRANSHUMANCE_IN", "Retour de transhumance"
         SALE = "SALE", "Vente"
         DEATH = "DEATH", "Décès"
         BIRTH = "BIRTH", "Naissance"

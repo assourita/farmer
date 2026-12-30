@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { login, quickSale } from './helpers';
 
-// Chaque test crée sa facture client (vente rapide du gérant), puis le comptable encaisse.
+// Chaque test crée sa facture client (vente rapide du gérant), puis le gérant encaisse.
 test.beforeEach(async ({ page }) => {
   await login(page, 'gerant.ferme');
   await quickSale(page, '5000');
@@ -9,8 +9,8 @@ test.beforeEach(async ({ page }) => {
   await page.evaluate(() => localStorage.clear());
 });
 
-test('le comptable encaisse une facture client', async ({ page }) => {
-  await login(page, 'compta.ferme');
+test('le gérant encaisse une facture client', async ({ page }) => {
+  await login(page, 'gerant.ferme');
   await page.goto('/app/invoices');
   await page.getByLabel('Type').selectOption('CUSTOMER');
 
@@ -27,7 +27,7 @@ test('le comptable encaisse une facture client', async ({ page }) => {
 });
 
 test('lien de paiement Mobile Money en mode test', async ({ page, context }) => {
-  await login(page, 'compta.ferme');
+  await login(page, 'gerant.ferme');
   await page.goto('/app/invoices');
   await page.getByLabel('Type').selectOption('CUSTOMER');
 

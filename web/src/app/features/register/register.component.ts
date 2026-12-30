@@ -57,7 +57,7 @@ const STEP_TITLES = [
   'Propriétaire',
   'Localisation',
   'Caractéristiques',
-  'Comptes responsables',
+  'Propriétaire et gérant',
   'Paramètres régionaux',
 ];
 
@@ -132,10 +132,6 @@ export class RegisterComponent {
 
   readonly staff = this.fb.nonNullable.group({
     manager_same_as_owner: [true],
-    admin_same_as_owner: [true],
-    admin_same_as_manager: [false],
-    include_accountant: [false],
-    include_livestock: [false],
     owner_username: ['', Validators.required],
     owner_password: ['', [Validators.required, Validators.minLength(8)]],
     owner_email: [''],
@@ -146,13 +142,6 @@ export class RegisterComponent {
     manager_email: [''],
     manager_first_name: [''],
     manager_last_name: [''],
-    admin_username: [''],
-    admin_password: [''],
-    admin_email: [''],
-    accountant_username: [''],
-    accountant_password: [''],
-    livestock_username: [''],
-    livestock_password: [''],
   });
 
   readonly regional = this.fb.nonNullable.group({
@@ -246,18 +235,6 @@ export class RegisterComponent {
           return false;
         }
       }
-      if (
-        !this.staff.value.admin_same_as_owner &&
-        !this.staff.value.admin_same_as_manager
-      ) {
-        if (
-          this.staff.value.admin_username?.trim() &&
-          (this.staff.value.admin_password || '').length < 8
-        ) {
-          this.error.set('Mot de passe admin trop court (min. 8).');
-          return false;
-        }
-      }
     }
     return true;
   }
@@ -296,8 +273,6 @@ export class RegisterComponent {
 
     const staff: Record<string, unknown> = {
       manager_same_as_owner: !!st.manager_same_as_owner,
-      admin_same_as_owner: !!st.admin_same_as_owner,
-      admin_same_as_manager: !!st.admin_same_as_manager,
       owner: {
         username: st.owner_username.trim(),
         password: st.owner_password,
@@ -315,27 +290,6 @@ export class RegisterComponent {
         email: st.manager_email || '',
         first_name: st.manager_first_name || '',
         last_name: st.manager_last_name || '',
-      };
-    }
-
-    if (!st.admin_same_as_owner && !st.admin_same_as_manager && st.admin_username.trim()) {
-      staff['admin'] = {
-        username: st.admin_username.trim(),
-        password: st.admin_password,
-        email: st.admin_email || '',
-      };
-    }
-
-    if (st.include_accountant && st.accountant_username.trim()) {
-      staff['accountant'] = {
-        username: st.accountant_username.trim(),
-        password: st.accountant_password,
-      };
-    }
-    if (st.include_livestock && st.livestock_username.trim()) {
-      staff['livestock'] = {
-        username: st.livestock_username.trim(),
-        password: st.livestock_password,
       };
     }
 

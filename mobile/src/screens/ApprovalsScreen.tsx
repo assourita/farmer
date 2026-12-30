@@ -107,7 +107,7 @@ export function ApprovalsScreen({ navigation, route }: any) {
   const authorize = (inv: any) =>
     Alert.alert(
       'Autoriser le paiement ?',
-      `${inv.number} : ${formatFcfa(inv.balance_due_xof)} FCFA\nLe comptable pourra ensuite payer.`,
+      `${inv.number} : ${formatFcfa(inv.balance_due_xof)} FCFA\nVous pourrez ensuite enregistrer le paiement.`,
       [
         { text: 'Annuler', style: 'cancel' },
         {
@@ -219,7 +219,7 @@ export function ApprovalsScreen({ navigation, route }: any) {
           <Banner
             icon="shield"
             tone="info"
-            text="Après votre autorisation, le comptable enregistre le paiement."
+            text="Après votre autorisation, enregistrez le paiement dans Factures."
           />
         </>
       )}

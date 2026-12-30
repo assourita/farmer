@@ -92,6 +92,10 @@
             <dt>Œufs</dt>
             <dd>{{ avi['oeufs_nets'] | number: '1.0-0' }} nets<span *ngIf="avi['oeufs_casses']"> · {{ avi['oeufs_casses'] }} cassés</span></dd>
           </div>
+          <div *ngIf="s['lait'] as lait">
+            <dt>Lait</dt>
+            <dd>{{ lait['litres_traits'] | number: '1.0-1' }} L traits · {{ lait['litres_vente'] | number: '1.0-1' }} L à vendre</dd>
+          </div>
           <div *ngIf="s['livestock'] as live">
             <dt>Effectif</dt>
             <dd>{{ live['effectif_actuel'] | number: '1.0-0' }} têtes</dd>

@@ -195,6 +195,16 @@ Header requis : `X-Farm-Id`.
 | POST | `/api/treasury/movements/` | Entrée / sortie manuelle |
 | POST | `/api/treasury/transfer/` | Transfert entre comptes |
 
+## Lait
+
+| Méthode | URL | Description |
+|---------|-----|-------------|
+| GET/POST | `/api/milk/collections/` | Traites (matin / soir) : litres, part gardée, pertes |
+| GET | `/api/milk/kpi/?from=&to=` | Litres, part vendue, meilleures laitières |
+
+Le lait net entre en stock (article `LAIT`) et se vend au litre. Hors ligne : opération
+`CREATE_MILK_COLLECTION` de `/api/sync/push/`.
+
 ## Rapports & PDF (phase 9)
 
 | Méthode | Endpoint | Description |
@@ -211,7 +221,7 @@ Guide d’enrichissement UI : [docs/ui-enrichment.md](docs/ui-enrichment.md)
 ## Règles déjà encodées
 
 1. Isolation logique par ferme (`farm_id` + appartenance vérifiée côté serveur).
-2. Seul le rôle `FARM_MANAGER` peut approuver les engagements financiers.
+2. Seuls le propriétaire et le gérant se connectent ; seul `FARM_MANAGER` engage la dépense.
 3. L’admin SaaS (`is_platform_admin`) n’accède pas automatiquement aux données des fermes.
 4. Journal d’audit de base (`apps.audit`).
 5. Licence permanente distincte des abonnements SaaS (tarifs en base, pas en dur).

@@ -49,19 +49,19 @@ def test_x_farm_id_header_ignored_without_membership():
 @pytest.mark.django_db
 def test_only_farm_manager_can_approve_financial():
     manager = User.objects.create_user(username="manager", password="Passw0rd!")
-    employee = User.objects.create_user(username="employee", password="Passw0rd!")
+    owner = User.objects.create_user(username="owner_only", password="Passw0rd!")
     farm = Farm.objects.create(name="Ferme Familiale", slug="ferme-familiale")
     add_owner_as_manager(farm=farm, user=manager)
 
-    employee_role = Role.objects.get(farm=farm, code=Role.SystemCode.EMPLOYEE)
+    owner_role = Role.objects.get(farm=farm, code=Role.SystemCode.OWNER)
     from apps.farms.models import FarmMembership
 
     FarmMembership.objects.create(
-        farm=farm, user=employee, role=employee_role, is_active=True
+        farm=farm, user=owner, role=owner_role, is_active=True
     )
 
     assert user_can_approve_financial(user=manager, farm=farm) is True
-    assert user_can_approve_financial(user=employee, farm=farm) is False
+    assert user_can_approve_financial(user=owner, farm=farm) is False
 
 
 @pytest.mark.django_db

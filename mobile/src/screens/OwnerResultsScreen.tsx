@@ -1,3 +1,4 @@
+import { litersText } from '../labels';
 import React, { useCallback, useState } from 'react';
 import NetInfo from '@react-native-community/netinfo';
 import { useFocusEffect } from '@react-navigation/native';
@@ -54,6 +55,7 @@ export function OwnerResultsScreen() {
 
   const live = snap?.livestock || {};
   const eggs = snap?.aviculture || {};
+  const milk = snap?.lait || {};
   const fin = snap?.finance || {};
   const com = snap?.commercial || {};
   const income = Number(fin.recettes_xof || 0);
@@ -134,6 +136,11 @@ export function OwnerResultsScreen() {
                 label: 'Œufs',
                 value: eggs.oeufs_nets ?? '—',
                 hint: `${eggs.oeufs_casses ?? 0} cassés`,
+              },
+              {
+                label: 'Lait trait',
+                value: milk.litres_traits != null ? `${litersText(milk.litres_traits)} L` : '—',
+                hint: `${litersText(milk.litres_vente)} L à vendre`,
               },
             ]}
           />

@@ -36,7 +36,7 @@ def test_roles_list_marks_owner_as_not_assignable_for_manager(demo):
     roles = _assignable(manager)
     assert roles[Role.SystemCode.OWNER] is False
     assert roles[Role.SystemCode.FARM_MANAGER] is False
-    assert roles[Role.SystemCode.EMPLOYEE] is True
+    assert set(roles) == {Role.SystemCode.OWNER, Role.SystemCode.FARM_MANAGER}
 
     owner = _client(demo["users"][Role.SystemCode.OWNER], farm)
     assert all(_assignable(owner).values())
@@ -60,13 +60,15 @@ def test_manager_cannot_promote_existing_employee_to_owner(demo):
     manager = _client(demo["users"][Role.SystemCode.FARM_MANAGER], farm)
     created = manager.post(
         "/api/employees/",
-        {"first_name": "Awa", "last_name": "Ouvriere", "role_codes": [Role.SystemCode.EMPLOYEE]},
+        {"first_name": "Awa", "last_name": "Ouvriere", "job_title": "Berger", "role_codes": ["EMPLOYEE"]},
         format="json",
     )
+    # Ancien code envoyé par une version déjà installée : ignoré, sans erreur.
     assert created.status_code == 201, created.content
+    assert created.json()["role_codes"] == []
     res = manager.patch(
         f"/api/employees/{created.json()['id']}/",
-        {"role_codes": [Role.SystemCode.EMPLOYEE, Role.SystemCode.OWNER]},
+        {"role_codes": [Role.SystemCode.OWNER]},
         format="json",
     )
     assert res.status_code == 400
@@ -77,13 +79,13 @@ def test_manager_cannot_reach_account_roles_endpoint(demo):
     manager = _client(demo["users"][Role.SystemCode.FARM_MANAGER], farm)
     res = manager.post(
         "/api/farms/members/",
-        {"username": "ouvrier.ferme", "role_codes": [Role.SystemCode.OWNER]},
+        {"username": "prop.ferme", "role_codes": [Role.SystemCode.OWNER]},
         format="json",
     )
     assert res.status_code == 403
 
 
-def test_owner_can_create_employee_with_any_role(demo):
+def test_owner_can_create_manager_sheet(demo):
     farm = demo["farm"]
     owner = _client(demo["users"][Role.SystemCode.OWNER], farm)
     res = owner.post(

@@ -1,17 +1,15 @@
 import { Routes } from '@angular/router';
-import { authGuard } from './core/auth.guard';
+import { authGuard, guestGuard } from './core/auth.guard';
 import { permissionGuard } from './core/permission.guard';
 import { platformGuard } from './core/platform.guard';
 import { ShellComponent } from './layout/shell.component';
 
 export const routes: Routes = [
-  {
-    path: '',
-    loadComponent: () =>
-      import('./features/home/home.component').then((m) => m.HomeComponent),
-  },
+  // Pas de page d’accueil : l’application s’ouvre sur la connexion.
+  { path: '', pathMatch: 'full', redirectTo: 'login' },
   {
     path: 'login',
+    canActivate: [guestGuard],
     loadComponent: () =>
       import('./features/login/login.component').then((m) => m.LoginComponent),
   },
@@ -120,59 +118,10 @@ export const routes: Routes = [
           ),
       },
       {
-        path: 'spaces/admin',
-        loadComponent: () =>
-          import('./features/spaces/admin/admin-space.component').then(
-            (m) => m.AdminSpaceComponent
-          ),
-      },
-      {
         path: 'spaces/manager',
         loadComponent: () =>
           import('./features/spaces/manager/manager-space.component').then(
             (m) => m.ManagerSpaceComponent
-          ),
-      },
-      {
-        path: 'spaces/livestock',
-        loadComponent: () =>
-          import('./features/spaces/livestock/livestock-space.component').then(
-            (m) => m.LivestockSpaceComponent
-          ),
-      },
-      {
-        path: 'spaces/vet',
-        loadComponent: () =>
-          import('./features/spaces/vet/vet-space.component').then(
-            (m) => m.VetSpaceComponent
-          ),
-      },
-      {
-        path: 'spaces/store',
-        loadComponent: () =>
-          import('./features/spaces/store/store-space.component').then(
-            (m) => m.StoreSpaceComponent
-          ),
-      },
-      {
-        path: 'spaces/accountant',
-        loadComponent: () =>
-          import('./features/spaces/accountant/accountant-space.component').then(
-            (m) => m.AccountantSpaceComponent
-          ),
-      },
-      {
-        path: 'spaces/sales',
-        loadComponent: () =>
-          import('./features/spaces/sales/sales-space.component').then(
-            (m) => m.SalesSpaceComponent
-          ),
-      },
-      {
-        path: 'spaces/employee',
-        loadComponent: () =>
-          import('./features/spaces/employee/employee-space.component').then(
-            (m) => m.EmployeeSpaceComponent
           ),
       },
       {
@@ -227,6 +176,12 @@ export const routes: Routes = [
         canActivate: [permissionGuard('eggs')],
         loadComponent: () =>
           import('./features/eggs/eggs.component').then((m) => m.EggsComponent),
+      },
+      {
+        path: 'milk',
+        canActivate: [permissionGuard('milk')],
+        loadComponent: () =>
+          import('./features/milk/milk.component').then((m) => m.MilkComponent),
       },
       {
         path: 'health',
@@ -428,5 +383,5 @@ export const routes: Routes = [
       },
     ],
   },
-  { path: '**', redirectTo: '' },
+  { path: '**', redirectTo: 'login' },
 ];

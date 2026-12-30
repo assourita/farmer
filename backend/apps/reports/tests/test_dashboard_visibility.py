@@ -25,28 +25,14 @@ def client_for(db):
     return make
 
 
-@pytest.mark.parametrize(
-    "code, sees_cash, sees_receivables",
-    [
-        ("FARM_MANAGER", True, True),
-        ("ACCOUNTANT", True, True),
-        ("SALES", False, True),
-        ("STOREKEEPER", False, False),
-        ("LIVESTOCK_MANAGER", False, False),
-        ("VET", False, False),
-        ("EMPLOYEE", False, False),
-    ],
-)
-def test_dashboard_money_depends_on_role(client_for, code, sees_cash, sees_receivables):
+@pytest.mark.parametrize("code", ["FARM_MANAGER", "OWNER"])
+def test_both_roles_see_money_eggs_and_milk(client_for, code):
     client = client_for(code)
     data = client.get("/api/reports/dashboard/").data
-    assert ("treasury_total_xof" in data["finance"]) is sees_cash
-    assert ("customer_receivable_xof" in data["commercial"]) is sees_receivables
-    for path in ("finance", "owner-period", "accounting-export"):
-        status = client.get(f"/api/reports/{path}/").status_code
-        assert (status == 200) is sees_cash, path
-
-
-def test_manager_and_livestock_manager_can_read_eggs(client_for):
-    for code in ("FARM_MANAGER", "LIVESTOCK_MANAGER"):
-        assert client_for(code).get("/api/eggs/summary/today/").status_code == 200
+    assert "treasury_total_xof" in data["finance"]
+    assert "customer_receivable_xof" in data["commercial"]
+    for path in (
+        "reports/finance", "reports/owner-period", "reports/accounting-export",
+        "eggs/summary/today", "milk/kpi",
+    ):
+        assert client.get(f"/api/{path}/").status_code == 200, path

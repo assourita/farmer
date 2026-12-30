@@ -24,6 +24,8 @@ from apps.health.models import HealthRecord
 from apps.inventory.models import InventoryItem
 from apps.inventory.services import apply_stock_movement
 from apps.livestock.models import Animal
+from apps.milk.models import MilkCollection
+from apps.milk.services import record_milking
 from apps.partners.models import BusinessPartner
 from apps.permissions.models import Role
 from apps.permissions.services import provision_farm_roles, set_membership_roles
@@ -40,25 +42,26 @@ DEMO_PLATFORM_ADMIN = "platform.admin"
 
 DEMO_USERS = (
     ("prop.ferme", "Aïssata", "Diallo", Role.SystemCode.OWNER),
-    ("admin.ferme", "Moussa", "Konaté", Role.SystemCode.ADMIN),
     ("gerant.ferme", "Ibrahim", "Traoré", Role.SystemCode.FARM_MANAGER),
-    ("elevage.ferme", "Fatoumata", "Keita", Role.SystemCode.LIVESTOCK_MANAGER),
-    ("vet.ferme", "Amadou", "Sangaré", Role.SystemCode.VET),
-    ("magasin.ferme", "Oumar", "Cissé", Role.SystemCode.STOREKEEPER),
-    ("compta.ferme", "Mariama", "Coulibaly", Role.SystemCode.ACCOUNTANT),
-    ("commercial.ferme", "Sekou", "Touré", Role.SystemCode.SALES),
-    ("ouvrier.ferme", "Boubacar", "Dembélé", Role.SystemCode.EMPLOYEE),
+)
+# Comptes de démo des anciens rôles : à garder dans la liste des comptes à
+# désactiver en production (mot de passe publié).
+RETIRED_DEMO_USERNAMES = (
+    "admin.ferme",
+    "elevage.ferme",
+    "vet.ferme",
+    "magasin.ferme",
+    "compta.ferme",
+    "commercial.ferme",
+    "ouvrier.ferme",
 )
 
-JOB_BY_ROLE = {
-    Role.SystemCode.FARM_MANAGER: "Gérant",
-    Role.SystemCode.LIVESTOCK_MANAGER: "Responsable d'élevage",
-    Role.SystemCode.VET: "Vétérinaire",
-    Role.SystemCode.STOREKEEPER: "Magasinier",
-    Role.SystemCode.ACCOUNTANT: "Comptable",
-    Role.SystemCode.SALES: "Commercial",
-    Role.SystemCode.EMPLOYEE: "Ouvrier",
-}
+# Personnel de la ferme : des fiches, sans compte.
+DEMO_STAFF = (
+    ("Boubacar", "Dembélé", "Berger", "75000"),
+    ("Awa", "Diarra", "Ouvrière du poulailler", "70000"),
+    ("Fatoumata", "Keita", "Trayeuse", "70000"),
+)
 
 
 def _user(username, first, last, *, platform_admin=False):
@@ -86,7 +89,7 @@ def _user(username, first, last, *, platform_admin=False):
 def seed_demo_platform(
     *, reset: bool = False, with_platform_admin: bool = True
 ) -> dict:
-    """Crée / enrichit la ferme démo + comptes par rôle. Idempotent."""
+    """Crée / enrichit la ferme démo + comptes propriétaire et gérant. Idempotent."""
     ensure_default_species_and_breeds()
     poultry = Species.objects.get(code=Species.Code.POULTRY)
     cattle = Species.objects.get(code=Species.Code.CATTLE)
@@ -125,39 +128,21 @@ def seed_demo_platform(
         FarmMembership.objects.filter(user=user).exclude(pk=membership.pk).update(
             is_default=False
         )
-        job = JOB_BY_ROLE.get(code)
-        if job:
-            emp, _ = Employee.objects.update_or_create(
-                farm=farm,
-                user=user,
-                defaults={
-                    "first_name": first,
-                    "last_name": last,
-                    "job_title": job,
-                    "status": Employee.Status.ACTIVE,
-                    "hire_date": date.today() - timedelta(days=120),
-                    "remuneration_xof": Decimal("150000"),
-                },
-            )
-            emp.roles.set([roles[code]])
-            emp.role = roles[code]
-            emp.save(update_fields=["role", "updated_at"])
-            employees[code] = emp
 
-    extra, _ = Employee.objects.update_or_create(
-        farm=farm,
-        first_name="Awa",
-        last_name="Diarra",
-        defaults={
-            "job_title": "Ouvrière",
-            "status": Employee.Status.ACTIVE,
-            "hire_date": date.today() - timedelta(days=40),
-            "reports_to": employees.get(Role.SystemCode.LIVESTOCK_MANAGER),
-            "remuneration_xof": Decimal("90000"),
-        },
-    )
-    if hasattr(extra, "roles"):
-        extra.roles.set([roles[Role.SystemCode.EMPLOYEE]])
+    manager = users[Role.SystemCode.FARM_MANAGER]
+    for first, last, job, pay in DEMO_STAFF:
+        emp, _ = Employee.objects.update_or_create(
+            farm=farm,
+            first_name=first,
+            last_name=last,
+            defaults={
+                "job_title": job,
+                "status": Employee.Status.ACTIVE,
+                "hire_date": date.today() - timedelta(days=120),
+                "remuneration_xof": Decimal(pay),
+            },
+        )
+        employees[job] = emp
 
     # Jamais en production : ce compte administre toutes les fermes.
     platform = None
@@ -177,7 +162,7 @@ def seed_demo_platform(
             "current_count": 482,
             "status": AnimalBatch.Status.ACTIVE,
             "enclosure_label": "Bâtiment A",
-            "responsible": users[Role.SystemCode.LIVESTOCK_MANAGER],
+            "responsible": manager,
         },
     )
     # Plan de la ferme (carte) : une zone volailles, une zone ruminants.
@@ -244,12 +229,29 @@ def seed_demo_platform(
         internal_id="BOV-001",
         defaults={
             "tag_number": "ML-B-001",
-            "name": "Vache 1",
+            "name": "Nafi",
             "species": cattle,
             "sex": Animal.Sex.FEMALE,
             "status": Animal.Status.ACTIVE,
         },
     )
+
+    cow = Animal.objects.get(farm=farm, internal_id="BOV-001")
+    for days_ago in range(6, -1, -1):
+        day = date.today() - timedelta(days=days_ago)
+        for session, liters in (("MORNING", "4.5"), ("EVENING", "3")):
+            if not MilkCollection.objects.filter(
+                animal=cow, collected_at=day, session=session
+            ).exists():
+                record_milking(
+                    farm=farm,
+                    user=manager,
+                    collected_at=day,
+                    session=session,
+                    animal=cow,
+                    quantity_l=liters,
+                    home_use_l="1",
+                )
 
     HealthRecord.objects.update_or_create(
         farm=farm,
@@ -261,8 +263,8 @@ def seed_demo_platform(
             "symptoms": "Signalement terrain",
             "observations": "À surveiller",
             "validation_status": HealthRecord.ValidationStatus.VALIDATED,
-            "reported_by": users[Role.SystemCode.EMPLOYEE],
-            "responsible": users[Role.SystemCode.VET],
+            "reported_by": manager,
+            "responsible": manager,
         },
     )
 
@@ -274,7 +276,7 @@ def seed_demo_platform(
             "quantity": 420,
             "broken": 8,
             "unit_mode": EggCollection.UnitMode.EGG,
-            "created_by": users[Role.SystemCode.EMPLOYEE],
+            "created_by": manager,
         },
     )
 
@@ -296,7 +298,7 @@ def seed_demo_platform(
             item=feed,
             movement_type="IN",
             quantity=Decimal("80") - feed.quantity_on_hand,
-            user=users[Role.SystemCode.STOREKEEPER],
+            user=manager,
             reason="Stock initial démo",
         )
         feed.refresh_from_db()
@@ -376,9 +378,9 @@ def seed_demo_platform(
             "priority": Task.Priority.HIGH,
             "status": Task.Status.TODO,
             "due_at": timezone.now() + timedelta(hours=8),
-            "assigned_user": users[Role.SystemCode.EMPLOYEE],
-            "assigned_employee": employees.get(Role.SystemCode.EMPLOYEE),
-            "created_by": users[Role.SystemCode.LIVESTOCK_MANAGER],
+            "assigned_user": manager,
+            "assigned_employee": employees["Berger"],
+            "created_by": manager,
             "batch": batch,
         },
     )
@@ -390,8 +392,8 @@ def seed_demo_platform(
             "priority": Task.Priority.URGENT,
             "status": Task.Status.TODO,
             "due_at": timezone.now() + timedelta(hours=4),
-            "assigned_user": users[Role.SystemCode.VET],
-            "created_by": users[Role.SystemCode.FARM_MANAGER],
+            "assigned_user": manager,
+            "created_by": manager,
             "animal": animal_sick,
         },
     )

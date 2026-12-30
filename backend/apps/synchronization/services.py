@@ -20,9 +20,8 @@ OFFLINE_OPERATION_PERMISSIONS = {
     "CREATE_ANIMAL_OBSERVATION": ("health.report", "health.manage", "animals.update"),
     "CREATE_PURCHASE_REQUEST_DRAFT": ("purchases.request",),
     "CREATE_HEALTH_RECORD": ("health.manage", "health.report"),
-    # batches.manage : le responsable d'élevage et le gérant saisissent la ponte
-    # depuis le mobile sans avoir eggs.record.
     "CREATE_EGG_COLLECTION": ("eggs.record", "batches.manage"),
+    "CREATE_MILK_COLLECTION": ("milk.record",),
     "CREATE_FEED_CONSUMPTION": ("eggs.record", "inventory.issue", "batches.manage"),
     "CREATE_BATCH_EVENT": ("batches.manage",),
     "CREATE_WEIGHT_RECORD": ("animals.update",),
@@ -318,6 +317,52 @@ def _dispatch(*, farm, user, operation_type: str, payload: dict) -> dict:
             "net_quantity": collection.net_quantity,
             "unit_mode": collection.unit_mode,
             "trays_count": collection.trays_count,
+        }
+
+    if operation_type == "CREATE_MILK_COLLECTION":
+        from datetime import date
+        from decimal import InvalidOperation
+
+        from apps.batches.models import AnimalBatch
+        from apps.milk.models import MilkCollection
+        from apps.milk.services import record_milking
+        from apps.species.models import Species
+
+        animal = batch = None
+        if payload.get("animal"):
+            animal = Animal.objects.filter(farm=farm, id=payload["animal"]).first()
+            if animal is None:
+                raise SyncRejected("Animal introuvable.", SyncOperation.Status.CONFLICT)
+        if payload.get("batch"):
+            batch = AnimalBatch.objects.filter(farm=farm, id=payload["batch"]).first()
+            if batch is None:
+                raise SyncRejected("Lot introuvable.", SyncOperation.Status.CONFLICT)
+        collected_raw = payload.get("collected_at") or date.today().isoformat()
+        try:
+            row = record_milking(
+                farm=farm,
+                user=user,
+                collected_at=date.fromisoformat(str(collected_raw)[:10]),
+                session=payload.get("session") or MilkCollection.Session.MORNING,
+                species=Species.objects.filter(
+                    code=payload.get("species_code") or ""
+                ).first(),
+                animal=animal,
+                batch=batch,
+                animals_milked=int(payload.get("animals_milked") or 0) or None,
+                quantity_l=payload.get("quantity_l"),
+                home_use_l=payload.get("home_use_l"),
+                lost_l=payload.get("lost_l"),
+                notes=(payload.get("notes") or "") + " [créé hors ligne]",
+            )
+        except InvalidOperation as exc:
+            raise SyncRejected("Quantité invalide.") from exc
+        except ValueError as exc:
+            raise SyncRejected(str(exc)) from exc
+        return {
+            "milk_collection_id": str(row.id),
+            "quantity_l": str(row.quantity_l),
+            "net_l": str(row.net_l),
         }
 
     if operation_type == "CREATE_FEED_CONSUMPTION":

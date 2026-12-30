@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { login, pickFirst } from './helpers';
 
-test('l’ouvrier saisit une collecte d’œufs en plateaux', async ({ page }) => {
-  await login(page, 'ouvrier.ferme');
+test('le gérant saisit une collecte d’œufs en plateaux', async ({ page }) => {
+  await login(page, 'gerant.ferme');
   await page.goto('/app/eggs');
   await page.getByRole('button', { name: 'Nouvelle collecte' }).click();
 

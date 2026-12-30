@@ -98,7 +98,7 @@ export class PurchasingComponent implements OnInit {
   readonly canDoReceive = computed(() =>
     this.auth.hasAnyPermission('purchases.receive', 'inventory.receive')
   );
-  /** Véto / employé : signaler un besoin, pas le circuit commercial. */
+  /** Demande seule : signaler un besoin, pas le circuit commercial. */
   readonly needOnly = computed(
     () => this.canRequest() && !this.canViewPurchases()
   );

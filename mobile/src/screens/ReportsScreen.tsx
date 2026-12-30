@@ -32,7 +32,7 @@ function today() {
   return new Date().toISOString().slice(0, 10);
 }
 
-const EXPORT_ROLES = new Set(['ACCOUNTANT', 'FARM_MANAGER', 'OWNER', 'ADMIN']);
+const EXPORT_ROLES = new Set(['FARM_MANAGER', 'OWNER']);
 
 export function ReportsScreen() {
   const { roleCode, farmName } = useShell();

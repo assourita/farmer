@@ -132,7 +132,6 @@ export function OnboardScreen({
 
   // 5 staff
   const [managerSame, setManagerSame] = useState(true);
-  const [adminSame, setAdminSame] = useState(true);
   const [ownerUsername, setOwnerUsername] = useState('');
   const [ownerPassword, setOwnerPassword] = useState('');
   const [managerUsername, setManagerUsername] = useState('');
@@ -211,8 +210,6 @@ export function OnboardScreen({
     const parts = ownerFullName.trim().split(/\s+/);
     const staff: Record<string, unknown> = {
       manager_same_as_owner: managerSame,
-      admin_same_as_owner: adminSame,
-      admin_same_as_manager: false,
       owner: {
         username: ownerUsername.trim(),
         password: ownerPassword,
@@ -539,14 +536,6 @@ export function OnboardScreen({
                 />
               </>
             )}
-            <View style={styles.switchRow}>
-              <Text style={styles.switchLabel}>Admin = propriétaire</Text>
-              <Switch
-                value={adminSame}
-                onValueChange={setAdminSame}
-                trackColor={{ true: colors.greenSecondary }}
-              />
-            </View>
           </View>
         )}
 

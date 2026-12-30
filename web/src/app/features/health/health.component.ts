@@ -91,7 +91,7 @@ export class HealthComponent implements OnInit {
         }
         if (!data.recipients.length) {
           this.teamAlertBusy.set(false);
-          this.teamAlertNote.set("Aucun vétérinaire ni responsable d'élevage n'a de numéro dans son profil.");
+          this.teamAlertNote.set("Le gérant n'a pas encore de numéro de téléphone dans son profil.");
           return;
         }
         if (!data.live) {

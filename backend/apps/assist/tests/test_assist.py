@@ -66,11 +66,10 @@ def test_receipt_and_voice_endpoints():
     assert res.status_code == 200, res.content
     assert res.json()["draft"]["total_xof"] == 222000 and res.json()["sandbox"] is True
 
-    worker = APIClient()
-    worker.force_authenticate(user=demo["users"][Role.SystemCode.EMPLOYEE])
-    worker.credentials(HTTP_X_FARM_ID=str(demo["farm"].id))
-    voice = worker.post("/api/assist/voice/", {"text": "15 plateaux lot B"}, format="json")
+    voice = manager.post("/api/assist/voice/", {"text": "15 plateaux lot B"}, format="json")
     assert voice.status_code == 200
     assert voice.json()["command"]["quantity"] == 15
-    # L'ouvrier ne lit pas les factures fournisseurs.
-    assert worker.post("/api/assist/receipt/", {"text": "x"}, format="json").status_code == 403
+    milk = manager.post("/api/assist/voice/", {"text": "nɔnɔ litre tan ni fila"}, format="json")
+    assert milk.json()["command"]["intent"] == "MILK"
+    assert milk.json()["command"]["quantity"] == 12
+    assert milk.json()["command"]["unit"] == "LITER"

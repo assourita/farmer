@@ -1,15 +1,6 @@
-/** Espaces métier + navigation stricte / fusionnée par rôles cumulés. */
+/** Les deux espaces de l’application (gérant, propriétaire) et leurs menus. */
 
-export type RoleSpaceId =
-  | 'owner'
-  | 'admin'
-  | 'manager'
-  | 'livestock'
-  | 'vet'
-  | 'store'
-  | 'accountant'
-  | 'sales'
-  | 'employee';
+export type RoleSpaceId = 'owner' | 'manager';
 
 export type NavBadge =
   | 'approvals'
@@ -38,80 +29,57 @@ export const ROLE_SPACE_META: Record<
   { code: string; label: string; path: string }
 > = {
   owner: { code: 'OWNER', label: 'Propriétaire', path: '/app/spaces/owner' },
-  admin: {
-    code: 'ADMIN',
-    label: 'Admin de ferme',
-    path: '/app/spaces/admin',
-  },
   manager: { code: 'FARM_MANAGER', label: 'Gérant', path: '/app/spaces/manager' },
-  livestock: {
-    code: 'LIVESTOCK_MANAGER',
-    label: 'Responsable d’élevage',
-    path: '/app/spaces/livestock',
-  },
-  vet: { code: 'VET', label: 'Vétérinaire', path: '/app/spaces/vet' },
-  store: { code: 'STOREKEEPER', label: 'Magasinier', path: '/app/spaces/store' },
-  accountant: {
-    code: 'ACCOUNTANT',
-    label: 'Comptable',
-    path: '/app/spaces/accountant',
-  },
-  sales: { code: 'SALES', label: 'Commercial', path: '/app/spaces/sales' },
-  employee: { code: 'EMPLOYEE', label: 'Employé', path: '/app/spaces/employee' },
 };
 
-/** @deprecated Conservé pour compatibilité : tous les rôles ont des groupes. */
-export const ROLE_NAV: Record<string, NavItem[]> = {};
-
-/**
- * Menus par rôle, alignés sur les maquettes web (docs/maquettes/web).
- * Chaque menu reprend les sections des maquettes, puis un groupe « Plus »
- * pour les pages existantes qui ne figurent pas dans la maquette.
- */
 export const ROLE_NAV_GROUPS: Record<string, NavGroup[]> = {
   OWNER: [
     {
       title: 'Supervision',
       items: [
         { path: '/app/spaces/owner', label: 'Accueil', icon: 'home' },
-        { path: '/app/farm-map', label: 'Carte de la ferme', icon: 'map' },
-        { path: '/app/compare', label: 'Comparateur de fermes', icon: 'bar-chart' },
-        { path: '/app/help', label: 'Centre d’aide', icon: 'help-circle' },
-        { path: '/app/consolidation', label: 'Sites / fermes', icon: 'building' },
+        { path: '/app/owner-reports', label: 'Rapports du gérant', icon: 'list' },
         { path: '/app/reports', label: 'Résultats', icon: 'bar-chart-3' },
-        { path: '/app/performance', label: 'Performance élevage', icon: 'trending-up' },
-        { path: '/app/costs', label: 'Prix de revient', icon: 'scale' },
+        { path: '/app/consolidation', label: 'Sites / fermes', icon: 'building' },
+        { path: '/app/compare', label: 'Comparateur de fermes', icon: 'bar-chart' },
+      ],
+    },
+    {
+      title: 'Élevage et production',
+      items: [
+        { path: '/app/animals', label: 'Animaux', icon: 'leaf' },
+        { path: '/app/eggs', label: 'Œufs', icon: 'egg' },
+        { path: '/app/milk', label: 'Lait', icon: 'milk' },
+        { path: '/app/health', label: 'Santé', icon: 'heart-pulse' },
         { path: '/app/plan', label: 'Plan d’élevage', icon: 'calendar' },
-        { path: '/app/market', label: 'Marché', icon: 'tag' },
-        { path: '/app/tabaski', label: 'Mode Tabaski', icon: 'paw-print' },
+        { path: '/app/performance', label: 'Performance élevage', icon: 'trending-up' },
+        { path: '/app/traceability', label: 'Traçabilité', icon: 'file-text' },
+        { path: '/app/farm-map', label: 'Carte de la ferme', icon: 'map' },
+      ],
+    },
+    {
+      title: 'Argent',
+      items: [
         { path: '/app/treasury', label: 'Trésorerie', icon: 'wallet' },
         { path: '/app/invoices', label: 'Factures PDF', icon: 'file-text' },
-        { path: '/app/owner-reports', label: 'Rapports du gérant', icon: 'list' },
+        { path: '/app/costs', label: 'Prix de revient', icon: 'scale' },
+        { path: '/app/sales', label: 'Ventes', icon: 'truck' },
+        { path: '/app/purchasing', label: 'Achats', icon: 'shopping-cart' },
+        { path: '/app/market', label: 'Marché', icon: 'tag' },
+        { path: '/app/tabaski', label: 'Mode Tabaski', icon: 'paw-print' },
       ],
     },
     {
       title: 'Administration',
       items: [
-        { path: '/app/team', label: 'Utilisateurs & rôles', icon: 'users' },
-        { path: '/app/employees', label: 'Fiches RH', icon: 'file-text' },
+        { path: '/app/team', label: 'Comptes d’accès', icon: 'users' },
+        { path: '/app/employees', label: 'Personnel', icon: 'file-text' },
         { path: '/app/referentials', label: 'Installations', icon: 'building', query: { tab: 'buildings' } },
         { path: '/app/referentials', label: 'Espèces & races', icon: 'leaf', query: { tab: 'species' } },
         { path: '/app/settings/regional', label: 'Paramètres de la ferme', icon: 'settings' },
-        { path: '/app/support', label: 'Sauvegarde', icon: 'refresh-cw', query: { tab: 'backups' } },
-        { path: '/app/audit', label: 'Journal d’audit', icon: 'shield-check' },
-      ],
-    },
-    {
-      title: 'Plus',
-      items: [
-        { path: '/app/animals', label: 'Animaux', icon: 'leaf' },
-        { path: '/app/eggs', label: 'Œufs / aviculture', icon: 'egg' },
-        { path: '/app/health', label: 'Santé', icon: 'heart-pulse' },
-        { path: '/app/traceability', label: 'Traçabilité', icon: 'file-text' },
-        { path: '/app/sales', label: 'Ventes', icon: 'truck' },
-        { path: '/app/purchasing', label: 'Achats', icon: 'shopping-cart' },
-        { path: '/app/settings/regional', label: 'Paramètres régionaux', icon: 'settings' },
         { path: '/app/support', label: 'Support & sauvegardes', icon: 'life-buoy' },
+        { path: '/app/audit', label: 'Journal d’audit', icon: 'shield-check' },
+        { path: '/app/help', label: 'Centre d’aide', icon: 'help-circle' },
       ],
     },
   ],
@@ -120,20 +88,32 @@ export const ROLE_NAV_GROUPS: Record<string, NavGroup[]> = {
       title: 'Pilotage',
       items: [
         { path: '/app/spaces/manager', label: 'Accueil', icon: 'home' },
-        { path: '/app/farm-map', label: 'Carte de la ferme', icon: 'map' },
-        { path: '/app/help', label: 'Centre d’aide', icon: 'help-circle' },
         { path: '/app/approvals', label: 'Approbations', icon: 'check', badge: 'approvals' },
         { path: '/app/alerts', label: 'Alertes', icon: 'alert-triangle', badge: 'reminders' },
+        { path: '/app/tasks', label: 'Équipe & tâches', icon: 'users', badge: 'overdue' },
+        { path: '/app/farm-map', label: 'Carte de la ferme', icon: 'map' },
       ],
     },
     {
-      title: 'Opérations',
+      title: 'Élevage et production',
       items: [
-        { path: '/app/animals', label: 'Élevage & santé', icon: 'leaf' },
+        { path: '/app/animals', label: 'Animaux', icon: 'leaf' },
+        { path: '/app/batches', label: 'Lots', icon: 'layers' },
+        { path: '/app/eggs', label: 'Œufs', icon: 'egg' },
+        { path: '/app/milk', label: 'Lait', icon: 'milk' },
+        { path: '/app/health', label: 'Santé', icon: 'heart-pulse' },
+        { path: '/app/plan', label: 'Plan d’élevage', icon: 'calendar' },
+        { path: '/app/traceability', label: 'Pesées & mouvements', icon: 'scale' },
+        { path: '/app/performance', label: 'Performance élevage', icon: 'trending-up' },
+      ],
+    },
+    {
+      title: 'Stocks et commerce',
+      items: [
         { path: '/app/inventory', label: 'Stocks', icon: 'package', badge: 'lowstock' },
-        { path: '/app/tasks', label: 'Équipe & tâches', icon: 'users', badge: 'overdue' },
         { path: '/app/purchasing', label: 'Achats', icon: 'shopping-cart' },
         { path: '/app/sales', label: 'Ventes', icon: 'truck' },
+        { path: '/app/partners', label: 'Clients et fournisseurs', icon: 'users' },
         { path: '/app/market', label: 'Marché', icon: 'tag' },
         { path: '/app/tabaski', label: 'Mode Tabaski', icon: 'paw-print' },
       ],
@@ -141,190 +121,23 @@ export const ROLE_NAV_GROUPS: Record<string, NavGroup[]> = {
     {
       title: 'Finance',
       items: [
-        { path: '/app/invoices', label: 'Autoriser paiements', icon: 'shield-check', badge: 'payments' },
+        { path: '/app/invoices', label: 'Factures & paiements', icon: 'shield-check', badge: 'payments' },
         { path: '/app/treasury', label: 'Trésorerie', icon: 'wallet' },
+        { path: '/app/receivables', label: 'Créances & dettes', icon: 'bar-chart-3' },
         { path: '/app/receipts', label: 'Lecteur de reçus', icon: 'receipt' },
         { path: '/app/costs', label: 'Prix de revient', icon: 'scale' },
         { path: '/app/payroll', label: 'Paie', icon: 'users' },
-        { path: '/app/owner-reports', label: 'Rapport au propriétaire', icon: 'file-text' },
       ],
     },
     {
       title: 'Plus',
       items: [
-        { path: '/app/batches', label: 'Lots', icon: 'layers' },
-        { path: '/app/plan', label: 'Plan d’élevage', icon: 'calendar' },
-        { path: '/app/health', label: 'Santé', icon: 'heart-pulse' },
-        { path: '/app/eggs', label: 'Œufs', icon: 'egg' },
-        { path: '/app/traceability', label: 'Traçabilité', icon: 'file-text' },
-        { path: '/app/partners', label: 'Clients et fournisseurs', icon: 'users' },
-        { path: '/app/employees', label: 'Personnel', icon: 'users' },
-        { path: '/app/performance', label: 'Performance élevage', icon: 'trending-up' },
+        { path: '/app/owner-reports', label: 'Rapport au propriétaire', icon: 'file-text' },
         { path: '/app/reports', label: 'Statistiques', icon: 'bar-chart-3' },
+        { path: '/app/employees', label: 'Personnel', icon: 'users' },
         { path: '/app/settings/regional', label: 'Paramètres régionaux', icon: 'settings' },
         { path: '/app/audit', label: 'Journal d’audit', icon: 'shield-check' },
-      ],
-    },
-  ],
-  ADMIN: [
-    {
-      title: 'Configuration',
-      items: [
-        { path: '/app/spaces/admin', label: 'Accueil', icon: 'home' },
-        { path: '/app/farm-map', label: 'Carte de la ferme', icon: 'map' },
         { path: '/app/help', label: 'Centre d’aide', icon: 'help-circle' },
-        { path: '/app/team', label: 'Utilisateurs & rôles', icon: 'users' },
-        { path: '/app/employees', label: 'Fiches RH', icon: 'file-text' },
-        { path: '/app/referentials', label: 'Installations', icon: 'building', query: { tab: 'buildings' } },
-        { path: '/app/referentials', label: 'Espèces & races', icon: 'leaf', query: { tab: 'species' } },
-        { path: '/app/settings/regional', label: 'Paramètres de la ferme', icon: 'settings' },
-      ],
-    },
-    {
-      title: 'Système',
-      items: [
-        { path: '/app/support', label: 'Sauvegarde', icon: 'refresh-cw', query: { tab: 'backups' } },
-        { path: '/app/audit', label: 'Journal d’audit', icon: 'shield-check' },
-      ],
-    },
-    {
-      title: 'Plus',
-      items: [
-        { path: '/app/inventory', label: 'Articles / stocks', icon: 'package' },
-        { path: '/app/partners', label: 'Partenaires', icon: 'users' },
-      ],
-    },
-  ],
-  LIVESTOCK_MANAGER: [
-    {
-      title: 'Élevage',
-      items: [
-        { path: '/app/spaces/livestock', label: 'Accueil', icon: 'home' },
-        { path: '/app/farm-map', label: 'Carte de la ferme', icon: 'map' },
-        { path: '/app/help', label: 'Centre d’aide', icon: 'help-circle' },
-        { path: '/app/animals', label: 'Animaux', icon: 'leaf' },
-        { path: '/app/batches', label: 'Lots', icon: 'layers' },
-        { path: '/app/plan', label: 'Plan d’élevage', icon: 'calendar' },
-        { path: '/app/tabaski', label: 'Mode Tabaski', icon: 'paw-print' },
-        { path: '/app/eggs', label: 'Œufs / ponte', icon: 'egg' },
-        { path: '/app/traceability', label: 'Pesées', icon: 'scale', query: { tab: 'pesees' } },
-        { path: '/app/traceability', label: 'Mouvements', icon: 'truck', query: { tab: 'mouvements' } },
-      ],
-    },
-    {
-      title: 'Équipe',
-      items: [
-        { path: '/app/tasks', label: 'Tâches de l’équipe', icon: 'users', badge: 'overdue' },
-        { path: '/app/health', label: 'Signalements santé', icon: 'heart-pulse', badge: 'reminders' },
-        { path: '/app/purchasing', label: 'Demandes d’achat', icon: 'shopping-cart' },
-      ],
-    },
-    {
-      title: 'Plus',
-      items: [
-        { path: '/app/employees', label: 'Équipe', icon: 'users' },
-        { path: '/app/performance', label: 'Performance élevage', icon: 'trending-up' },
-        { path: '/app/reports', label: 'Rapports élevage', icon: 'bar-chart-3' },
-      ],
-    },
-  ],
-  VET: [
-    {
-      title: 'Sanitaire',
-      items: [
-        { path: '/app/spaces/vet', label: 'Accueil', icon: 'home' },
-        { path: '/app/help', label: 'Centre d’aide', icon: 'help-circle' },
-        { path: '/app/health', label: 'Actes à valider', icon: 'check', query: { tab: 'valider' } },
-        { path: '/app/health', label: 'Actes de santé', icon: 'heart-pulse', query: { tab: 'actes' } },
-        { path: '/app/health', label: 'Rappels vaccins', icon: 'calendar', query: { tab: 'rappels' }, badge: 'reminders' },
-        { path: '/app/plan', label: 'Plan d’élevage', icon: 'syringe' },
-        { path: '/app/health', label: 'Protocoles', icon: 'file-text', query: { tab: 'calendrier' } },
-        { path: '/app/animals', label: 'Fiches animaux', icon: 'leaf' },
-      ],
-    },
-    {
-      title: 'Organisation',
-      items: [
-        { path: '/app/tasks', label: 'Tâches sanitaires', icon: 'list' },
-        { path: '/app/purchasing', label: 'Besoin médical', icon: 'package' },
-        { path: '/app/traceability', label: 'Traçabilité', icon: 'file-text' },
-        { path: '/app/health', label: 'Messages WhatsApp / SMS', icon: 'message-circle', query: { tab: 'messages' } },
-      ],
-    },
-  ],
-  STOREKEEPER: [
-    {
-      title: 'Magasin',
-      items: [
-        { path: '/app/spaces/store', label: 'Accueil', icon: 'home' },
-        { path: '/app/help', label: 'Centre d’aide', icon: 'help-circle' },
-        { path: '/app/inventory', label: 'Articles & mouvements', icon: 'package' },
-        { path: '/app/purchasing', label: 'Réceptions', icon: 'truck' },
-        { path: '/app/tasks', label: 'Tâches magasin', icon: 'list' },
-      ],
-    },
-    {
-      title: 'Réapprovisionnement',
-      items: [
-        { path: '/app/inventory', label: 'Stocks bas', icon: 'alert-triangle', query: { filtre: 'bas' }, badge: 'lowstock' },
-      ],
-    },
-  ],
-  ACCOUNTANT: [
-    {
-      title: 'Finance',
-      items: [
-        { path: '/app/spaces/accountant', label: 'Accueil', icon: 'home' },
-        { path: '/app/help', label: 'Centre d’aide', icon: 'help-circle' },
-        { path: '/app/invoices', label: 'Factures', icon: 'file-text' },
-        { path: '/app/treasury', label: 'Encaissements & trésorerie', icon: 'wallet' },
-        { path: '/app/costs', label: 'Prix de revient', icon: 'scale' },
-        { path: '/app/receivables', label: 'Créances & dettes', icon: 'bar-chart-3' },
-        { path: '/app/payroll', label: 'Paie', icon: 'users' },
-      ],
-    },
-    {
-      title: 'Plus',
-      items: [
-        { path: '/app/purchasing', label: 'Achats (suivi)', icon: 'shopping-cart' },
-        { path: '/app/sales', label: 'Ventes (suivi)', icon: 'trending-up' },
-        { path: '/app/reports', label: 'Rapports / export CSV', icon: 'download' },
-      ],
-    },
-  ],
-  SALES: [
-    {
-      title: 'Commercial',
-      items: [
-        { path: '/app/spaces/sales', label: 'Accueil', icon: 'home' },
-        { path: '/app/help', label: 'Centre d’aide', icon: 'help-circle' },
-        { path: '/app/partners', label: 'Clients', icon: 'users' },
-        { path: '/app/sales', label: 'Devis, commandes & livraisons', icon: 'truck' },
-        { path: '/app/market', label: 'Marché des acheteurs', icon: 'tag' },
-        { path: '/app/tabaski', label: 'Mode Tabaski', icon: 'paw-print' },
-        { path: '/app/invoices', label: 'Factures', icon: 'wallet' },
-        { path: '/app/inventory', label: 'Catalogue / dispo vente', icon: 'tag' },
-      ],
-    },
-    {
-      title: 'Plus',
-      items: [
-        { path: '/app/traceability', label: 'Traçabilité', icon: 'file-text' },
-        { path: '/app/tasks', label: 'Tâches', icon: 'list' },
-      ],
-    },
-  ],
-  EMPLOYEE: [
-    {
-      title: 'Mon travail',
-      items: [
-        { path: '/app/spaces/employee', label: 'Accueil', icon: 'home' },
-        { path: '/app/help', label: 'Centre d’aide', icon: 'help-circle' },
-        { path: '/app/tasks', label: 'Mes tâches', icon: 'list', badge: 'overdue' },
-        { path: '/app/eggs', label: 'Collecte d’œufs', icon: 'egg' },
-        { path: '/app/health', label: 'Signalements', icon: 'heart-pulse' },
-        { path: '/app/animals', label: 'Animaux', icon: 'leaf' },
-        { path: '/app/purchasing', label: 'Besoin matériel', icon: 'package' },
       ],
     },
   ],
@@ -336,49 +149,13 @@ const ROLE_TABS: Record<string, Array<[path: string, label: string]>> = {
     ['/app/spaces/owner', 'Accueil'],
     ['/app/owner-reports', 'Rapports'],
     ['/app/treasury', 'Argent'],
-  ],
-  ADMIN: [
-    ['/app/spaces/admin', 'Accueil'],
-    ['/app/team', 'Comptes'],
-    ['/app/employees', 'Personnel'],
+    ['/app/animals', 'Élevage'],
   ],
   FARM_MANAGER: [
     ['/app/spaces/manager', 'Accueil'],
-    ['/app/approvals', 'Approuver'],
-    ['/app/tasks', 'Tâches'],
     ['/app/animals', 'Élevage'],
-  ],
-  LIVESTOCK_MANAGER: [
-    ['/app/spaces/livestock', 'Accueil'],
-    ['/app/batches', 'Lots'],
-    ['/app/health', 'Santé'],
-    ['/app/tasks', 'Tâches'],
-  ],
-  VET: [
-    ['/app/spaces/vet', 'Accueil'],
-    ['/app/health', 'Soins'],
-    ['/app/animals', 'Animaux'],
-  ],
-  STOREKEEPER: [
-    ['/app/spaces/store', 'Accueil'],
-    ['/app/inventory', 'Stocks'],
-    ['/app/purchasing', 'Réceptions'],
-  ],
-  ACCOUNTANT: [
-    ['/app/spaces/accountant', 'Accueil'],
-    ['/app/invoices', 'Factures'],
-    ['/app/treasury', 'Argent'],
-  ],
-  SALES: [
-    ['/app/spaces/sales', 'Accueil'],
-    ['/app/sales', 'Ventes'],
-    ['/app/partners', 'Clients'],
-  ],
-  EMPLOYEE: [
-    ['/app/spaces/employee', 'Accueil'],
-    ['/app/tasks', 'Tâches'],
     ['/app/eggs', 'Œufs'],
-    ['/app/health', 'Signaler'],
+    ['/app/milk', 'Lait'],
   ],
 };
 
@@ -390,28 +167,11 @@ export function tabsForRole(code: string): NavItem[] {
   });
 }
 
-const HOME_PRIORITY: RoleSpaceId[] = [
-  'manager',
-  'owner',
-  'admin',
-  'livestock',
-  'vet',
-  'store',
-  'accountant',
-  'sales',
-  'employee',
-];
+const HOME_PRIORITY: RoleSpaceId[] = ['manager', 'owner'];
 
 const CODE_TO_SPACE: Record<string, RoleSpaceId> = {
   FARM_MANAGER: 'manager',
   OWNER: 'owner',
-  ADMIN: 'admin',
-  LIVESTOCK_MANAGER: 'livestock',
-  VET: 'vet',
-  STOREKEEPER: 'store',
-  ACCOUNTANT: 'accountant',
-  SALES: 'sales',
-  EMPLOYEE: 'employee',
 };
 
 export function roleCodesFromMembership(m: {
@@ -423,21 +183,17 @@ export function roleCodesFromMembership(m: {
   return m.role_code ? [m.role_code] : [];
 }
 
-/** Rôles ordonnés (priorité métier) pour un cumul. */
+/** Rôles ordonnés (gérant d’abord) ; les anciens rôles sont ignorés. */
 export function orderedRoleCodes(codes: string[]): string[] {
-  const unique = [...new Set(codes.filter(Boolean))];
   const ordered = HOME_PRIORITY.map((id) => ROLE_SPACE_META[id].code).filter((c) =>
-    unique.includes(c)
+    codes.includes(c)
   );
-  for (const c of unique) {
-    if (!ordered.includes(c)) ordered.push(c);
-  }
-  return ordered.length ? ordered : ['EMPLOYEE'];
+  return ordered.length ? ordered : ['OWNER'];
 }
 
 /** Rôle qui pilote l’accueil (priorité métier si cumul). */
 export function primaryRoleCode(codes: string[]): string {
-  return orderedRoleCodes(codes)[0] || 'EMPLOYEE';
+  return orderedRoleCodes(codes)[0];
 }
 
 export function roleLabelsFromCodes(codes: string[]): string[] {
@@ -457,7 +213,7 @@ export function groupsForSingleRole(code: string): NavGroup[] {
       }))
       .filter((g) => g.items.length > 0);
   }
-  return groupsForSingleRole('EMPLOYEE');
+  return groupsForSingleRole('OWNER');
 }
 
 /**
@@ -494,13 +250,6 @@ export function navModeOptions(codes: string[]): Array<{
     const hints: Record<string, string> = {
       OWNER: 'Contrôler',
       FARM_MANAGER: 'Diriger',
-      ADMIN: 'Configurer',
-      LIVESTOCK_MANAGER: 'Élever',
-      VET: 'Soigner',
-      STOREKEEPER: 'Stocker',
-      ACCOUNTANT: 'Comptabiliser',
-      SALES: 'Vendre',
-      EMPLOYEE: 'Exécuter',
     };
     return {
       code,
@@ -513,7 +262,7 @@ export function navModeOptions(codes: string[]): Array<{
 
 export function resolveHomeSpace(codes: string[]): { space: RoleSpaceId; path: string } {
   const primary = primaryRoleCode(codes);
-  const space = CODE_TO_SPACE[primary] || 'employee';
+  const space = CODE_TO_SPACE[primary] || 'owner';
   return { space, path: ROLE_SPACE_META[space].path };
 }
 

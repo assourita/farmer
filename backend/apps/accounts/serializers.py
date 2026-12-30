@@ -2,6 +2,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
+from rest_framework.exceptions import PermissionDenied
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
 User = get_user_model()
@@ -29,6 +30,13 @@ class LoginTokenObtainPairSerializer(TokenObtainPairSerializer):
 
     def validate(self, attrs):
         data = super().validate(attrs)
+        from apps.permissions.services import lost_access_with_role
+
+        if lost_access_with_role(self.user):
+            raise PermissionDenied(
+                "FarmManager est réservé au propriétaire et au gérant de la ferme. "
+                "Ce compte n’a plus accès : adressez-vous à votre gérant."
+            )
         data["must_change_password"] = self.user.must_change_password
         return data
 

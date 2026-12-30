@@ -19,7 +19,7 @@ export function PurchaseDraftScreen({ route }: any) {
   const { roleCode } = useShell();
   const asked = route?.params as { description?: string; category?: string } | undefined;
   const [category, setCategory] = useState(
-    asked?.category || (roleCode === 'VET' ? 'MEDICINE' : 'MATERIAL')
+    asked?.category || 'MATERIAL'
   );
   const [description, setDescription] = useState(asked?.description || '');
   const [quantity, setQuantity] = useState('1');

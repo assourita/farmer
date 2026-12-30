@@ -9,9 +9,9 @@ import { GhostButton, PrimaryButton } from '../ui';
 
 type Command = {
   text: string;
-  intent: 'EGGS' | 'DEATH' | 'FEED' | 'WEIGHT' | 'SALE' | null;
+  intent: 'EGGS' | 'DEATH' | 'FEED' | 'WEIGHT' | 'SALE' | 'MILK' | null;
   quantity: number | null;
-  unit: 'TRAY' | 'EGG' | 'KG' | 'BAG' | 'HEAD' | null;
+  unit: 'TRAY' | 'EGG' | 'KG' | 'BAG' | 'HEAD' | 'LITER' | null;
   target: string | null;
   missing: string[];
 };
@@ -22,6 +22,7 @@ const INTENT_LABEL: Record<string, string> = {
   FEED: 'Aliment distribué',
   WEIGHT: 'Pesée',
   SALE: 'Vente',
+  MILK: 'Traite du lait',
 };
 const UNIT_LABEL: Record<string, string> = {
   TRAY: 'plateau(x)',
@@ -29,11 +30,12 @@ const UNIT_LABEL: Record<string, string> = {
   KG: 'kg',
   BAG: 'sac(s)',
   HEAD: 'tête(s)',
+  LITER: 'litre(s)',
 };
-const EXAMPLES = ['12 plateaux lot B', '3 morts poulailler 2', 'fan tan ni naani lot A', '2 sacs aliment bande 4'];
+const EXAMPLES = ['12 plateaux lot B', '15 litres de lait', '3 morts poulailler 2', 'fan tan ni naani lot A', '2 sacs aliment bande 4'];
 
 /**
- * Saisie vocale : l'employé dicte (micro du clavier, en français ; les nombres
+ * Saisie vocale : on dicte (micro du clavier, en français ; les nombres
  * bambara sont compris) et la saisie se remplit. Le texte est analysé par le
  * serveur (/assist/voice/) ; hors ligne, on renvoie vers le formulaire classique.
  */
@@ -98,8 +100,11 @@ export function VoiceScreen() {
     if (!cmd || !cmd.intent || !cmd.quantity) return;
     if (cmd.intent === 'FEED') return navigation.navigate('Feed');
     if (cmd.intent === 'WEIGHT') return navigation.navigate('Weight');
+    if (cmd.intent === 'MILK') {
+      return navigation.navigate('Main', { screen: 'Milk', params: { liters: cmd.quantity } });
+    }
     if (cmd.intent === 'SALE') {
-      Alert.alert('Vente', 'Les ventes se saisissent par le gérant ou le commercial, depuis l’écran Ventes.');
+      Alert.alert('Vente', 'Les ventes se saisissent depuis l’écran Ventes.');
       return;
     }
     if (!batchId) {

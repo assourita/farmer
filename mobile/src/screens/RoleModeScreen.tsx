@@ -19,14 +19,7 @@ import { PrimaryButton } from '../ui';
 
 const ROLE_ICONS: Record<string, IconName> = {
   OWNER: 'chart',
-  ADMIN: 'users',
   FARM_MANAGER: 'shield',
-  LIVESTOCK_MANAGER: 'leaf',
-  VET: 'heart',
-  STOREKEEPER: 'box',
-  ACCOUNTANT: 'wallet',
-  SALES: 'cart',
-  EMPLOYEE: 'egg',
 };
 
 function parseCodes(raw: string | null): string[] {
@@ -55,7 +48,7 @@ export function RoleModeScreen({ navigation }: any) {
       setChosen(roleCode);
       void getMeta('role_codes').then((raw) => {
         const list = parseCodes(raw);
-        setCodes(list.length ? list : [roleCode || 'EMPLOYEE']);
+        setCodes(list.length ? list : [roleCode]);
       });
     }, [roleCode])
   );
@@ -106,7 +99,7 @@ export function RoleModeScreen({ navigation }: any) {
           })}
         </View>
         {codes.length === 1 && (
-          <Banner icon="users" text="Votre compte a un seul rôle sur cette ferme." />
+          <Banner icon="users" text="Votre compte a un seul espace sur cette ferme." />
         )}
       </ScrollView>
       <BottomBar>

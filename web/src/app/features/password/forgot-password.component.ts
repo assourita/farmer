@@ -12,7 +12,7 @@ import { AuthService } from '../../core/auth.service';
   template: `
     <div class="auth-page">
       <aside class="auth-aside">
-        <a class="brand" routerLink="/">
+        <a class="brand" routerLink="/login">
           <span class="mark">FM</span>
           <strong>FARM MANAGER</strong>
         </a>
@@ -51,9 +51,8 @@ import { AuthService } from '../../core/auth.service';
               <p>L’envoi par e-mail n’est pas activé.</p>
             }
             <p class="hint">
-              Sans adresse e-mail, demandez au propriétaire ou à l’administrateur
-              de votre ferme un mot de passe provisoire (menu « Utilisateurs &amp;
-              rôles »).
+              Sans adresse e-mail, demandez au propriétaire
+              de votre ferme un mot de passe provisoire (menu « Comptes d’accès »).
             </p>
             <a routerLink="/login" class="link">Retour à la connexion</a>
           </div>

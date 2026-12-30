@@ -95,9 +95,9 @@ def test_vaccine_alerts_and_command(demo):
         next_action_at=TODAY + timedelta(days=1),
         validation_status=HealthRecord.ValidationStatus.VALIDATED,
     )
-    vet = demo["users"]["VET"]
-    vet.phone = "66 55 44 33"
-    vet.save()
+    manager = demo["users"]["FARM_MANAGER"]
+    manager.phone = "66 55 44 33"
+    manager.save()
     res = client_for(demo).get("/api/messaging/vaccines/")
     assert res.status_code == 200
     assert res.data["items"] and "Vaccinations" in res.data["message"]

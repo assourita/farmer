@@ -17,12 +17,12 @@ User = get_user_model()
 @pytest.fixture
 def commercial_ctx(db):
     manager = User.objects.create_user(username="gerant_com", password="Passw0rd!")
-    employee = User.objects.create_user(username="employe_com", password="Passw0rd!")
+    owner = User.objects.create_user(username="prop_com", password="Passw0rd!")
     farm = Farm.objects.create(name="Ferme Commerciale", slug="ferme-com")
     add_owner_as_manager(farm=farm, user=manager)
-    emp_role = Role.objects.get(farm=farm, code=Role.SystemCode.EMPLOYEE)
+    owner_role = Role.objects.get(farm=farm, code=Role.SystemCode.OWNER)
     FarmMembership.objects.create(
-        farm=farm, user=employee, role=emp_role, is_active=True
+        farm=farm, user=owner, role=owner_role, is_active=True
     )
 
     def client_for(user):
@@ -34,15 +34,15 @@ def commercial_ctx(db):
     return {
         "farm": farm,
         "manager": manager,
-        "employee": employee,
+        "owner": owner,
         "manager_client": client_for(manager),
-        "employee_client": client_for(employee),
+        "owner_client": client_for(owner),
     }
 
 
 @pytest.mark.django_db
-def test_purchase_approval_only_manager_and_not_self(commercial_ctx):
-    emp = commercial_ctx["employee_client"]
+def test_purchase_approval_only_manager(commercial_ctx):
+    owner = commercial_ctx["owner_client"]
     mgr = commercial_ctx["manager_client"]
 
     supplier = mgr.post(
@@ -65,7 +65,7 @@ def test_purchase_approval_only_manager_and_not_self(commercial_ctx):
     )
     assert product.status_code == status.HTTP_201_CREATED
 
-    pr = emp.post(
+    pr = mgr.post(
         "/api/purchasing/requests/",
         {
             "category": "FEED",
@@ -87,15 +87,15 @@ def test_purchase_approval_only_manager_and_not_self(commercial_ctx):
     assert pr.data["status"] == "DRAFT"
     assert Decimal(pr.data["total_estimated_xof"]) == Decimal("20000")
 
-    submitted = emp.post(f"/api/purchasing/requests/{pr.data['id']}/submit/")
+    submitted = mgr.post(f"/api/purchasing/requests/{pr.data['id']}/submit/")
     assert submitted.status_code == status.HTTP_200_OK
     assert submitted.data["status"] == "PENDING_APPROVAL"
 
-    # Employee cannot approve
-    denied = emp.post(f"/api/purchasing/requests/{pr.data['id']}/approve/")
+    # Le propriétaire contrôle mais n’engage pas la dépense
+    denied = owner.post(f"/api/purchasing/requests/{pr.data['id']}/approve/")
     assert denied.status_code == status.HTTP_403_FORBIDDEN
 
-    # Manager can approve
+    # Le gérant valide sa propre demande : il est seul à en faire
     approved = mgr.post(f"/api/purchasing/requests/{pr.data['id']}/approve/")
     assert approved.status_code == status.HTTP_200_OK
     assert approved.data["status"] == "APPROVED"
@@ -104,37 +104,17 @@ def test_purchase_approval_only_manager_and_not_self(commercial_ctx):
     assert order.status_code == status.HTTP_201_CREATED
     assert order.data["status"] == "CONFIRMED"
 
-    # Manager cannot approve own request
-    own = mgr.post(
-        "/api/purchasing/requests/",
-        {
-            "category": "OTHER",
-            "supplier": supplier.data["id"],
-            "items": [
-                {
-                    "description": "Service",
-                    "quantity": "1",
-                    "unit_price_xof": "5000",
-                }
-            ],
-        },
-        format="json",
-    )
-    mgr.post(f"/api/purchasing/requests/{own.data['id']}/submit/")
-    self_approve = mgr.post(f"/api/purchasing/requests/{own.data['id']}/approve/")
-    assert self_approve.status_code == status.HTTP_403_FORBIDDEN
-
 
 @pytest.mark.django_db
 def test_reject_blocks_order_creation(commercial_ctx):
-    emp = commercial_ctx["employee_client"]
+    owner = commercial_ctx["owner_client"]
     mgr = commercial_ctx["manager_client"]
     supplier = mgr.post(
         "/api/partners/",
         {"name": "Fournisseur X", "partner_type": "SUPPLIER"},
         format="json",
     ).data
-    pr = emp.post(
+    pr = mgr.post(
         "/api/purchasing/requests/",
         {
             "category": "OTHER",
@@ -143,7 +123,7 @@ def test_reject_blocks_order_creation(commercial_ctx):
         },
         format="json",
     ).data
-    emp.post(f"/api/purchasing/requests/{pr['id']}/submit/")
+    mgr.post(f"/api/purchasing/requests/{pr['id']}/submit/")
     rejected = mgr.post(
         f"/api/purchasing/requests/{pr['id']}/reject/",
         {"reason": "Budget insuffisant"},
@@ -151,7 +131,7 @@ def test_reject_blocks_order_creation(commercial_ctx):
     )
     assert rejected.status_code == status.HTTP_200_OK
     assert rejected.data["status"] == "REJECTED"
-    denied = emp.post(f"/api/purchasing/requests/{pr['id']}/create-order/")
+    denied = owner.post(f"/api/purchasing/requests/{pr['id']}/create-order/")
     assert denied.status_code == status.HTTP_403_FORBIDDEN
     order = mgr.post(f"/api/purchasing/requests/{pr['id']}/create-order/")
     assert order.status_code == status.HTTP_400_BAD_REQUEST
@@ -432,7 +412,7 @@ def test_animal_sale_delivery_marks_sold(commercial_ctx):
 @pytest.mark.django_db
 def test_purchase_l2_receive_and_supplier_invoice(commercial_ctx):
     """Demande → approve → commande → réception → facture fournisseur."""
-    emp = commercial_ctx["employee_client"]
+    owner = commercial_ctx["owner_client"]
     mgr = commercial_ctx["manager_client"]
 
     supplier = mgr.post(
@@ -442,7 +422,7 @@ def test_purchase_l2_receive_and_supplier_invoice(commercial_ctx):
     )
     assert supplier.status_code == status.HTTP_201_CREATED
 
-    pr = emp.post(
+    pr = mgr.post(
         "/api/purchasing/requests/",
         {
             "category": "FEED",
@@ -459,7 +439,7 @@ def test_purchase_l2_receive_and_supplier_invoice(commercial_ctx):
         format="json",
     )
     assert pr.status_code == status.HTTP_201_CREATED
-    emp.post(f"/api/purchasing/requests/{pr.data['id']}/submit/")
+    mgr.post(f"/api/purchasing/requests/{pr.data['id']}/submit/")
     mgr.post(f"/api/purchasing/requests/{pr.data['id']}/approve/")
 
     order = mgr.post(f"/api/purchasing/requests/{pr.data['id']}/create-order/")
@@ -503,7 +483,7 @@ def test_purchase_l2_receive_and_supplier_invoice(commercial_ctx):
 @pytest.mark.django_db
 def test_supplier_invoice_payment_manager_only(commercial_ctx):
     """Décaissement fournisseur: gérant uniquement, maj solde + trésorerie."""
-    emp = commercial_ctx["employee_client"]
+    owner = commercial_ctx["owner_client"]
     mgr = commercial_ctx["manager_client"]
 
     supplier = mgr.post(
@@ -547,7 +527,7 @@ def test_supplier_invoice_payment_manager_only(commercial_ctx):
     assert invoice.status_code == status.HTTP_201_CREATED
     inv_id = invoice.data["id"]
 
-    denied = emp.post(
+    denied = owner.post(
         f"/api/payments/invoices/{inv_id}/pay/",
         {
             "amount_xof": "5000",

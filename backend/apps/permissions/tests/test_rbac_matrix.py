@@ -3,7 +3,9 @@ from django.contrib.auth import get_user_model
 
 from apps.farms.models import Farm, FarmMembership
 from apps.permissions.models import Role
+from apps.permissions.tests.legacy import provision_all_roles
 from apps.permissions.services import (
+    lost_access_with_role,
     provision_farm_roles,
     user_can_approve_financial,
     user_has_permission,
@@ -15,7 +17,7 @@ User = get_user_model()
 @pytest.fixture
 def farm_with_roles(db):
     farm = Farm.objects.create(name="Ferme RBAC", slug="ferme-rbac")
-    roles = provision_farm_roles(farm)
+    roles = provision_all_roles(farm)
     return farm, roles
 
 
@@ -28,23 +30,12 @@ def _member(farm, roles, code, username):
 
 
 @pytest.mark.django_db
-def test_nine_system_roles_provisioned(farm_with_roles):
-    farm, roles = farm_with_roles
-    assert set(roles.keys()) == {
-        Role.SystemCode.OWNER,
-        Role.SystemCode.ADMIN,
-        Role.SystemCode.FARM_MANAGER,
-        Role.SystemCode.LIVESTOCK_MANAGER,
-        Role.SystemCode.VET,
-        Role.SystemCode.STOREKEEPER,
-        Role.SystemCode.ACCOUNTANT,
-        Role.SystemCode.SALES,
-        Role.SystemCode.EMPLOYEE,
-    }
+def test_only_owner_and_manager_are_provisioned():
+    farm = Farm.objects.create(name="Ferme neuve", slug="ferme-neuve")
+    roles = provision_farm_roles(farm)
+    assert set(roles) == {Role.SystemCode.OWNER, Role.SystemCode.FARM_MANAGER}
     assert roles[Role.SystemCode.FARM_MANAGER].can_approve_financial is True
-    for code, role in roles.items():
-        if code != Role.SystemCode.FARM_MANAGER:
-            assert role.can_approve_financial is False
+    assert roles[Role.SystemCode.OWNER].can_approve_financial is False
 
 
 @pytest.mark.django_db
@@ -72,21 +63,32 @@ def test_only_manager_can_approve_finance(farm_with_roles):
 
 
 @pytest.mark.django_db
-def test_role_permission_slices(farm_with_roles):
+def test_manager_takes_over_field_work_and_owner_only_reads(farm_with_roles):
+    farm, roles = farm_with_roles
+    manager = _member(farm, roles, Role.SystemCode.FARM_MANAGER, "gerant1")
+    owner = _member(farm, roles, Role.SystemCode.OWNER, "prop1")
+    for code in (
+        "eggs.record", "milk.record", "health.manage", "health.validate",
+        "inventory.receive", "sales.manage", "payments.record", "tasks.manage",
+    ):
+        assert user_has_permission(user=manager, farm=farm, code=code), code
+        assert not user_has_permission(user=owner, farm=farm, code=code), code
+    for code in ("eggs.view", "milk.view", "finance.view", "reports.view"):
+        assert user_has_permission(user=owner, farm=farm, code=code), code
+
+
+@pytest.mark.django_db
+def test_retired_role_opens_nothing_even_combined(farm_with_roles):
     farm, roles = farm_with_roles
     vet = _member(farm, roles, Role.SystemCode.VET, "vet1")
-    store = _member(farm, roles, Role.SystemCode.STOREKEEPER, "mag1")
-    sales = _member(farm, roles, Role.SystemCode.SALES, "com1")
-    emp = _member(farm, roles, Role.SystemCode.EMPLOYEE, "ouv1")
+    assert not user_has_permission(user=vet, farm=farm, code="health.manage")
+    assert lost_access_with_role(vet)
 
-    assert user_has_permission(user=vet, farm=farm, code="health.manage")
-    assert not user_has_permission(user=vet, farm=farm, code="finance.view")
-
-    assert user_has_permission(user=store, farm=farm, code="inventory.receive")
-    assert not user_has_permission(user=store, farm=farm, code="purchases.approve")
-
-    assert user_has_permission(user=sales, farm=farm, code="sales.manage")
-    assert not user_has_permission(user=sales, farm=farm, code="payments.record")
-
-    assert user_has_permission(user=emp, farm=farm, code="tasks.self")
-    assert not user_has_permission(user=emp, farm=farm, code="animals.create")
+    # Propriétaire et ancien comptable : seul « propriétaire » compte encore.
+    both = _member(farm, roles, Role.SystemCode.ACCOUNTANT, "mixte1")
+    both.farm_memberships.get().roles.set(
+        [roles[Role.SystemCode.ACCOUNTANT], roles[Role.SystemCode.OWNER]]
+    )
+    assert not lost_access_with_role(both)
+    assert user_has_permission(user=both, farm=farm, code="finance.view")
+    assert not user_has_permission(user=both, farm=farm, code="payments.record")

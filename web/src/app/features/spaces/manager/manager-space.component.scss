@@ -168,3 +168,8 @@
 }
 
 
+
+/* Cinq indicateurs : approbations, effectif, œufs, lait, trésorerie. */
+.manager-space .kpi-row {
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+}

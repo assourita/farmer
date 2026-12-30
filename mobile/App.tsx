@@ -11,9 +11,8 @@ import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { KeyboardSafe } from './src/keyboard';
-import { getDb, getMeta } from './src/db';
+import { getDb } from './src/db';
 import { startAutoSync, stopAutoSync } from './src/autoSync';
-import { WelcomeScreen } from './src/screens/WelcomeScreen';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { OnboardScreen } from './src/screens/OnboardScreen';
 import { HomeRouter } from './src/screens/HomeRouter';
@@ -38,6 +37,7 @@ import {
 import { ReportsScreen } from './src/screens/ReportsScreen';
 import { MoreScreen } from './src/screens/MoreScreen';
 import { EggsScreen } from './src/screens/EggsScreen';
+import { MilkScreen } from './src/screens/MilkScreen';
 import { FeedScreen } from './src/screens/FeedScreen';
 import { BatchDetailScreen, BatchesScreen } from './src/screens/BatchesScreen';
 import { WeightScreen } from './src/screens/WeightScreen';
@@ -109,7 +109,7 @@ import {
   TabKey,
 } from './src/nav/roleNav';
 import { setSessionExpiredHandler } from './src/api';
-import { logoutSession } from './src/authSession';
+import { logoutSession, restoreSession } from './src/authSession';
 import { colors } from './src/theme';
 
 const Stack = createNativeStackNavigator();
@@ -123,6 +123,7 @@ const ALL_TABS: {
   { key: 'Home', label: 'Accueil', component: HomeRouter },
   { key: 'Tasks', label: 'Tâches', component: TasksScreen },
   { key: 'Eggs', label: 'Œufs', component: EggsScreen },
+  { key: 'Milk', label: 'Lait', component: MilkScreen },
   { key: 'Health', label: 'Santé', component: HealthScreen },
   { key: 'Animals', label: 'Animaux', component: AnimalsScreen },
   { key: 'Batches', label: 'Lots', component: BatchesScreen },
@@ -300,17 +301,13 @@ const GREEN_TOP = new Set(['Main', 'Login']);
 export default function App() {
   const [ready, setReady] = useState(false);
   const [authed, setAuthed] = useState(false);
-  const [welcomeSeen, setWelcomeSeen] = useState(false);
   const [route, setRoute] = useState('');
 
   useEffect(() => {
     (async () => {
       await getDb();
       await loadTextScale();
-      const token = await getMeta('access_token');
-      const seen = await getMeta('welcome_seen');
-      setAuthed(!!token);
-      setWelcomeSeen(!!seen);
+      setAuthed(await restoreSession());
       setReady(true);
     })();
   }, []);
@@ -349,7 +346,8 @@ export default function App() {
     );
   }
 
-  const bootRoute = authed ? 'Main' : welcomeSeen ? 'Login' : 'Welcome';
+  // Pas d’écran d’accueil : sans session, on arrive sur la connexion.
+  const bootRoute = authed ? 'Main' : 'Login';
 
   return (
     <SafeAreaProvider>
@@ -369,11 +367,6 @@ export default function App() {
               animation: 'fade_from_bottom',
             }}
           >
-            <Stack.Screen
-              name="Welcome"
-              component={WelcomeScreen}
-              options={{ headerShown: false }}
-            />
             <Stack.Screen name="Login" options={{ headerShown: false }}>
               {(props) => (
                 <LoginScreen

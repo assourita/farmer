@@ -47,7 +47,7 @@ def test_forged_or_unknown_token_is_refused(demo):
 def test_farm_member_gets_the_qr_link(demo):
     animal = Animal.objects.filter(farm=demo["farm"]).first()
     c = APIClient()
-    c.force_authenticate(user=demo["users"][Role.SystemCode.VET])
+    c.force_authenticate(user=demo["users"][Role.SystemCode.FARM_MANAGER])
     c.credentials(HTTP_X_FARM_ID=str(demo["farm"].id))
     res = c.get(f"/api/traceability/animals/{animal.id}/verify-link/")
     assert res.status_code == 200
@@ -59,7 +59,7 @@ def test_farm_member_gets_the_qr_link(demo):
 def test_scan_resolves_link_token_or_tag(demo):
     animal = Animal.objects.filter(farm=demo["farm"]).exclude(tag_number="").first()
     c = APIClient()
-    c.force_authenticate(user=demo["users"][Role.SystemCode.EMPLOYEE])
+    c.force_authenticate(user=demo["users"][Role.SystemCode.OWNER])
     c.credentials(HTTP_X_FARM_ID=str(demo["farm"].id))
     url = f"https://app.example/verifier/{make_token(animal)}"
     assert c.get("/api/traceability/resolve/", {"code": url}).json()["animal_id"] == str(animal.id)

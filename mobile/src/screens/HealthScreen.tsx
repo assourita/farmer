@@ -65,9 +65,9 @@ const SYMPTOMS = [
 ].map((s) => ({ key: s, label: s }));
 
 /** Rôles qui valident les signalements ; les autres signalent. */
-const REVIEWERS = new Set(['VET', 'FARM_MANAGER', 'LIVESTOCK_MANAGER']);
+const REVIEWERS = new Set(['FARM_MANAGER']);
 /** Rôles dont les actes cliniques sont validés directement. */
-const CLINICAL = new Set(['VET', 'FARM_MANAGER']);
+const CLINICAL = new Set(['FARM_MANAGER']);
 
 const onlyDigits = (v: string) => v.replace(/\D/g, '');
 
@@ -115,7 +115,7 @@ export function HealthScreen(props: any) {
   );
 }
 
-/** Signalement du terrain : attend ensuite la validation du vétérinaire. */
+/** Signalement du terrain : attend ensuite la validation du gérant. */
 export function HealthReport() {
   const { animals, batches } = useTargets();
   const [target, setTarget] = useState<'animal' | 'batch'>('animal');
@@ -146,7 +146,7 @@ export function HealthReport() {
         await enqueueOperation('CREATE_HEALTH_RECORD', { ...record, animal_id: id });
         await confirmQueued(
           'Signalement enregistré',
-          'Le vétérinaire devra le valider.'
+          'Le gérant devra le valider.'
         );
       } else {
         // La file hors ligne du serveur n'accepte que des animaux.
@@ -158,7 +158,7 @@ export function HealthReport() {
           return;
         }
         await createHealthRecordOnline({ ...record, batch: id });
-        Alert.alert('Signalement envoyé', 'Le vétérinaire devra le valider.');
+        Alert.alert('Signalement envoyé', 'Le gérant devra le valider.');
       }
       setNote('');
     } catch (e: any) {
@@ -212,7 +212,7 @@ export function HealthReport() {
       <Banner
         icon="heart"
         tone="info"
-        text="Le signalement reste « en attente » jusqu’à la validation du vétérinaire."
+        text="Le signalement reste « en attente » jusqu’à la validation du gérant."
       />
     </FormPage>
   );
@@ -281,13 +281,12 @@ function HealthBoard({ navigation, route }: any) {
   return (
     <FormPage
       footer={
-        // Le vétérinaire a déjà ce raccourci au centre de la barre.
-        roleCode === 'VET' ? null : (
+        CLINICAL.has(roleCode) ? (
           <PrimaryButton
             label="Nouvel acte de santé"
             onPress={() => navigation.navigate('HealthForm')}
           />
-        )
+        ) : null
       }
     >
       <Segmented
@@ -370,7 +369,7 @@ function HealthBoard({ navigation, route }: any) {
   );
 }
 
-/** Le vétérinaire complète le signalement, puis le valide ou le rejette. */
+/** Le gérant complète le signalement, puis le valide ou le rejette. */
 export function HealthReviewScreen({ navigation, route }: any) {
   const r = route.params.record;
   const [diagnosis, setDiagnosis] = useState(r.diagnosis || '');

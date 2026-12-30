@@ -48,7 +48,7 @@ type Option = {
           Commande {{ r.order.number }}, livraison {{ r.delivery_number }} et facture
           <strong>{{ r.invoice.number }}</strong> de {{ r.invoice.total_xof | number: '1.0-0' }} FCFA.
         </p>
-        <p class="muted">Le stock est déjà diminué. L’encaissement se fait par le comptable.</p>
+        <p class="muted">Le stock est déjà diminué. L’encaissement se fait par le gérant.</p>
         <div class="done-acts">
           <a class="btn-p" [href]="shareLink()" target="_blank" rel="noopener">Envoyer par WhatsApp</a>
           <button type="button" class="btn-o" (click)="pdf()">PDF</button>

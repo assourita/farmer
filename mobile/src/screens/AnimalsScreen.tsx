@@ -25,13 +25,7 @@ export const SEX: Record<string, string> = {
   UNKNOWN: 'Sexe inconnu',
 };
 
-const CAN_MANAGE = new Set([
-  'LIVESTOCK_MANAGER',
-  'VET',
-  'FARM_MANAGER',
-  'ADMIN',
-  'OWNER',
-]);
+const CAN_MANAGE = new Set(['FARM_MANAGER', 'OWNER']);
 
 export function AnimalsScreen({ navigation }: any) {
   const { roleCode } = useShell();

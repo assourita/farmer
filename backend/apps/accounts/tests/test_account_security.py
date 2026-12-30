@@ -13,6 +13,7 @@ from apps.farms.demo_seed import DEMO_PASSWORD, seed_demo_platform
 from apps.farms.models import Farm, FarmMembership
 from apps.permissions.models import Role
 from apps.permissions.services import provision_farm_roles
+from apps.permissions.tests.legacy import provision_all_roles
 
 pytestmark = pytest.mark.django_db
 GOOD = "Baobab-du-fleuve-42"
@@ -153,59 +154,63 @@ def test_change_password_returns_a_working_session(user):
 # --- Réinitialisation par un responsable ---------------------------------
 
 
-def test_admin_gives_a_temporary_password(demo):
-    done = reset_member(demo, Role.SystemCode.ADMIN, Role.SystemCode.EMPLOYEE)
+def test_owner_gives_a_temporary_password(demo):
+    done = reset_member(demo, Role.SystemCode.OWNER, Role.SystemCode.FARM_MANAGER)
     assert done.status_code == 200
-    session = login("ouvrier.ferme", done.data["temporary_password"])
+    session = login("gerant.ferme", done.data["temporary_password"])
     assert session.status_code == 200
     assert session.data["must_change_password"] is True
     me = bearer(session.data["access"]).get("/api/auth/me/")
     assert me.data["must_change_password"] is True
 
 
-def test_admin_cannot_take_over_manager_or_owner(demo):
-    for target in (Role.SystemCode.FARM_MANAGER, Role.SystemCode.OWNER):
-        assert reset_member(demo, Role.SystemCode.ADMIN, target).status_code == 403
-    assert login("gerant.ferme", DEMO_PASSWORD).status_code == 200
-    owner = reset_member(demo, Role.SystemCode.OWNER, Role.SystemCode.FARM_MANAGER)
-    assert owner.status_code == (
-        200 if "users.manage" in _permissions(demo, Role.SystemCode.OWNER) else 403
-    )
-
-
-def _permissions(demo, code):
-    role = provision_farm_roles(demo["farm"])[code]
-    return set(role.permissions.values_list("code", flat=True))
-
-
-def test_employee_cannot_reset_anyone(demo):
-    refused = reset_member(demo, Role.SystemCode.EMPLOYEE, Role.SystemCode.VET)
+def test_manager_cannot_take_over_the_owner(demo):
+    refused = reset_member(demo, Role.SystemCode.FARM_MANAGER, Role.SystemCode.OWNER)
     assert refused.status_code == 403
+    assert login("prop.ferme", DEMO_PASSWORD).status_code == 200
 
 
 def test_account_shared_with_another_farm_cannot_be_reset(demo):
     other = Farm.objects.create(name="Autre", slug="autre")
-    vet = demo["users"][Role.SystemCode.VET]
+    manager = demo["users"][Role.SystemCode.FARM_MANAGER]
     roles = provision_farm_roles(other)
     FarmMembership.objects.create(
-        farm=other, user=vet, role=roles[Role.SystemCode.OWNER]
+        farm=other, user=manager, role=roles[Role.SystemCode.OWNER]
     )
-    refused = reset_member(demo, Role.SystemCode.ADMIN, Role.SystemCode.VET)
+    refused = reset_member(demo, Role.SystemCode.OWNER, Role.SystemCode.FARM_MANAGER)
     assert refused.status_code == 403
-    assert login("vet.ferme", DEMO_PASSWORD).status_code == 200
+    assert login("gerant.ferme", DEMO_PASSWORD).status_code == 200
+
+
+# --- Anciens rôles --------------------------------------------------------
+
+
+def test_retired_account_is_told_why_and_nothing_is_deleted(demo, user):
+    vet = provision_all_roles(demo["farm"])["VET"]
+    membership = FarmMembership.objects.create(farm=demo["farm"], user=user, role=vet)
+    refused = login("awa", GOOD)
+    assert refused.status_code == 403
+    assert "propriétaire" in refused.data["detail"]
+    assert "access" not in refused.data
+    # Sans le bon mot de passe, on n'apprend rien sur le compte.
+    assert login("awa", "faux").status_code == 401
+    membership.refresh_from_db()
+    assert membership.is_active and membership.role_id == vet.id
 
 
 # --- Comptes démo et administrateur --------------------------------------
 
 
 def test_published_demo_accounts_are_locked_but_changed_ones_kept(demo):
-    vet = demo["users"][Role.SystemCode.VET]
-    vet.set_password(GOOD)
-    vet.save()
-    assert lock_demo_accounts() == 9
+    manager = demo["users"][Role.SystemCode.FARM_MANAGER]
+    manager.set_password(GOOD)
+    manager.save()
+    User.objects.create_user("vet.ferme", "vet@ferme.local", DEMO_PASSWORD)
+    # platform.admin, prop.ferme et l'ancien compte de démo vet.ferme.
+    assert lock_demo_accounts() == 3
     assert login("platform.admin", DEMO_PASSWORD).status_code == 401
     assert login("prop.ferme", DEMO_PASSWORD).status_code == 401
-    assert login("vet.ferme", GOOD).status_code == 200
+    assert login("gerant.ferme", GOOD).status_code == 200
 
 
 def test_platform_admin_is_locked_even_when_demo_farm_stays(demo):

@@ -1,5 +1,7 @@
 import React, { useCallback, useState } from 'react';
-import { fetchDashboard, fetchInvoices } from '../api';
+import { fetchDashboard, fetchEggKpi, fetchInvoices, fetchMilkKpi } from '../api';
+import { isoDay } from '../form';
+import { litersText } from '../labels';
 import {
   formatFcfa,
   ListCard,
@@ -34,6 +36,8 @@ export function ManagerHomeScreen({ navigation }: any) {
   const [lateTasks, setLateTasks] = useState(0);
   const [toAuthorize, setToAuthorize] = useState<any[]>([]);
   const [treasury, setTreasury] = useState('—');
+  const [milk, setMilk] = useState<string | null>(null);
+  const [trays, setTrays] = useState<number | null>(null);
 
   const load = useCallback(async (online: boolean) => {
     // Les besoins saisis hors ligne arrivent en brouillon : le gérant les voit aussi.
@@ -47,11 +51,16 @@ export function ManagerHomeScreen({ navigation }: any) {
     setOpenTasks(tasks.length);
     setLateTasks(tasks.filter((t) => t.status === 'OVERDUE').length);
     if (!online) return;
-    const [supplier, dash] = await Promise.all([
+    const today = isoDay();
+    const [supplier, dash, milkDay, eggDay] = await Promise.all([
       fetchInvoices('SUPPLIER').catch(() => []),
       fetchDashboard().catch(() => null),
+      fetchMilkKpi(today, today).catch(() => null),
+      fetchEggKpi(today, today).catch(() => null),
     ]);
     setToAuthorize(supplier.filter(awaitsAuthorization));
+    setMilk(milkDay ? litersText(milkDay.liters) : null);
+    setTrays(eggDay ? Math.round(eggDay.eggs_net / (eggDay.eggs_per_tray || 30)) : null);
     if (dash?.finance) setTreasury(shortFcfa(dash.finance.treasury_total_xof));
   }, []);
 
@@ -69,6 +78,18 @@ export function ManagerHomeScreen({ navigation }: any) {
       load={load}
       offlineNote="Les approbations se font uniquement en ligne."
       kpis={[
+        {
+          label: 'Œufs aujourd’hui',
+          value: trays ?? '—',
+          hint: 'plateaux',
+          onPress: go('Eggs'),
+        },
+        {
+          label: 'Lait aujourd’hui',
+          value: milk != null ? `${milk} L` : '—',
+          hint: 'trait',
+          onPress: go('Milk'),
+        },
         {
           label: 'À approuver',
           value: requests.length,

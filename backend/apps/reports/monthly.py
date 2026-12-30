@@ -169,6 +169,7 @@ def build_monthly_pdf(*, farm, start: date, end: date) -> bytes:
         ["Actes sanitaires", str(snap["sante"]["actes_periode"])],
         ["Ventes (commandes)", str(snap["commercial"]["ventes_commandes"])],
         ["Œufs cassés", str(av["oeufs_casses"])],
+        ["Lait trait (litres)", str(snap["lait"]["litres_traits"])],
     ], [110 * mm, 66 * mm]))
     story.append(Spacer(1, 10))
     story.append(Paragraph(

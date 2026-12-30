@@ -33,13 +33,7 @@ import {
 } from '../ui';
 import { useShell } from '../shell/ShellContext';
 
-const ISSUE_ROLES = new Set([
-  'FARM_MANAGER',
-  'SALES',
-  'LIVESTOCK_MANAGER',
-  'OWNER',
-  'ADMIN',
-]);
+const ISSUE_ROLES = new Set(['FARM_MANAGER', 'OWNER']);
 
 function kindLabel(kind: string) {
   const map: Record<string, string> = {

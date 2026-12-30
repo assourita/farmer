@@ -1,6 +1,6 @@
 <div class="auth-page wizard-page">
   <aside class="auth-aside">
-    <a class="brand" routerLink="/">
+    <a class="brand" routerLink="/login">
       <span class="mark">FM</span>
       <strong>FARM MANAGER</strong>
     </a>
@@ -30,7 +30,7 @@
         </li>
       </ol>
     </div>
-    <a routerLink="/" class="back">← Retour à l’accueil</a>
+    <a routerLink="/login" class="back">← Retour à la connexion</a>
   </aside>
 
   <section class="auth-main">
@@ -307,61 +307,10 @@
           </div>
         </div>
 
-        <div class="role-card">
-          <h3>Administrateur de ferme</h3>
-          <label class="check">
-            <input type="checkbox" formControlName="admin_same_as_owner" />
-            Même personne que le propriétaire
-          </label>
-          <label class="check" *ngIf="!staff.value.admin_same_as_owner">
-            <input type="checkbox" formControlName="admin_same_as_manager" />
-            Même personne que le gérant
-          </label>
-          <div
-            class="grid"
-            *ngIf="!staff.value.admin_same_as_owner && !staff.value.admin_same_as_manager"
-          >
-            <label>
-              Identifiant
-              <input formControlName="admin_username" />
-            </label>
-            <label>
-              Mot de passe
-              <input type="password" formControlName="admin_password" />
-            </label>
-          </div>
-        </div>
-
-        <div class="role-card">
-          <label class="check">
-            <input type="checkbox" formControlName="include_accountant" />
-            Ajouter un comptable (facultatif)
-          </label>
-          <div class="grid" *ngIf="staff.value.include_accountant">
-            <label>
-              Identifiant
-              <input formControlName="accountant_username" />
-            </label>
-            <label>
-              Mot de passe
-              <input type="password" formControlName="accountant_password" />
-            </label>
-          </div>
-          <label class="check">
-            <input type="checkbox" formControlName="include_livestock" />
-            Ajouter un responsable d’élevage (facultatif)
-          </label>
-          <div class="grid" *ngIf="staff.value.include_livestock">
-            <label>
-              Identifiant
-              <input formControlName="livestock_username" />
-            </label>
-            <label>
-              Mot de passe
-              <input type="password" formControlName="livestock_password" />
-            </label>
-          </div>
-        </div>
+        <p class="hint">
+          L’application sert au propriétaire et au gérant. Bergers, trayeuses et ouvriers
+          s’ajoutent ensuite dans « Personnel », sans compte.
+        </p>
       </form>
 
       <!-- Étape 6 -->

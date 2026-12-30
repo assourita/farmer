@@ -13,7 +13,7 @@ from .models import OutboundMessage
 from .services import send_message
 
 REMINDER_COOLDOWN_DAYS = 3
-VACCINE_ROLES = ("VET", "LIVESTOCK_MANAGER", "FARM_MANAGER")
+VACCINE_ROLES = ("FARM_MANAGER",)
 
 
 def overdue_invoices(farm):

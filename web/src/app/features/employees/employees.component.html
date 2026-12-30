@@ -224,18 +224,6 @@
         </label>
       </div>
       <label>Salaire mensuel (FCFA) <input inputmode="numeric" formControlName="remuneration_xof" /></label>
-      <fieldset class="roles" *ngIf="farmRoles().length">
-        <legend>Rôles</legend>
-        <label class="check" *ngFor="let r of pickableRoles()">
-          <input
-            type="checkbox"
-            [checked]="roleCodes().includes(r.code)"
-            [disabled]="r.assignable === false"
-            (change)="toggleRole(r.code, $any($event.target).checked)"
-          />
-          {{ r.name }}
-        </label>
-      </fieldset>
       <label>Adresse <input formControlName="address" /></label>
       <label>Documents <input formControlName="documents_note" placeholder="Ex. : contrat signé, pièce d’identité" /></label>
       <label>Observations <textarea rows="3" formControlName="observations"></textarea></label>

@@ -12,6 +12,7 @@ import {
   Employee,
   FarmTask,
   Invoice,
+  MilkKpi,
   Payment,
   PurchaseOrder,
   PurchaseRequest,
@@ -96,6 +97,8 @@ export class ManagerSpaceComponent implements OnInit {
   >([]);
   readonly opsOpen = signal(false);
   readonly eggs = signal<EggTodaySummary | null>(null);
+  /** Lait trait aujourd’hui. */
+  readonly milk = signal<MilkKpi | null>(null);
   readonly payments = signal<Payment[]>([]);
   readonly pendingTotal = computed(() =>
     this.pendingApprovals().reduce((t, r) => t + Number(r.total_estimated_xof || 0), 0)
@@ -165,6 +168,9 @@ export class ManagerSpaceComponent implements OnInit {
         .listEmployees()
         .pipe(catchError(() => of({ results: [] as Employee[] }))),
       eggs: this.api.eggTodaySummary().pipe(catchError(() => of(null))),
+      milk: this.api
+        .milkKpi({ from: isoToday(), to: isoToday() })
+        .pipe(catchError(() => of(null))),
       payments: this.api
         .listPayments()
         .pipe(catchError(() => of({ results: [] as Payment[] }))),
@@ -212,6 +218,7 @@ export class ManagerSpaceComponent implements OnInit {
           res.reminders.count ?? res.reminders.results?.length ?? 0
         );
         this.eggs.set(res.eggs as EggTodaySummary | null);
+        this.milk.set(res.milk);
         this.payments.set(res.payments.results || []);
         this.updatedAt.set(new Date().toLocaleString('fr-FR'));
         this.loading.set(false);
@@ -338,4 +345,10 @@ export class ManagerSpaceComponent implements OnInit {
     };
     return map[p] || p || 'Moyenne';
   }
+}
+
+function isoToday(): string {
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }

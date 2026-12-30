@@ -34,12 +34,8 @@ import { useShell } from '../shell/ShellContext';
 
 type TabId = 'identite' | 'poids' | 'sante' | 'mouvements';
 
-const UPDATE_ROLES = new Set(['LIVESTOCK_MANAGER', 'FARM_MANAGER']);
-const HEALTH_ROLES = new Set([
-  'VET',
-  'FARM_MANAGER',
-  'LIVESTOCK_MANAGER',
-]);
+const UPDATE_ROLES = new Set(['FARM_MANAGER']);
+const HEALTH_ROLES = new Set(['FARM_MANAGER']);
 
 const STATUSES = [
   { value: 'ACTIVE', label: 'Actif' },
@@ -62,6 +58,8 @@ const HEALTH_TYPES = [
 const MOVEMENT_TYPES = [
   { value: 'ENCLOSURE_TRANSFER', label: 'Transfert enclos' },
   { value: 'BUILDING_TRANSFER', label: 'Transfert bâtiment' },
+  { value: 'TRANSHUMANCE_OUT', label: 'Départ en transhumance' },
+  { value: 'TRANSHUMANCE_IN', label: 'Retour de transhumance' },
   { value: 'SALE', label: 'Vente' },
   { value: 'DEATH', label: 'Décès' },
   { value: 'FARM_ENTRY', label: 'Entrée ferme' },
@@ -542,7 +540,7 @@ export function AnimalDetailScreen() {
             )}
             {!canHealth && (
               <Text style={styles.hint}>
-                Saisie sanitaire : vétérinaire / gérant / élevage.
+                La saisie sanitaire est faite par le gérant.
               </Text>
             )}
             {health.length === 0 ? (

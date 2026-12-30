@@ -1,23 +1,22 @@
-/** Menus mobile filtrés par rôle — même shell, onglets / drawer différents. */
+/** Menus mobile des deux espaces : gérant et propriétaire. */
 
 import type { IconName } from '../components/Icon';
 
-export type RoleCode =
-  | 'OWNER'
-  | 'ADMIN'
-  | 'FARM_MANAGER'
-  | 'LIVESTOCK_MANAGER'
-  | 'VET'
-  | 'STOREKEEPER'
-  | 'ACCOUNTANT'
-  | 'SALES'
-  | 'EMPLOYEE'
-  | string;
+export type RoleCode = 'OWNER' | 'FARM_MANAGER' | string;
+
+/** Rôles qui ouvrent l’application, dans l’ordre de l’espace par défaut. */
+const ACTIVE_ROLES = ['FARM_MANAGER', 'OWNER'];
+
+/** Garde les rôles en vigueur, sans doublon, dans l’ordre reçu. */
+export function activeRoleCodes(codes: (string | null | undefined)[]): string[] {
+  return [...new Set(codes)].filter((c): c is string => !!c && ACTIVE_ROLES.includes(c));
+}
 
 export type TabKey =
   | 'Home'
   | 'Tasks'
   | 'Eggs'
+  | 'Milk'
   | 'Health'
   | 'Animals'
   | 'Batches'
@@ -45,8 +44,7 @@ export type NavTarget =
   | { kind: 'stack'; name: string };
 
 export type TabDef = {
-  /** Onglet, ou écran plein ouvert par le bouton central. */
-  key: TabKey | 'HealthForm';
+  key: TabKey;
   label: string;
   icon: IconName;
   /** Bouton central surélevé (saisie rapide). */
@@ -71,17 +69,7 @@ export type MoreLink = {
 };
 
 export type RoleNav = {
-  homeMode:
-    | 'employee'
-    | 'livestock'
-    | 'vet'
-    | 'store'
-    | 'manager'
-    | 'sales'
-    | 'accountant'
-    | 'owner'
-    | 'admin'
-    | 'generic';
+  homeMode: 'manager' | 'owner';
   tabs: TabDef[];
   /** Rappel de droits affiché en bas du menu latéral. */
   note?: string;
@@ -120,415 +108,28 @@ const STACK = {
 /** Libellés FR pour le sélecteur de mode. */
 export const ROLE_LABELS: Record<string, string> = {
   OWNER: 'Propriétaire',
-  ADMIN: 'Admin de ferme',
   FARM_MANAGER: 'Gérant',
-  LIVESTOCK_MANAGER: 'Responsable d’élevage',
-  VET: 'Vétérinaire',
-  STOREKEEPER: 'Magasinier',
-  ACCOUNTANT: 'Comptable',
-  SALES: 'Commercial',
-  EMPLOYEE: 'Employé',
 };
 
 export const ROLE_HINTS: Record<string, string> = {
   OWNER: 'Contrôler',
-  ADMIN: 'Configurer',
   FARM_MANAGER: 'Diriger',
-  LIVESTOCK_MANAGER: 'Élever',
-  VET: 'Soigner',
-  STOREKEEPER: 'Stocker',
-  ACCOUNTANT: 'Comptabiliser',
-  SALES: 'Vendre',
-  EMPLOYEE: 'Exécuter',
 };
 
 export function labelForRole(code: string | null | undefined) {
-  if (!code) return 'Terrain';
+  if (!code) return '';
   return ROLE_LABELS[code] || code;
 }
 
 export { STACK };
 
-const employee: RoleNav = {
-  homeMode: 'employee',
-  tabs: [
-    { key: 'Home', label: 'Accueil', icon: 'home' },
-    { key: 'Tasks', label: 'Tâches', icon: 'list' },
-    { key: 'Eggs', label: 'Saisir', icon: 'plus', fab: true },
-    { key: 'Health', label: 'Santé', icon: 'heart' },
-    { key: 'More', label: 'Plus', icon: 'dots' },
-  ],
-  drawer: [
-    {
-      key: 'home',
-      label: 'Accueil',
-      section: 'Journée',
-      target: { kind: 'tab', name: 'Home' },
-    },
-    {
-      key: 'tasks',
-      label: 'Mes tâches',
-      section: 'Journée',
-      target: { kind: 'tab', name: 'Tasks' },
-    },
-    {
-      key: 'eggs',
-      label: 'Collecte œufs',
-      section: 'Terrain',
-      target: { kind: 'tab', name: 'Eggs' },
-    },
-    {
-      key: 'voice',
-      label: 'Saisie vocale',
-      hint: 'Français ou bambara',
-      section: 'Terrain',
-      target: STACK.voice,
-    },
-    {
-      key: 'health',
-      label: 'Signalements / santé',
-      section: 'Terrain',
-      target: { kind: 'tab', name: 'Health' },
-    },
-    {
-      key: 'animals',
-      label: 'Animaux',
-      hint: 'Consultation',
-      section: 'Terrain',
-      target: STACK.animals,
-    },
-    {
-      key: 'purchase',
-      label: 'Besoin matériel',
-      section: 'Besoins',
-      target: STACK.purchase,
-    },
-    {
-      key: 'outbox',
-      label: 'Modifs hors ligne',
-      section: 'Compte',
-      target: STACK.outbox,
-    },
-    {
-      key: 'notif',
-      label: 'Notifications',
-      section: 'Compte',
-      target: STACK.notif,
-    },
-    {
-      key: 'profile',
-      label: 'Profil',
-      section: 'Compte',
-      target: STACK.profile,
-    },
-    {
-      key: 'more',
-      label: 'Plus / sync',
-      section: 'Compte',
-      target: { kind: 'tab', name: 'More' },
-    },
-  ],
-  more: [
-    {
-      key: 'animals',
-      title: 'Animaux',
-      sub: 'Consultation',
-      target: STACK.animals,
-    },
-    {
-      key: 'purchase',
-      title: 'Besoin matériel',
-      sub: 'Demande d’achat',
-      target: STACK.purchase,
-    },
-    {
-      key: 'outbox',
-      title: 'Modifs hors ligne',
-      sub: 'Opérations à envoyer',
-      target: STACK.outbox,
-    },
-    {
-      key: 'notif',
-      title: 'Notifications',
-      sub: 'Aussi via la cloche',
-      target: STACK.notif,
-    },
-    {
-      key: 'profile',
-      title: 'Profil',
-      sub: 'Aussi via l’avatar',
-      target: STACK.profile,
-    },
-  ],
-};
-
-const livestock: RoleNav = {
-  homeMode: 'livestock',
-  tabs: [
-    { key: 'Home', label: 'Accueil', icon: 'home' },
-    { key: 'Animals', label: 'Animaux', icon: 'leaf' },
-    { key: 'Batches', label: 'Lots', icon: 'list' },
-    { key: 'Eggs', label: 'Œufs', icon: 'egg' },
-    { key: 'More', label: 'Plus', icon: 'dots' },
-  ],
-  drawer: [
-    { key: 'home', section: 'Vue', label: 'Accueil', target: { kind: 'tab', name: 'Home' } },
-    { key: 'animals', section: 'Exploitation', label: 'Animaux', target: { kind: 'tab', name: 'Animals' } },
-    { key: 'batches', section: 'Exploitation', label: 'Lots', target: { kind: 'tab', name: 'Batches' } },
-    { key: 'eggs', section: 'Exploitation', label: 'Œufs / ponte', target: { kind: 'tab', name: 'Eggs' } },
-    { key: 'weight', section: 'Exploitation', label: 'Pesée', target: STACK.weight },
-    { key: 'feed', section: 'Exploitation', label: 'Aliment', target: STACK.feed },
-    { key: 'health', section: 'Exploitation', label: 'Santé', target: { kind: 'tab', name: 'Health' } },
-    { key: 'tasks', section: 'Exploitation', label: 'Tâches équipe', target: { kind: 'tab', name: 'Tasks' } },
-    {
-      key: 'trace',
-      section: 'Exploitation',
-      label: 'Traçabilité',
-      target: STACK.traceability,
-    },
-    {
-      key: 'employees',
-      section: 'Exploitation',
-      label: 'Équipe / personnel',
-      target: STACK.employees,
-    },
-    { key: 'purchase', section: 'Magasin', label: 'Demandes d’achat', target: STACK.purchase },
-    { key: 'reports', section: 'Pilotage', label: 'Rapports élevage', target: STACK.reports },
-    { key: 'outbox', section: 'Compte', label: 'Modifs hors ligne', target: STACK.outbox },
-    { key: 'notif', section: 'Compte', label: 'Notifications', target: STACK.notif },
-    { key: 'profile', section: 'Compte', label: 'Profil', target: STACK.profile },
-  ],
-  more: [
-    {
-      key: 'trace',
-      title: 'Traçabilité',
-      sub: 'Origine · parcours · certificats',
-      target: STACK.traceability,
-    },
-    {
-      key: 'employees',
-      title: 'Personnel',
-      sub: 'Fiches équipe (lecture)',
-      target: STACK.employees,
-    },
-    {
-      key: 'weight',
-      title: 'Pesée',
-      sub: 'Poids animal',
-      target: STACK.weight,
-    },
-    {
-      key: 'feed',
-      title: 'Aliment par lot',
-      sub: 'Sortie stock FEED',
-      target: STACK.feed,
-    },
-    {
-      key: 'health',
-      title: 'Santé',
-      sub: 'Signalements & actes',
-      target: { kind: 'tab', name: 'Health' },
-    },
-    {
-      key: 'tasks',
-      title: 'Tâches équipe',
-      sub: 'Planning',
-      target: { kind: 'tab', name: 'Tasks' },
-    },
-    {
-      key: 'purchase',
-      title: 'Demandes d’achat',
-      sub: 'Approbation gérant',
-      target: STACK.purchase,
-    },
-    {
-      key: 'reports',
-      title: 'Rapports',
-      sub: 'KPI lecture',
-      target: STACK.reports,
-    },
-    {
-      key: 'outbox',
-      title: 'Modifs hors ligne',
-      sub: 'Opérations à envoyer',
-      target: STACK.outbox,
-    },
-    {
-      key: 'notif',
-      title: 'Notifications',
-      sub: 'Aussi via la cloche',
-      target: STACK.notif,
-    },
-    {
-      key: 'profile',
-      title: 'Profil',
-      sub: 'Aussi via l’avatar',
-      target: STACK.profile,
-    },
-  ],
-};
-
-const vet: RoleNav = {
-  homeMode: 'vet',
-  tabs: [
-    { key: 'Home', label: 'Accueil', icon: 'home' },
-    { key: 'Health', label: 'Santé', icon: 'heart' },
-    { key: 'HealthForm', label: 'Acte', icon: 'plus', fab: true },
-    { key: 'Animals', label: 'Animaux', icon: 'leaf' },
-    { key: 'More', label: 'Plus', icon: 'dots' },
-  ],
-  drawer: [
-    {
-      key: 'home',
-      section: 'Vue',
-      label: 'Accueil',
-      target: { kind: 'tab', name: 'Home' },
-    },
-    {
-      key: 'health',
-      section: 'Sanitaire',
-      label: 'Santé / calendrier',
-      target: { kind: 'tab', name: 'Health' },
-    },
-    { key: 'protocols', section: 'Sanitaire', label: 'Protocoles', target: STACK.protocols },
-    { key: 'animals', section: 'Exploitation', label: 'Fiches animaux', target: { kind: 'tab', name: 'Animals' } },
-    { key: 'tasks', section: 'Exploitation', label: 'Tâches sanitaires', target: { kind: 'tab', name: 'Tasks' } },
-    {
-      key: 'trace',
-      section: 'Sanitaire',
-      label: 'Traçabilité',
-      target: STACK.traceability,
-    },
-    { key: 'purchase', section: 'Magasin', label: 'Besoin matériel médical', target: STACK.purchase },
-    { key: 'outbox', section: 'Compte', label: 'Modifs hors ligne', target: STACK.outbox },
-    { key: 'notif', section: 'Compte', label: 'Notifications', target: STACK.notif },
-    { key: 'profile', section: 'Compte', label: 'Profil', target: STACK.profile },
-  ],
-  more: [
-    { key: 'protocols', title: 'Protocoles', sub: 'Plans de vaccination', target: STACK.protocols },
-    {
-      key: 'trace',
-      title: 'Traçabilité',
-      sub: 'Origine · parcours · certificats',
-      target: STACK.traceability,
-    },
-    {
-      key: 'purchase',
-      title: 'Besoin matériel',
-      sub: 'Demande médicale',
-      target: STACK.purchase,
-    },
-    {
-      key: 'outbox',
-      title: 'Modifs hors ligne',
-      sub: 'Opérations à envoyer',
-      target: STACK.outbox,
-    },
-    {
-      key: 'notif',
-      title: 'Notifications',
-      sub: 'Aussi via la cloche',
-      target: STACK.notif,
-    },
-    {
-      key: 'profile',
-      title: 'Profil',
-      sub: 'Aussi via l’avatar',
-      target: STACK.profile,
-    },
-  ],
-};
-
-const store: RoleNav = {
-  homeMode: 'store',
-  tabs: [
-    { key: 'Home', label: 'Accueil', icon: 'home' },
-    { key: 'Stocks', label: 'Stocks', icon: 'box' },
-    { key: 'Receive', label: 'Réception', icon: 'plus' },
-    { key: 'Issue', label: 'Sortie', icon: 'truck' },
-    { key: 'More', label: 'Plus', icon: 'dots' },
-  ],
-  drawer: [
-    { key: 'home', section: 'Vue', label: 'Accueil', target: { kind: 'tab', name: 'Home' } },
-    { key: 'stocks', section: 'Magasin', label: 'Stocks', target: { kind: 'tab', name: 'Stocks' } },
-    {
-      key: 'receive',
-      section: 'Magasin',
-      label: 'Réception',
-      target: { kind: 'tab', name: 'Receive' },
-    },
-    { key: 'issue', section: 'Magasin', label: 'Sortie', target: { kind: 'tab', name: 'Issue' } },
-    { key: 'movements', section: 'Magasin', label: 'Mouvements', target: STACK.movements },
-    { key: 'inventory', section: 'Magasin', label: 'Inventaire', target: STACK.inventory },
-    { key: 'feed', section: 'Exploitation', label: 'Aliment → lot', target: STACK.feed },
-    {
-      key: 'purchasing',
-      section: 'Magasin',
-      label: 'Achats / réceptions',
-      hint: 'Demandes · commandes · réception',
-      target: STACK.purchasing,
-    },
-    { key: 'purchase', section: 'Magasin', label: 'Besoin hors ligne', target: STACK.purchase },
-    { key: 'tasks', section: 'Exploitation', label: 'Tâches magasin', target: { kind: 'tab', name: 'Tasks' } },
-    { key: 'outbox', section: 'Compte', label: 'Modifs hors ligne', target: STACK.outbox },
-    { key: 'notif', section: 'Compte', label: 'Notifications', target: STACK.notif },
-    { key: 'profile', section: 'Compte', label: 'Profil', target: STACK.profile },
-  ],
-  more: [
-    { key: 'movements', title: 'Mouvements', sub: 'Entrées et sorties', target: STACK.movements },
-    { key: 'inventory', title: 'Inventaire', sub: 'Comptage physique', target: STACK.inventory },
-    {
-      key: 'feed',
-      title: 'Aliment par lot',
-      sub: 'Sortie FEED liée au lot',
-      target: STACK.feed,
-    },
-    {
-      key: 'purchasing',
-      title: 'Achats / réceptions',
-      sub: 'Demande → commande → stock',
-      target: STACK.purchasing,
-    },
-    {
-      key: 'purchase',
-      title: 'Besoin hors ligne',
-      sub: 'Brouillon sync',
-      target: STACK.purchase,
-    },
-    {
-      key: 'tasks',
-      title: 'Tâches',
-      sub: 'Planning magasin',
-      target: { kind: 'tab', name: 'Tasks' },
-    },
-    {
-      key: 'outbox',
-      title: 'Modifs hors ligne',
-      sub: 'Opérations à envoyer',
-      target: STACK.outbox,
-    },
-    {
-      key: 'notif',
-      title: 'Notifications',
-      sub: 'Aussi via la cloche',
-      target: STACK.notif,
-    },
-    {
-      key: 'profile',
-      title: 'Profil',
-      sub: 'Aussi via l’avatar',
-      target: STACK.profile,
-    },
-  ],
-};
-
 const manager: RoleNav = {
   homeMode: 'manager',
   tabs: [
     { key: 'Home', label: 'Accueil', icon: 'home' },
-    { key: 'Approve', label: 'Approuver', icon: 'check' },
-    { key: 'Tasks', label: 'Terrain', icon: 'leaf' },
-    { key: 'Purchasing', label: 'Achats', icon: 'cart' },
+    { key: 'Eggs', label: 'Œufs', icon: 'egg' },
+    { key: 'Milk', label: 'Lait', icon: 'milk' },
+    { key: 'Animals', label: 'Élevage', icon: 'leaf' },
     { key: 'More', label: 'Plus', icon: 'dots' },
   ],
   drawer: [
@@ -590,6 +191,22 @@ const manager: RoleNav = {
       section: 'Travail du jour',
       target: { kind: 'tab', name: 'Eggs' },
     },
+    {
+      key: 'milk',
+      label: 'Lait',
+      section: 'Travail du jour',
+      target: { kind: 'tab', name: 'Milk' },
+    },
+    {
+      key: 'voice',
+      label: 'Saisie vocale',
+      hint: 'Français ou bambara',
+      section: 'Travail du jour',
+      target: STACK.voice,
+    },
+    { key: 'weight', section: 'Travail du jour', label: 'Pesée', target: STACK.weight },
+    { key: 'feed', section: 'Travail du jour', label: 'Aliment', target: STACK.feed },
+    { key: 'protocols', section: 'Travail du jour', label: 'Protocoles de vaccination', target: STACK.protocols },
     {
       key: 'trace',
       label: 'Traçabilité',
@@ -830,189 +447,6 @@ const manager: RoleNav = {
   ],
 };
 
-const sales: RoleNav = {
-  homeMode: 'sales',
-  note: 'Pas d’approbation financière hors ligne',
-  tabs: [
-    { key: 'Home', label: 'Accueil', icon: 'home' },
-    { key: 'Customers', label: 'Clients', icon: 'users' },
-    { key: 'Sales', label: 'Ventes', icon: 'cart' },
-    { key: 'Invoices', label: 'Factures', icon: 'file' },
-    { key: 'More', label: 'Plus', icon: 'dots' },
-  ],
-  drawer: [
-    { key: 'home', section: 'Vue', label: 'Accueil', target: { kind: 'tab', name: 'Home' } },
-    {
-      key: 'customers',
-      section: 'Commercial',
-      label: 'Clients',
-      target: { kind: 'tab', name: 'Customers' },
-    },
-    { key: 'sales', section: 'Commercial', label: 'Ventes', target: { kind: 'tab', name: 'Sales' } },
-    {
-      key: 'invoices',
-      section: 'Commercial',
-      label: 'Factures',
-      target: { kind: 'tab', name: 'Invoices' },
-    },
-    {
-      key: 'trace',
-      section: 'Commercial',
-      label: 'Traçabilité',
-      target: STACK.traceability,
-    },
-    { key: 'stocks', section: 'Magasin', label: 'Dispo stock', target: { kind: 'tab', name: 'Stocks' } },
-    { key: 'tasks', section: 'Exploitation', label: 'Tâches', target: { kind: 'tab', name: 'Tasks' } },
-    { key: 'outbox', section: 'Compte', label: 'Modifs hors ligne', target: STACK.outbox },
-    { key: 'notif', section: 'Compte', label: 'Notifications', target: STACK.notif },
-    { key: 'profile', section: 'Compte', label: 'Profil', target: STACK.profile },
-  ],
-  more: [
-    {
-      key: 'trace',
-      title: 'Traçabilité',
-      sub: 'Origine · ventes · certificats',
-      target: STACK.traceability,
-    },
-    {
-      key: 'stocks',
-      title: 'Stock dispo',
-      sub: 'Consultation',
-      target: { kind: 'tab', name: 'Stocks' },
-    },
-    {
-      key: 'tasks',
-      title: 'Tâches',
-      sub: 'Planning',
-      target: { kind: 'tab', name: 'Tasks' },
-    },
-    {
-      key: 'outbox',
-      title: 'Modifs hors ligne',
-      sub: 'Opérations à envoyer',
-      target: STACK.outbox,
-    },
-    {
-      key: 'notif',
-      title: 'Notifications',
-      sub: 'Aussi via la cloche',
-      target: STACK.notif,
-    },
-    {
-      key: 'profile',
-      title: 'Profil',
-      sub: 'Aussi via l’avatar',
-      target: STACK.profile,
-    },
-  ],
-};
-
-const accountant: RoleNav = {
-  homeMode: 'accountant',
-  note: 'Décaissement fournisseur : autorisation du gérant',
-  tabs: [
-    { key: 'Home', label: 'Accueil', icon: 'home' },
-    { key: 'Invoices', label: 'Factures', icon: 'file' },
-    { key: 'Collect', label: 'Encaisser', icon: 'plus' },
-    { key: 'Treasury', label: 'Trésorerie', icon: 'wallet' },
-    { key: 'More', label: 'Plus', icon: 'dots' },
-  ],
-  drawer: [
-    {
-      key: 'home',
-      section: 'Vue',
-      label: 'Accueil',
-      target: { kind: 'tab', name: 'Home' },
-    },
-    {
-      key: 'invoices',
-      section: 'Commercial',
-      label: 'Factures',
-      target: { kind: 'tab', name: 'Invoices' },
-    },
-    {
-      key: 'collect',
-      section: 'Finance',
-      label: 'Paiements',
-      hint: 'Encaisser / décaisser',
-      target: { kind: 'tab', name: 'Collect' },
-    },
-    {
-      key: 'treasury',
-      section: 'Finance',
-      label: 'Trésorerie',
-      target: { kind: 'tab', name: 'Treasury' },
-    },
-    {
-      key: 'partners',
-      section: 'Commercial',
-      label: 'Partenaires',
-      hint: 'Clients & fournisseurs',
-      target: STACK.partners,
-    },
-    {
-      key: 'purchasing',
-      section: 'Commercial',
-      label: 'Achats (suivi)',
-      target: STACK.purchasing,
-    },
-    {
-      key: 'sales',
-      section: 'Commercial',
-      label: 'Ventes (suivi)',
-      target: { kind: 'tab', name: 'Sales' },
-    },
-    { key: 'reports', section: 'Pilotage', label: 'Rapports / CSV', target: STACK.reports },
-    { key: 'outbox', section: 'Compte', label: 'Modifs hors ligne', target: STACK.outbox },
-    { key: 'notif', section: 'Compte', label: 'Notifications', target: STACK.notif },
-    { key: 'profile', section: 'Compte', label: 'Profil', target: STACK.profile },
-  ],
-  more: [
-    {
-      key: 'partners',
-      title: 'Partenaires',
-      sub: 'Clients / fournisseurs · soldes',
-      target: STACK.partners,
-    },
-    {
-      key: 'purchasing',
-      title: 'Achats (suivi)',
-      sub: 'Demandes · commandes · factures fournisseur',
-      target: STACK.purchasing,
-    },
-    {
-      key: 'sales',
-      title: 'Ventes (suivi)',
-      sub: 'Devis · commandes',
-      target: { kind: 'tab', name: 'Sales' },
-    },
-    {
-      key: 'reports',
-      title: 'Rapports / CSV',
-      sub: 'Synthèse + export compta',
-      target: STACK.reports,
-    },
-    {
-      key: 'outbox',
-      title: 'Modifs hors ligne',
-      sub: 'Opérations à envoyer',
-      target: STACK.outbox,
-    },
-    {
-      key: 'notif',
-      title: 'Notifications',
-      sub: 'Aussi via la cloche',
-      target: STACK.notif,
-    },
-    {
-      key: 'profile',
-      title: 'Profil',
-      sub: 'Aussi via l’avatar',
-      target: STACK.profile,
-    },
-  ],
-};
-
 const owner: RoleNav = {
   homeMode: 'owner',
   note: 'Supervision et administration · aucune approbation',
@@ -1045,6 +479,7 @@ const owner: RoleNav = {
     },
     { key: 'animals', section: 'Exploitation', label: 'Animaux', target: { kind: 'tab', name: 'Animals' } },
     { key: 'eggs', section: 'Exploitation', label: 'Œufs', target: { kind: 'tab', name: 'Eggs' } },
+    { key: 'milk', section: 'Exploitation', label: 'Lait', target: { kind: 'tab', name: 'Milk' } },
     { key: 'health', section: 'Exploitation', label: 'Santé', target: { kind: 'tab', name: 'Health' } },
     {
       key: 'trace',
@@ -1076,7 +511,7 @@ const owner: RoleNav = {
     {
       key: 'team',
       section: 'Gouvernance',
-      label: 'Utilisateurs & rôles',
+      label: 'Comptes d’accès',
       target: { kind: 'tab', name: 'Team' },
     },
     {
@@ -1116,7 +551,7 @@ const owner: RoleNav = {
     { key: 'breeds', title: 'Espèces et races', sub: 'Référentiel de la ferme', target: STACK.breeds },
     {
       key: 'team',
-      title: 'Utilisateurs & rôles',
+      title: 'Comptes d’accès',
       sub: 'Nommer le gérant, comptes',
       target: { kind: 'tab', name: 'Team' },
     },
@@ -1131,6 +566,12 @@ const owner: RoleNav = {
       title: 'Œufs',
       sub: 'Consultation',
       target: { kind: 'tab', name: 'Eggs' },
+    },
+    {
+      key: 'milk',
+      title: 'Lait',
+      sub: 'Consultation',
+      target: { kind: 'tab', name: 'Milk' },
     },
     {
       key: 'health',
@@ -1232,146 +673,6 @@ const owner: RoleNav = {
 };
 
 /** Admin de ferme : comptes & réglages (pas d’approbation finance). */
-const admin: RoleNav = {
-  homeMode: 'admin',
-  note: 'Aucun accès aux finances',
-  tabs: [
-    { key: 'Home', label: 'Accueil', icon: 'home' },
-    { key: 'Team', label: 'Équipe', icon: 'users' },
-    { key: 'Employees', label: 'Personnel', icon: 'file' },
-    { key: 'Settings', label: 'Réglages', icon: 'shield' },
-    { key: 'More', label: 'Plus', icon: 'dots' },
-  ],
-  drawer: [
-    { key: 'home', section: 'Vue', label: 'Accueil', target: { kind: 'tab', name: 'Home' } },
-    { key: 'team', section: 'Admin', label: 'Utilisateurs & rôles', target: { kind: 'tab', name: 'Team' } },
-    {
-      key: 'employees',
-      section: 'Admin',
-      label: 'Fiches personnel',
-      target: { kind: 'tab', name: 'Employees' },
-    },
-    {
-      key: 'settings',
-      section: 'Admin',
-      label: 'Paramètres régionaux',
-      target: { kind: 'tab', name: 'Settings' },
-    },
-    { key: 'facilities', section: 'Configuration', label: 'Installations', target: STACK.facilities },
-    { key: 'breeds', section: 'Configuration', label: 'Espèces et races', target: STACK.breeds },
-    {
-      key: 'audit',
-      section: 'Sécurité',
-      label: 'Journal d’audit',
-      target: STACK.audit,
-    },
-    {
-      key: 'backups',
-      section: 'Sécurité',
-      label: 'Sauvegardes',
-      target: STACK.backups,
-    },
-    { key: 'tasks', section: 'Exploitation', label: 'Tâches', target: { kind: 'tab', name: 'Tasks' } },
-    { key: 'animals', section: 'Exploitation', label: 'Animaux', target: { kind: 'tab', name: 'Animals' } },
-    { key: 'stocks', section: 'Magasin', label: 'Stocks', target: { kind: 'tab', name: 'Stocks' } },
-    { key: 'purchase', section: 'Magasin', label: 'Achats / besoins', target: STACK.purchase },
-    {
-      key: 'partners',
-      section: 'Référentiels',
-      label: 'Partenaires',
-      target: STACK.partners,
-    },
-    { key: 'reports', section: 'Pilotage', label: 'Dashboard', target: STACK.reports },
-    { key: 'outbox', section: 'Compte', label: 'Modifs hors ligne', target: STACK.outbox },
-    { key: 'notif', section: 'Compte', label: 'Notifications', target: STACK.notif },
-    { key: 'profile', section: 'Compte', label: 'Profil', target: STACK.profile },
-  ],
-  more: [
-    { key: 'facilities', title: 'Installations', sub: 'Zones, bâtiments, enclos', target: STACK.facilities },
-    { key: 'breeds', title: 'Espèces et races', sub: 'Référentiel de la ferme', target: STACK.breeds },
-    {
-      key: 'partners',
-      title: 'Partenaires',
-      sub: 'Clients / fournisseurs',
-      target: STACK.partners,
-    },
-    {
-      key: 'team',
-      title: 'Équipe',
-      sub: 'Comptes & rôles',
-      target: { kind: 'tab', name: 'Team' },
-    },
-    {
-      key: 'employees',
-      title: 'Fiches personnel',
-      sub: 'RH · présences · paie',
-      target: { kind: 'tab', name: 'Employees' },
-    },
-    {
-      key: 'audit',
-      title: 'Journal d’audit',
-      sub: 'Historique sensible',
-      target: STACK.audit,
-    },
-    {
-      key: 'backups',
-      title: 'Sauvegardes',
-      sub: 'Créer · JSON · restaurer',
-      target: STACK.backups,
-    },
-    {
-      key: 'settings',
-      title: 'Réglages ferme',
-      sub: 'Devise, plateaux…',
-      target: { kind: 'tab', name: 'Settings' },
-    },
-    {
-      key: 'stocks',
-      title: 'Stocks',
-      sub: 'Consultation',
-      target: { kind: 'tab', name: 'Stocks' },
-    },
-    {
-      key: 'tasks',
-      title: 'Tâches',
-      sub: 'Planning',
-      target: { kind: 'tab', name: 'Tasks' },
-    },
-    {
-      key: 'animals',
-      title: 'Animaux',
-      sub: 'Consultation',
-      target: { kind: 'tab', name: 'Animals' },
-    },
-    {
-      key: 'purchase',
-      title: 'Besoin matériel',
-      sub: 'Demande d’achat',
-      target: STACK.purchase,
-    },
-    { key: 'reports', title: 'Dashboard', sub: 'Synthèse', target: STACK.reports },
-    {
-      key: 'outbox',
-      title: 'Modifs hors ligne',
-      sub: 'Opérations à envoyer',
-      target: STACK.outbox,
-    },
-    {
-      key: 'notif',
-      title: 'Notifications',
-      sub: 'Aussi via la cloche',
-      target: STACK.notif,
-    },
-    {
-      key: 'profile',
-      title: 'Profil',
-      sub: 'Aussi via l’avatar',
-      target: STACK.profile,
-    },
-  ],
-};
-
-/** Icône du menu latéral, par clé d'entrée. */
 const DRAWER_ICONS: Record<string, IconName> = {
   alerts: 'alert',
   protocols: 'file',
@@ -1383,6 +684,8 @@ const DRAWER_ICONS: Record<string, IconName> = {
   approve: 'check',
   tasks: 'list',
   eggs: 'egg',
+  milk: 'milk',
+  voice: 'phone',
   health: 'heart',
   animals: 'leaf',
   batches: 'list',
@@ -1429,28 +732,7 @@ export const DRAWER_FOOTER: DrawerDef[] = [
 ];
 
 export function getRoleNav(roleCode: RoleCode | null | undefined): RoleNav {
-  switch (roleCode) {
-    case 'LIVESTOCK_MANAGER':
-      return livestock;
-    case 'VET':
-      return vet;
-    case 'EMPLOYEE':
-      return employee;
-    case 'FARM_MANAGER':
-      return manager;
-    case 'OWNER':
-      return owner;
-    case 'ADMIN':
-      return admin;
-    case 'STOREKEEPER':
-      return store;
-    case 'SALES':
-      return sales;
-    case 'ACCOUNTANT':
-      return accountant;
-    default:
-      return employee;
-  }
+  return roleCode === 'FARM_MANAGER' ? manager : owner;
 }
 
 export function navigateRoleTarget(navigation: any, target: NavTarget) {

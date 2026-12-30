@@ -141,7 +141,7 @@ export function TaskDetailScreen({ navigation, route }: any) {
 }
 
 /** Rôles qui peuvent confier une tâche à quelqu'un. */
-const CAN_ASSIGN = new Set(['FARM_MANAGER', 'LIVESTOCK_MANAGER']);
+const CAN_ASSIGN = new Set(['FARM_MANAGER']);
 
 export function TaskFormScreen({ navigation }: any) {
   const { roleCode } = useShell();

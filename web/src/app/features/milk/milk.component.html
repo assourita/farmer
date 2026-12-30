@@ -1,0 +1,188 @@
+<section class="page dash milk-page">
+  <header class="dash-head">
+    <div>
+      <p class="eyebrow">Élevage / Lait</p>
+      <h1>Production de lait</h1>
+      <p class="sub">Traites du matin et du soir : part gardée à la ferme, pertes et lait à vendre.</p>
+    </div>
+    <div class="acts">
+      <div class="seg" role="group" aria-label="Période">
+        <button type="button" [class.on]="period() === 7" (click)="period.set(7)">
+          <app-icon name="calendar" [size]="16"></app-icon> Semaine
+        </button>
+        <button type="button" [class.on]="period() === 30" (click)="period.set(30)">30 jours</button>
+      </div>
+      <button type="button" class="btn-o" (click)="exportCsv()" [disabled]="!periodRows().length">
+        <app-icon name="file-text" [size]="16"></app-icon> Exporter
+      </button>
+      <button type="button" class="btn-p" *ngIf="canRecord()" (click)="open()">
+        <app-icon name="plus" [size]="16"></app-icon> Nouvelle traite
+      </button>
+    </div>
+  </header>
+
+  <p class="ok" *ngIf="message()">{{ message() }}</p>
+  <p class="error" *ngIf="error() && !recording()">{{ error() }}</p>
+  <app-loading-state *ngIf="loading()" message="Chargement…"></app-loading-state>
+
+  <ng-container *ngIf="!loading()">
+    <div class="kpi-row">
+      <app-kpi
+        [label]="period() === 7 ? 'Trait sur 7 jours' : 'Trait sur 30 jours'"
+        [value]="(kpi()?.liters ?? 0 | number: '1.0-1') + ' L'"
+        [hint]="kpi() ? (kpi()!.liters_per_day | number: '1.0-1') + ' L par jour' : ''"
+        icon="milk"
+      ></app-kpi>
+      <app-kpi
+        label="Gardé à la ferme"
+        [value]="(kpi()?.home_l ?? 0 | number: '1.0-1') + ' L'"
+        [hint]="homeShare() != null ? homeShare() + ' % · famille, berger, petits' : 'Famille, berger, petits'"
+        icon="home"
+      ></app-kpi>
+      <app-kpi
+        label="En stock, à vendre"
+        [value]="(kpi()?.stock_on_hand ?? 0 | number: '1.0-1') + ' L'"
+        [hint]="kpi() ? (kpi()!.price_xof | number: '1.0-0') + ' FCFA le litre' : ''"
+        icon="package"
+        tone="blue"
+      ></app-kpi>
+      <app-kpi
+        label="Valeur du lait à vendre"
+        [value]="kpi()?.value_xof ?? 0 | number: '1.0-0'"
+        hint="FCFA sur la période"
+        icon="wallet"
+        tone="amber"
+      ></app-kpi>
+    </div>
+
+    <div class="g-2-1">
+      <section class="card">
+        <div class="card-h"><h2>Litres par jour</h2></div>
+        <div class="bars" *ngIf="hasDays(); else noDays">
+          <div class="bar-group" *ngFor="let d of days()">
+            <div class="bar-pair">
+              <span
+                class="bar"
+                [style.height.%]="barPct(d.liters)"
+                [title]="d.label + ' · ' + d.liters + ' litres'"
+              ></span>
+            </div>
+            <span class="bar-label">{{ d.label }}</span>
+          </div>
+        </div>
+        <ng-template #noDays>
+          <p class="empty-line">Aucune traite sur les 7 derniers jours.</p>
+        </ng-template>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h2>Meilleures laitières</h2></div>
+        <a class="rw" *ngFor="let a of kpi()?.top_animals ?? []" [routerLink]="['/app/animals', a.animal_id]">
+          <span class="tile sm"><app-icon name="milk" [size]="16"></app-icon></span>
+          <span class="rw-main">
+            <strong>{{ a.name || a.internal_id }}</strong>
+            <small>{{ a.name ? a.internal_id + ' · ' : '' }}{{ a.liters | number: '1.0-1' }} L sur la période</small>
+          </span>
+          <span class="rw-end">{{ a.liters_per_day | number: '1.0-1' }} L/j</span>
+        </a>
+        <p class="empty-line" *ngIf="!kpi()?.top_animals?.length">
+          Choisissez l’animal à la saisie pour comparer vos laitières.
+        </p>
+      </section>
+    </div>
+
+    <div class="table-wrap">
+      <table class="stack" *ngIf="periodRows().length; else empty">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Traite</th>
+            <th>Animal ou troupeau</th>
+            <th class="num">Litres</th>
+            <th class="num">Gardé</th>
+            <th class="num">Perdu</th>
+            <th class="num">À vendre</th>
+            <th>Saisi par</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let r of periodRows()">
+            <td data-label="Date">{{ r.collected_at | date: 'dd/MM' }}</td>
+            <td data-label="Traite">{{ sessionLabel(r.session) }}</td>
+            <td data-label="Animal ou troupeau"><strong>{{ sourceLabel(r) }}</strong></td>
+            <td data-label="Litres" class="num">{{ r.quantity_l | number: '1.0-2' }}</td>
+            <td data-label="Gardé" class="num">{{ r.home_use_l | number: '1.0-2' }}</td>
+            <td data-label="Perdu" class="num">{{ r.lost_l | number: '1.0-2' }}</td>
+            <td data-label="À vendre" class="num">{{ r.net_l | number: '1.0-2' }}</td>
+            <td data-label="Saisi par">{{ r.created_by_username || '—' }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <ng-template #empty>
+        <app-empty-state message="Aucune traite sur la période."></app-empty-state>
+      </ng-template>
+    </div>
+  </ng-container>
+
+  <app-drawer
+    title="Nouvelle traite"
+    subtitle="Le lait à vendre entre directement en stock"
+    [open]="recording()"
+    (closed)="recording.set(false)"
+  >
+    <form class="drawer-form" [formGroup]="form" (ngSubmit)="submit()">
+      <div>
+        <p class="field-title">Moment</p>
+        <div class="chips-pick">
+          <button type="button" [class.active]="form.value.session === 'MORNING'" (click)="form.patchValue({ session: 'MORNING' })">
+            Matin
+          </button>
+          <button type="button" [class.active]="form.value.session === 'EVENING'" (click)="form.patchValue({ session: 'EVENING' })">
+            Soir
+          </button>
+        </div>
+      </div>
+      <div>
+        <p class="field-title">Femelles traites</p>
+        <div class="chips-pick">
+          <button
+            type="button"
+            *ngFor="let d of dairy"
+            [class.active]="form.value.species_code === d.code"
+            (click)="pickSpecies(d.code)"
+          >
+            {{ d.label }}
+          </button>
+        </div>
+      </div>
+      <label>
+        Animal
+        <select formControlName="animal">
+          <option value="">Tout le troupeau</option>
+          <option *ngFor="let a of females()" [value]="a.id">
+            {{ a.internal_id }}{{ a.name ? ' · ' + a.name : '' }}
+          </option>
+        </select>
+      </label>
+      <div class="two">
+        <label>Date <input type="date" formControlName="collected_at" /></label>
+        <label *ngIf="!form.value.animal">
+          Nombre de têtes <input type="number" inputmode="numeric" formControlName="animals_milked" min="1" />
+        </label>
+      </div>
+      <label>Litres traits <input formControlName="quantity_l" inputmode="decimal" placeholder="Ex. 12,5" /></label>
+      <div class="two">
+        <label>Gardés (famille, berger, petits) <input formControlName="home_use_l" inputmode="decimal" /></label>
+        <label>Perdus ou tournés <input formControlName="lost_l" inputmode="decimal" /></label>
+      </div>
+      <p class="hint">
+        À vendre : <strong>{{ toSell() | number: '1.0-2' }} L</strong>
+      </p>
+      <label>Notes <input formControlName="notes" /></label>
+      <p class="error" role="alert" *ngIf="error()">{{ error() }}</p>
+      <button type="submit" class="btn-p" [disabled]="form.invalid || saving()">
+        {{ saving() ? 'Enregistrement…' : 'Enregistrer la traite' }}
+      </button>
+    </form>
+  </app-drawer>
+</section>

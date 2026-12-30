@@ -8,13 +8,27 @@ DEFAULT_SPECIES = (
     (Species.Code.POULTRY, "Volailles"),
 )
 
+# Races élevées au Mali : locales, voisines (Maure, Azawak) et croisements laitiers.
 DEFAULT_BREEDS = (
     (Species.Code.CATTLE, "ZEBU", "Zébu"),
+    (Species.Code.CATTLE, "ZEBU_PEUL", "Zébu peul"),
+    (Species.Code.CATTLE, "ZEBU_MAURE", "Zébu maure"),
+    (Species.Code.CATTLE, "AZAWAK", "Zébu Azawak"),
     (Species.Code.CATTLE, "NDAMA", "N'Dama"),
+    (Species.Code.CATTLE, "MERE", "Méré (zébu × N'Dama)"),
+    (Species.Code.CATTLE, "METIS_LAITIER", "Métisse laitière"),
     (Species.Code.SHEEP, "BALI_BALI", "Bali-Bali"),
+    (Species.Code.SHEEP, "TORONKE", "Toronké"),
+    (Species.Code.SHEEP, "MAURE", "Mouton maure"),
+    (Species.Code.SHEEP, "DJALLONKE", "Djallonké"),
+    (Species.Code.SHEEP, "LADOUM", "Ladoum"),
     (Species.Code.GOAT, "SAHEL", "Chèvre du Sahel"),
+    (Species.Code.GOAT, "NAINE", "Chèvre naine (Djallonké)"),
+    (Species.Code.GOAT, "ROUSSE_MARADI", "Rousse de Maradi"),
     (Species.Code.POULTRY, "LOCALE", "Poule locale"),
     (Species.Code.POULTRY, "COUCHEUSE", "Poule pondeuse"),
+    (Species.Code.POULTRY, "CHAIR", "Poulet de chair"),
+    (Species.Code.POULTRY, "PINTADE", "Pintade"),
 )
 
 

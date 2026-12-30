@@ -41,5 +41,5 @@ def test_map_lists_buildings_and_flags_late_plan(demo):
     assert body["counts"]["RED"] >= 1
 
 
-def test_employee_can_read_the_map(demo):
-    assert _client(demo, Role.SystemCode.EMPLOYEE).get("/api/facilities/map/").status_code == 200
+def test_manager_can_read_the_map(demo):
+    assert _client(demo, Role.SystemCode.FARM_MANAGER).get("/api/facilities/map/").status_code == 200

@@ -4,9 +4,9 @@ bambara courants, et la transforme en saisie à confirmer.
 
 Exemples : « 12 plateaux lot A » · « deux morts poulailler 2 » ·
 « aliment 3 sacs » · « shɛ kili plato tan ni fila » (12 plateaux d'œufs) ·
-« saga kelen sara » (1 mouton mort).
+« saga kelen sara » (1 mouton mort) · « nɔnɔ litre tan » (10 litres de lait).
 
-Limites : vocabulaire volontairement réduit (œufs, mortalité, aliment, pesée,
+Limites : vocabulaire volontairement réduit (œufs, lait, mortalité, aliment, pesée,
 vente), nombres jusqu'à 999. Le bambara écrit varie beaucoup (ɛ/è/e, ɔ/o) :
 les variantes courantes sont acceptées. Toute saisie est montrée pour
 confirmation avant envoi.
@@ -35,12 +35,14 @@ INTENTS = {
     "FEED": ("aliment", "aliments", "provende", "sac", "sacs", "dumuni", "balo"),
     "WEIGHT": ("pesee", "poids", "pese", "peser", "girinya"),
     "SALE": ("vendu", "vendus", "vente", "vendre", "feere", "feereli"),
+    "MILK": ("lait", "nono", "litre", "litres"),
 }
 UNITS = {
     "plateau": "TRAY", "plateaux": "TRAY", "plato": "TRAY", "alveole": "TRAY",
     "oeuf": "EGG", "oeufs": "EGG", "kili": "EGG",
     "kg": "KG", "kilo": "KG", "kilos": "KG",
     "sac": "BAG", "sacs": "BAG", "boro": "BAG",
+    "litre": "LITER", "litres": "LITER",
     "tete": "HEAD", "tetes": "HEAD",
 }
 SPECIES = {
@@ -143,7 +145,7 @@ def parse_command(text: str) -> dict:
         missing.append("action")
     if quantity is None:
         missing.append("quantité")
-    defaults = {"EGGS": "TRAY", "FEED": "BAG", "WEIGHT": "KG", "DEATH": "HEAD", "SALE": "HEAD"}
+    defaults = {"EGGS": "TRAY", "FEED": "BAG", "WEIGHT": "KG", "DEATH": "HEAD", "SALE": "HEAD", "MILK": "LITER"}
     return {
         "text": text,
         "intent": intent,

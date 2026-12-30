@@ -13,7 +13,6 @@ import {
   AttendanceStatus,
   Employee,
   FarmMembership,
-  FarmRole,
   FarmTask,
 } from '../../core/models';
 import { toastSignals } from '../../core/toast.service';
@@ -83,7 +82,6 @@ export class EmployeesComponent implements OnInit {
   readonly tab = signal<TabId>('fiches');
   readonly people = new ListStore<Employee>((q) => this.api.list('employees', q));
   readonly members = signal<FarmMembership[]>([]);
-  readonly farmRoles = signal<FarmRole[]>([]);
 
   readonly message = signal('');
   readonly error = signal('');
@@ -110,30 +108,22 @@ export class EmployeesComponent implements OnInit {
   readonly editing = signal<Employee | null>(null);
   readonly formOpen = signal(false);
   readonly saving = signal(false);
-  readonly roleCodes = signal<string[]>(['EMPLOYEE']);
-  /**
-   * Rôles proposés : ceux que l'utilisateur peut donner, plus ceux déjà
-   * portés par la fiche (affichés grisés) ; jamais Propriétaire pour le gérant.
-   */
-  readonly pickableRoles = computed(() =>
-    this.farmRoles().filter((r) => r.assignable !== false || this.roleCodes().includes(r.code))
-  );
   /** Postes : liste fixe des métiers de la ferme, jamais de saisie libre. */
   private readonly editingJob = signal('');
   readonly jobTitles = computed(() => {
     const base = [
-      'Gérant',
-      'Responsable d’élevage',
-      'Vétérinaire',
-      'Magasinier',
-      'Comptable',
-      'Commercial',
+      'Berger',
+      'Bouvier',
+      'Trayeuse / trayeur',
+      'Ouvrier du poulailler',
       'Ouvrier',
       'Gardien',
       'Chauffeur',
+      'Magasinier',
+      'Vendeur',
+      'Vétérinaire',
+      'Gérant',
     ];
-    const assignable = new Set(this.farmRoles().filter((r) => r.assignable !== false).map((r) => r.code));
-    if (!assignable.has('FARM_MANAGER')) base.splice(base.indexOf('Gérant'), 1);
     const cur = this.editingJob();
     return cur && !base.includes(cur) ? [cur, ...base] : base;
   });
@@ -187,10 +177,6 @@ export class EmployeesComponent implements OnInit {
     const id = params.get('id');
     if (id) this.open(id);
 
-    this.api
-      .listFarmRoles()
-      .pipe(catchError(() => of([] as FarmRole[])))
-      .subscribe((roles) => this.farmRoles.set(roles ?? []));
     if (this.canViewTeam()) {
       this.api
         .listFarmMembers()
@@ -237,7 +223,6 @@ export class EmployeesComponent implements OnInit {
 
   startCreate(): void {
     this.editing.set(null);
-    this.roleCodes.set(['EMPLOYEE']);
     this.editingJob.set('');
     this.form.reset({ job_title: 'Ouvrier', status: 'ACTIVE' });
     this.formOpen.set(true);
@@ -245,7 +230,6 @@ export class EmployeesComponent implements OnInit {
 
   startEdit(e: Employee): void {
     this.editing.set(e);
-    this.roleCodes.set(e.role_codes?.length ? [...e.role_codes] : ['EMPLOYEE']);
     this.form.reset({
       first_name: e.first_name,
       last_name: e.last_name,
@@ -267,14 +251,6 @@ export class EmployeesComponent implements OnInit {
     return job;
   }
 
-  toggleRole(code: string, checked: boolean): void {
-    if (this.farmRoles().find((r) => r.code === code)?.assignable === false) return;
-    const next = new Set(this.roleCodes());
-    if (checked) next.add(code);
-    else if (next.size > 1) next.delete(code);
-    this.roleCodes.set([...next]);
-  }
-
   save(): void {
     if (this.form.invalid || this.saving()) return;
     const v = this.form.getRawValue();
@@ -282,7 +258,6 @@ export class EmployeesComponent implements OnInit {
       ...v,
       hire_date: v.hire_date || null,
       remuneration_xof: v.remuneration_xof || null,
-      role_codes: this.roleCodes(),
     };
     const editing = this.editing();
     this.saving.set(true);

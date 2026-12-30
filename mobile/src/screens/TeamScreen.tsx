@@ -25,7 +25,7 @@ import {
 } from '../ui';
 import { useShell } from '../shell/ShellContext';
 
-const BLOCKED_INVITE = new Set(['OWNER', 'FARM_MANAGER', 'ADMIN']);
+const ROLE_NAMES: Record<string, string> = { OWNER: 'Propriétaire', FARM_MANAGER: 'Gérant' };
 
 function roleLabel(m: any) {
   const codes = m.role_codes?.length
@@ -33,12 +33,13 @@ function roleLabel(m: any) {
     : m.role_code
       ? [m.role_code]
       : [];
-  return codes.join(', ') || m.role_name || '—';
+  const names = codes.map((c: string) => ROLE_NAMES[c]).filter(Boolean);
+  return names.join(', ') || 'Ancien compte, sans accès';
 }
 
 export function TeamScreen() {
   const { roleCode: shellRole } = useShell();
-  const theme = themeForRole(shellRole || 'ADMIN');
+  const theme = themeForRole(shellRole);
   const [rows, setRows] = useState<any[]>([]);
   const [roles, setRoles] = useState<any[]>([]);
   const [query, setQuery] = useState('');
@@ -46,7 +47,7 @@ export function TeamScreen() {
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
   const [username, setUsername] = useState('');
-  const [roleCode, setRoleCode] = useState('EMPLOYEE');
+  const [roleCode, setRoleCode] = useState('FARM_MANAGER');
 
   const refresh = useCallback(async () => {
     const net = await NetInfo.fetch();
@@ -65,15 +66,15 @@ export function TeamScreen() {
         )
       );
       // Le serveur indique les rôles que l'utilisateur peut donner ;
-      // à défaut, Propriétaire, Gérant et Administrateur restent exclus.
+      // à défaut, aucun : seul le propriétaire donne un accès.
       const inviteRoles = farmRoles.filter((r: any) =>
-        r.assignable === undefined ? !BLOCKED_INVITE.has(r.code) : r.assignable
+        !!r.assignable
       );
       setRoles(inviteRoles);
       setRoleCode((prev) =>
         inviteRoles.some((r: any) => r.code === prev)
           ? prev
-          : inviteRoles[0]?.code || 'EMPLOYEE'
+          : inviteRoles[0]?.code || 'FARM_MANAGER'
       );
     } catch (e: any) {
       Alert.alert('Erreur', e?.message || 'Chargement équipe impossible');
@@ -129,10 +130,10 @@ export function TeamScreen() {
     }
     const next = !m.is_active;
     const codes = m.role_codes || [m.role_code];
-    if (codes.includes('OWNER') || codes.includes('ADMIN')) {
+    if (codes.includes('OWNER')) {
       Alert.alert(
         'Gouvernance',
-        'Propriétaire / admin : gérez plutôt depuis le web si besoin.'
+        'Le compte d’un propriétaire se gère depuis le site web.'
       );
       return;
     }

@@ -273,14 +273,6 @@ export function LoginScreen({
           <Text style={styles.link}>Créer ma ferme</Text>
         </Pressable>
 
-        {!!navigation && (
-          <Pressable
-            onPress={() => navigation.navigate('Welcome')}
-            style={styles.backWelcome}
-          >
-            <Text style={styles.backWelcomeText}>← Présentation</Text>
-          </Pressable>
-        )}
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -340,6 +332,4 @@ const styles = StyleSheet.create({
   linkWrap: { marginTop: 24, alignItems: 'center', gap: 4 },
   linkMuted: { color: colors.muted, fontSize: 13 },
   link: { color: colors.greenPrimary, fontWeight: '700', fontSize: 15 },
-  backWelcome: { marginTop: 18, alignItems: 'center' },
-  backWelcomeText: { color: colors.muted, fontWeight: '600' },
 });

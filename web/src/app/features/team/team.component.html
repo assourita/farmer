@@ -2,8 +2,8 @@
   <header class="page-header">
     <div>
       <p class="crumb">Configuration</p>
-      <h1>Utilisateurs &amp; rôles</h1>
-      <p>Un membre peut cumuler plusieurs rôles.</p>
+      <h1>Comptes d’accès</h1>
+      <p>Seuls le propriétaire et le gérant se connectent. Une personne peut être les deux.</p>
     </div>
     <div class="header-actions" *ngIf="canManage()">
       <a class="btn-o" routerLink="/app/employees">Fiches du personnel</a>
@@ -107,7 +107,7 @@
         </li>
       </ul>
       <p class="note" *ngIf="!isOwner()">
-        <app-icon name="shield" [size]="16"></app-icon> Seul le propriétaire nomme le gérant et l’administrateur.
+        <app-icon name="shield" [size]="16"></app-icon> Seul le propriétaire nomme le gérant.
       </p>
 
       <ng-container *ngIf="m.permissions?.length">
@@ -173,7 +173,7 @@
     <form class="drawer-form" [formGroup]="form" (ngSubmit)="invite()">
       <label>
         Identifiant de connexion
-        <input formControlName="username" autocomplete="off" placeholder="ex. compta.ferme" />
+        <input formControlName="username" autocomplete="off" placeholder="ex. gerant.ferme" />
       </label>
       <p class="muted small">L’utilisateur doit déjà avoir un compte.</p>
       <fieldset class="roles">

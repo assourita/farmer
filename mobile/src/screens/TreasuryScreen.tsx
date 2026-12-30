@@ -151,7 +151,7 @@ export function TreasuryScreen({ navigation }: any) {
         <Banner
           icon="lock"
           tone="info"
-          text="Lecture seule : le gérant et le comptable gèrent les paiements."
+          text="Lecture seule : le gérant gère les paiements."
         />
       )}
     </FormPage>

@@ -77,13 +77,14 @@ export async function pullAndCache() {
   for (const a of data.animals || []) {
     await db.runAsync(
       `INSERT OR REPLACE INTO animals_cache
-        (id, farm_id, internal_id, tag_number, name, status, sex, observations, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        (id, farm_id, internal_id, tag_number, name, species_code, status, sex, observations, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       a.id,
       farmId,
       a.internal_id ?? '',
       a.tag_number ?? '',
       a.name ?? '',
+      a.species_code ?? '',
       a.status ?? '',
       a.sex ?? '',
       a.observations ?? '',
@@ -275,6 +276,20 @@ export async function getCachedAnimals() {
   return db.getAllAsync(
     'SELECT * FROM animals_cache WHERE farm_id = ? ORDER BY internal_id',
     farmId
+  );
+}
+
+/** Femelles présentes d’une espèce laitière, pour la saisie de la traite. */
+export async function getCachedDairyFemales(speciesCode: string) {
+  const db = await getDb();
+  const farmId = (await getMeta('farm_id')) || '';
+  return db.getAllAsync<{ id: string; internal_id: string; name: string }>(
+    `SELECT id, internal_id, name FROM animals_cache
+     WHERE farm_id = ? AND species_code = ? AND sex != 'MALE'
+       AND status NOT IN ('SOLD', 'DEAD', 'TRANSFERRED', 'ARCHIVED')
+     ORDER BY internal_id`,
+    farmId,
+    speciesCode
   );
 }
 

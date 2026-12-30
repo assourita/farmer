@@ -43,7 +43,7 @@ import { GhostButton, PrimaryButton } from '../ui';
 type Tab = 'quotes' | 'orders' | 'deliveries';
 
 /** Rôles qui vendent ; les autres consultent. */
-const SELLS = new Set(['SALES', 'FARM_MANAGER']);
+const SELLS = new Set(['FARM_MANAGER']);
 
 const isOpenQuote = (q: any) =>
   !['CONVERTED', 'REJECTED', 'EXPIRED'].includes(q.status);
@@ -374,7 +374,7 @@ export function SalesDetailScreen({ navigation, route }: any) {
               icon="wallet"
               tone="neutral"
               title="Encaissement"
-              subtitle="Par le comptable"
+              subtitle="Par le gérant"
             />
           </ListCard>
         </>

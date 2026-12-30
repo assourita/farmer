@@ -72,6 +72,8 @@ const LABELS: Record<string, string | [string, string]> = {
   BUILDING_TRANSFER: 'Transfert entre bâtiments',
   DEATH: 'Décès',
   ENCLOSURE_TRANSFER: 'Transfert entre enclos',
+  TRANSHUMANCE_OUT: 'Départ en transhumance',
+  TRANSHUMANCE_IN: 'Retour de transhumance',
   ENTRY: 'Entrée',
   EXIT: 'Sortie',
   FARM_ENTRY: 'Entrée dans la ferme',

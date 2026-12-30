@@ -18,7 +18,9 @@ import {
   getCachedBuildings,
   getEggsPerTray,
 } from '../sync';
+import { useShell } from '../shell/ShellContext';
 import { GhostButton, PrimaryButton } from '../ui';
+import { ProductionView } from './ProductionView';
 
 const GRADES = [
   { key: 'S', label: 'Petit' },
@@ -30,6 +32,11 @@ const DETAIL_GRADES = [...GRADES, { key: 'REJECT', label: 'Déclassés' }];
 const NO_DETAIL: Record<string, string> = {};
 
 export function EggsScreen() {
+  const { roleCode } = useShell();
+  return roleCode === 'FARM_MANAGER' ? <EggsForm /> : <ProductionView first="eggs" />;
+}
+
+function EggsForm() {
   const [batches, setBatches] = useState<any[]>([]);
   const [buildings, setBuildings] = useState<any[]>([]);
   const [eggsPerTray, setEggsPerTray] = useState(30);

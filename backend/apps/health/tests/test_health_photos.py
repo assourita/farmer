@@ -39,7 +39,7 @@ def test_upload_photo_and_list_it_on_the_record(demo):
     record = HealthRecord.objects.create(
         farm=demo["farm"], animal=animal, record_type="OBSERVATION", recorded_at="2026-12-01"
     )
-    c = _client(demo, Role.SystemCode.VET)
+    c = _client(demo, Role.SystemCode.FARM_MANAGER)
     res = c.post(f"/api/health/{record.id}/photos/", {"photo_base64": base64.b64encode(_jpeg()).decode()}, format="json")
     assert res.status_code == 201, res.content
     assert len(c.get(f"/api/health/{record.id}/photos/").json()) == 1
@@ -51,7 +51,7 @@ def test_text_file_is_refused(demo):
     record = HealthRecord.objects.create(
         farm=demo["farm"], animal=animal, record_type="OBSERVATION", recorded_at="2026-12-01"
     )
-    res = _client(demo, Role.SystemCode.VET).post(
+    res = _client(demo, Role.SystemCode.FARM_MANAGER).post(
         f"/api/health/{record.id}/photos/", {"photo_base64": base64.b64encode(b"hello").decode()}, format="json"
     )
     assert res.status_code == 400
@@ -61,7 +61,7 @@ def test_offline_health_act_carries_its_photos(demo):
     animal = Animal.objects.filter(farm=demo["farm"]).first()
     result = apply_sync_operation(
         farm=demo["farm"],
-        user=demo["users"][Role.SystemCode.EMPLOYEE],
+        user=demo["users"][Role.SystemCode.FARM_MANAGER],
         client_operation_id=str(uuid.uuid4()),
         operation_type="CREATE_HEALTH_RECORD",
         payload={

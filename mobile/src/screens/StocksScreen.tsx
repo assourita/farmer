@@ -41,7 +41,7 @@ export const CATEGORIES: Record<string, string> = {
 };
 
 /** Rôles qui font les entrées, sorties et inventaires. */
-const HANDLES_STOCK = new Set(['STOREKEEPER', 'FARM_MANAGER']);
+const HANDLES_STOCK = new Set(['FARM_MANAGER']);
 
 function level(i: CachedInventoryItem): { tone: Tone; pill?: string } {
   if (Number(i.quantity_on_hand) <= 0 && isLowStock(i)) {

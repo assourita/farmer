@@ -61,6 +61,7 @@ INSTALLED_APPS = [
     "apps.livestock",
     "apps.batches",
     "apps.eggs",
+    "apps.milk",
     "apps.movements",
     "apps.health",
     "apps.facilities",

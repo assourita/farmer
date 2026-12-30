@@ -7,21 +7,16 @@
 - **Cumul multi-rôles** : un membership peut avoir plusieurs rôles (`roles` M2M) ; permissions = union.
 - Voir aussi `docs/regles-fonctionnement.md` (propriétaire ≠ gérant, équipes, paiements, observations, audit).
 
-## Neuf rôles système
+## Deux rôles
 
-| Code | Libellé | Finance approve |
-|------|---------|-----------------|
-| OWNER | Propriétaire | Non (consultation) |
-| ADMIN | Administrateur | Non |
-| FARM_MANAGER | Gérant de ferme | **Oui** |
-| LIVESTOCK_MANAGER | Responsable d’élevage | Non |
-| VET | Vétérinaire | Non |
-| STOREKEEPER | Magasinier | Non |
-| ACCOUNTANT | Comptable | Non (enregistre) |
-| SALES | Commercial | Non |
-| EMPLOYEE | Employé / Ouvrier | Non |
+| Code | Libellé | Engage la dépense |
+|------|---------|-------------------|
+| OWNER | Propriétaire | Non (consultation, comptes d’accès) |
+| FARM_MANAGER | Gérant de ferme | **Oui**, y compris ses propres demandes d’achat |
 
-Créateur de ferme → **FARM_MANAGER** (autorité opérationnelle + financière).
+Les anciens rôles (ADMIN, LIVESTOCK_MANAGER, VET, STOREKEEPER, ACCOUNTANT, SALES, EMPLOYEE)
+restent en base avec leurs comptes et leur historique, mais n’ouvrent plus l’application :
+la connexion est refusée (403). Voir `ACTIVE_ROLE_CODES`.
 
 ## Catalogue
 

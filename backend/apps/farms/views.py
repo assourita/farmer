@@ -9,11 +9,13 @@ from apps.accounts.security import SignupThrottle
 from apps.accounts.serializers import UserSerializer
 from apps.audit.services import log_action
 from apps.common.api import get_request_farm
+from apps.permissions.catalog import ACTIVE_ROLE_CODES
 from apps.permissions.models import Role
 from apps.permissions.rbac import HasFarmPermission
 from apps.permissions.services import (
     get_active_membership,
     OWNER_GATED_ROLES,
+    accessible_memberships,
     can_assign_role,
     membership_role_codes,
     provision_farm_roles,
@@ -48,8 +50,8 @@ def _membership_qs(farm):
 def _parse_role_codes(data) -> list[str]:
     codes = data.get("role_codes")
     if codes is None:
-        single = (data.get("role_code") or Role.SystemCode.EMPLOYEE).strip()
-        return [single]
+        single = (data.get("role_code") or "").strip()
+        return [single] if single else []
     if isinstance(codes, str):
         codes = [c.strip() for c in codes.split(",") if c.strip()]
     return [str(c).strip() for c in codes if str(c).strip()]
@@ -64,10 +66,6 @@ def _actor_role_codes(*, user, farm) -> set[str]:
 
 def _is_owner(codes: set[str]) -> bool:
     return Role.SystemCode.OWNER in codes
-
-
-def _is_farm_admin(codes: set[str]) -> bool:
-    return Role.SystemCode.ADMIN in codes
 
 
 def _membership_codes(membership: FarmMembership) -> set[str]:
@@ -87,12 +85,9 @@ def _governance_error(
 ) -> str | None:
     """
     - Super-admin plateforme = User.is_platform_admin (hors de cette API).
-    - ADMIN de ferme : comptes / config locaux, sans finance.
     - Seul OWNER nomme le gérant et attribue OWNER.
-    - Admin de ferme ne peut pas s'auto-attribuer FARM_MANAGER.
     """
     is_owner = _is_owner(actor_codes)
-    is_farm_admin = _is_farm_admin(actor_codes)
 
     if Role.SystemCode.OWNER in target_codes and not is_owner:
         return "Seul le propriétaire peut modifier un compte propriétaire."
@@ -108,12 +103,9 @@ def _governance_error(
     if (added | removed) & _OWNER_GATED_ROLES and not is_owner:
         if Role.SystemCode.FARM_MANAGER in (added | removed):
             return "Seul le propriétaire peut nommer ou révoquer le gérant."
-        if Role.SystemCode.ADMIN in (added | removed):
-            return "Seul le propriétaire peut attribuer ou retirer l’administrateur de ferme."
         return "Seul le propriétaire peut attribuer ou retirer le rôle Propriétaire."
 
-    # Admin de ferme : ok pour rôles ops, pas pour OWNER/MANAGER (déjà couvert).
-    if not is_owner and not is_farm_admin:
+    if not is_owner:
         return "Accès insuffisant pour modifier les rôles."
 
     return None
@@ -124,7 +116,7 @@ class MyFarmsView(generics.ListAPIView):
 
     def get_queryset(self):
         return (
-            FarmMembership.objects.filter(user=self.request.user, is_active=True)
+            accessible_memberships(self.request.user)
             .select_related("farm", "role", "user")
             .prefetch_related("roles", "roles__permissions", "role__permissions")
             .order_by("-is_default", "farm__name")
@@ -200,9 +192,7 @@ class FarmDetailView(generics.RetrieveAPIView):
     lookup_field = "id"
 
     def get_queryset(self):
-        farm_ids = FarmMembership.objects.filter(
-            user=self.request.user, is_active=True
-        ).values_list("farm_id", flat=True)
+        farm_ids = accessible_memberships(self.request.user).values("farm_id")
         return Farm.objects.filter(id__in=farm_ids)
 
 
@@ -230,9 +220,8 @@ class ActiveFarmView(APIView):
                 {"detail": "farm_id requis."}, status=status.HTTP_400_BAD_REQUEST
             )
         membership = (
-            FarmMembership.objects.filter(
-                user=request.user, farm_id=farm_id, is_active=True
-            )
+            accessible_memberships(request.user)
+            .filter(farm_id=farm_id)
             .select_related("farm")
             .first()
         )
@@ -260,7 +249,7 @@ class ActiveFarmView(APIView):
 
 
 class FarmRolesView(APIView):
-    """List system roles assignable on a farm (ADMIN = admin local, pas plateforme)."""
+    """Rôles de la ferme : propriétaire et gérant."""
 
     permission_classes = [IsAuthenticated, HasFarmPermission]
     required_any_permissions = ("users.manage", "employees.manage")
@@ -268,7 +257,9 @@ class FarmRolesView(APIView):
     def get(self, request):
         farm = get_request_farm(request)
         provision_farm_roles(farm)
-        roles = Role.objects.filter(farm=farm, is_system=True).order_by("code")
+        roles = Role.objects.filter(
+            farm=farm, is_system=True, code__in=ACTIVE_ROLE_CODES
+        ).order_by("code")
         actor = _actor_role_codes(user=request.user, farm=farm)
         return Response(
             [

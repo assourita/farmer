@@ -67,23 +67,10 @@ def test_s02_role_permissions_matrix(demo):
     assert not user_can_approve_financial(
         user=users[Role.SystemCode.OWNER], farm=farm
     )
-    assert not user_can_approve_financial(
-        user=users[Role.SystemCode.ACCOUNTANT], farm=farm
-    )
-    assert user_has_permission(
-        user=users[Role.SystemCode.VET], farm=farm, code="health.manage"
-    ) or user_has_permission(
-        user=users[Role.SystemCode.VET], farm=farm, code="health.view"
-    )
-    assert user_has_permission(
-        user=users[Role.SystemCode.STOREKEEPER],
-        farm=farm,
-        code="inventory.manage",
-    ) or user_has_permission(
-        user=users[Role.SystemCode.STOREKEEPER],
-        farm=farm,
-        code="inventory.view",
-    )
+    for code in ("health.manage", "inventory.manage", "eggs.record", "milk.record"):
+        assert user_has_permission(
+            user=users[Role.SystemCode.FARM_MANAGER], farm=farm, code=code
+        )
 
 
 # ─── S03 Élevage ──────────────────────────────────────────────────────
@@ -92,7 +79,7 @@ def test_s02_role_permissions_matrix(demo):
 @pytest.mark.django_db
 def test_s03_livestock_list_and_create(demo):
     farm = demo["farm"]
-    client = _client(demo["users"][Role.SystemCode.LIVESTOCK_MANAGER], farm)
+    client = _client(demo["users"][Role.SystemCode.FARM_MANAGER], farm)
     listed = client.get("/api/animals/")
     assert listed.status_code == status.HTTP_200_OK
     assert listed.data["count"] >= 3
@@ -122,9 +109,9 @@ def test_s03_livestock_list_and_create(demo):
 
 
 @pytest.mark.django_db
-def test_s04_health_observation_by_worker(demo):
+def test_s04_health_observation(demo):
     farm = demo["farm"]
-    worker = _client(demo["users"][Role.SystemCode.EMPLOYEE], farm)
+    worker = _client(demo["users"][Role.SystemCode.FARM_MANAGER], farm)
     animal_id = str(demo["animal_sick"].id)
     obs = worker.post(
         "/api/health/",
@@ -140,7 +127,7 @@ def test_s04_health_observation_by_worker(demo):
     assert obs.status_code == status.HTTP_201_CREATED
     assert obs.data.get("record_type") == "OBSERVATION"
 
-    vet = _client(demo["users"][Role.SystemCode.VET], farm)
+    vet = _client(demo["users"][Role.SystemCode.FARM_MANAGER], farm)
     listed = vet.get("/api/health/")
     assert listed.status_code == status.HTTP_200_OK
     assert listed.data["count"] >= 1
@@ -152,7 +139,7 @@ def test_s04_health_observation_by_worker(demo):
 @pytest.mark.django_db
 def test_s05_egg_collection(demo):
     farm = demo["farm"]
-    client = _client(demo["users"][Role.SystemCode.EMPLOYEE], farm)
+    client = _client(demo["users"][Role.SystemCode.FARM_MANAGER], farm)
     today = client.get("/api/eggs/summary/today/")
     assert today.status_code == status.HTTP_200_OK
 
@@ -181,7 +168,7 @@ def test_s05_egg_collection(demo):
 @pytest.mark.django_db
 def test_s06_stock_receive_and_issue(demo):
     farm = demo["farm"]
-    client = _client(demo["users"][Role.SystemCode.STOREKEEPER], farm)
+    client = _client(demo["users"][Role.SystemCode.FARM_MANAGER], farm)
     items = client.get("/api/inventory/items/")
     assert items.status_code == status.HTTP_200_OK
     assert items.data["count"] >= 1
@@ -223,8 +210,7 @@ def test_s06_stock_receive_and_issue(demo):
 @pytest.mark.django_db
 def test_s07_purchase_request_flow(demo):
     farm = demo["farm"]
-    # élevage / magasin / ouvrier (après sync perms) peuvent demander
-    requester = _client(demo["users"][Role.SystemCode.LIVESTOCK_MANAGER], farm)
+    requester = _client(demo["users"][Role.SystemCode.FARM_MANAGER], farm)
     manager = _client(demo["users"][Role.SystemCode.FARM_MANAGER], farm)
 
     products = manager.get("/api/catalog/products/")
@@ -261,7 +247,8 @@ def test_s07_purchase_request_flow(demo):
     submitted = requester.post(f"/api/purchasing/requests/{pr_id}/submit/")
     assert submitted.status_code == status.HTTP_200_OK
 
-    denied = requester.post(f"/api/purchasing/requests/{pr_id}/approve/")
+    owner = _client(demo["users"][Role.SystemCode.OWNER], farm)
+    denied = owner.post(f"/api/purchasing/requests/{pr_id}/approve/")
     assert denied.status_code == status.HTTP_403_FORBIDDEN
 
     approved = manager.post(f"/api/purchasing/requests/{pr_id}/approve/")
@@ -272,9 +259,9 @@ def test_s07_purchase_request_flow(demo):
 
 
 @pytest.mark.django_db
-def test_s08_partners_visible_to_sales(demo):
+def test_s08_partners_visible(demo):
     farm = demo["farm"]
-    client = _client(demo["users"][Role.SystemCode.SALES], farm)
+    client = _client(demo["users"][Role.SystemCode.FARM_MANAGER], farm)
     partners = client.get("/api/partners/")
     assert partners.status_code == status.HTTP_200_OK
     assert partners.data["count"] >= 2
@@ -286,7 +273,7 @@ def test_s08_partners_visible_to_sales(demo):
 @pytest.mark.django_db
 def test_s09_treasury_accounts(demo):
     farm = demo["farm"]
-    for role in (Role.SystemCode.FARM_MANAGER, Role.SystemCode.ACCOUNTANT):
+    for role in (Role.SystemCode.FARM_MANAGER, Role.SystemCode.OWNER):
         client = _client(demo["users"][role], farm)
         accounts = client.get("/api/treasury/accounts/")
         assert accounts.status_code == status.HTTP_200_OK
@@ -309,17 +296,14 @@ def test_s10_employees_roles_and_attendance(demo):
     assert emps.status_code == status.HTTP_200_OK
     assert emps.data["count"] >= 2
 
-    # multi-rôles sur une fiche
-    emp = demo["employees"][Role.SystemCode.EMPLOYEE]
+    # Le personnel n'a pas de compte : la fiche porte un métier, pas un rôle.
+    berger = demo["employees"]["Berger"]
+    assert berger.user_id is None
     patch = client.patch(
-        f"/api/employees/{emp.id}/",
-        {"role_codes": ["EMPLOYEE", "STOREKEEPER"]},
-        format="json",
+        f"/api/employees/{berger.id}/", {"job_title": "Chef berger"}, format="json"
     )
-    assert patch.status_code == status.HTTP_200_OK
-    codes = patch.data.get("role_codes") or []
-    assert "EMPLOYEE" in codes
-    assert "STOREKEEPER" in codes
+    assert patch.status_code == status.HTTP_200_OK, patch.data
+    assert patch.data["job_title"] == "Chef berger"
 
     attendance = client.get("/api/employees/attendance/")
     assert attendance.status_code == status.HTTP_200_OK
@@ -331,7 +315,7 @@ def test_s10_employees_roles_and_attendance(demo):
 @pytest.mark.django_db
 def test_s11_open_tasks(demo):
     farm = demo["farm"]
-    client = _client(demo["users"][Role.SystemCode.LIVESTOCK_MANAGER], farm)
+    client = _client(demo["users"][Role.SystemCode.FARM_MANAGER], farm)
     tasks = client.get("/api/tasks/")
     assert tasks.status_code == status.HTTP_200_OK
     assert tasks.data["count"] >= 1
@@ -361,10 +345,10 @@ def test_s12_dashboard_reports(demo):
 @pytest.mark.django_db
 def test_s13_farm_roles_and_members(demo):
     farm = demo["farm"]
-    client = _client(demo["users"][Role.SystemCode.ADMIN], farm)
+    client = _client(demo["users"][Role.SystemCode.OWNER], farm)
     roles = client.get("/api/farms/roles/")
     assert roles.status_code == status.HTTP_200_OK
-    assert len(roles.data) >= 5
+    assert {r["code"] for r in roles.data} == {"OWNER", "FARM_MANAGER"}
 
     members = client.get("/api/farms/members/")
     assert members.status_code == status.HTTP_200_OK
@@ -380,13 +364,3 @@ def test_s14_demo_password_login(demo):
     user = authenticate(username="gerant.ferme", password=DEMO_PASSWORD)
     assert user is not None
     assert user.is_active
-
-
-# ─── Smoke: worker cannot approve finance ──────────────────────────────
-
-
-@pytest.mark.django_db
-def test_worker_denied_treasury_write_if_restricted(demo):
-    farm = demo["farm"]
-    worker = demo["users"][Role.SystemCode.EMPLOYEE]
-    assert not user_can_approve_financial(user=worker, farm=farm)

@@ -1,4 +1,4 @@
-/** Guides courts par rôle. Les vidéos sont à tourner : chaque guide a sa place prévue. */
+/** Guides courts, pour le gérant et le propriétaire. Les vidéos sont à tourner : chaque guide a sa place prévue. */
 export interface HelpGuide {
   id: string;
   title: string;
@@ -9,28 +9,21 @@ export interface HelpGuide {
   video?: string;
 }
 
-const ALL = ['OWNER', 'ADMIN', 'FARM_MANAGER', 'LIVESTOCK_MANAGER', 'VET', 'STOREKEEPER', 'ACCOUNTANT', 'SALES', 'EMPLOYEE'];
+const ALL = ['OWNER', 'FARM_MANAGER'];
 
 export const ROLE_TITLES: Record<string, string> = {
   OWNER: 'Propriétaire',
-  ADMIN: 'Administrateur de ferme',
   FARM_MANAGER: 'Gérant',
-  LIVESTOCK_MANAGER: 'Responsable élevage',
-  VET: 'Vétérinaire',
-  STOREKEEPER: 'Magasinier',
-  ACCOUNTANT: 'Comptable',
-  SALES: 'Commercial',
-  EMPLOYEE: 'Employé de terrain',
 };
 
 export const HELP_GUIDES: HelpGuide[] = [
   {
-    id: 'first-steps', title: 'Bien démarrer : votre ferme en 10 minutes', minutes: 3, roles: ['OWNER', 'ADMIN', 'FARM_MANAGER'],
+    id: 'first-steps', title: 'Bien démarrer : votre ferme en 10 minutes', minutes: 3, roles: ['OWNER', 'FARM_MANAGER'],
     steps: [
       'Créez vos bâtiments et enclos dans « Référentiels » : ils apparaissent sur la carte de la ferme.',
       'Créez un premier lot : son plan d’élevage (vaccins, pesées, réforme) se génère tout seul.',
       'Ajoutez vos caisses (espèces, Orange Money, Wave) dans « Trésorerie ».',
-      'Invitez l’équipe dans « Utilisateurs & rôles » : chacun ne voit que son travail.',
+      'Ajoutez bergers, trayeuses et ouvriers dans « Personnel ».',
     ],
     link: '/app/batches',
   },
@@ -45,25 +38,25 @@ export const HELP_GUIDES: HelpGuide[] = [
     link: '/app/costs',
   },
   {
-    id: 'roles', title: 'Donner les bons droits à chacun', minutes: 2, roles: ['OWNER', 'ADMIN', 'FARM_MANAGER'],
+    id: 'roles', title: 'Qui a accès à l’application', minutes: 1, roles: ALL,
     steps: [
-      'Les rôles se choisissent dans une liste : impossible de se tromper d’orthographe.',
-      'Seul le propriétaire peut nommer ou retirer un gérant, un admin ou un autre propriétaire.',
-      'Une personne peut cumuler plusieurs rôles (ex. vétérinaire + responsable élevage).',
+      'Deux accès seulement : le propriétaire et le gérant.',
+      'Le propriétaire donne ou retire l’accès au gérant dans « Comptes d’accès ».',
+      'Bergers, trayeuses et ouvriers ont une fiche dans « Personnel », pour les tâches, les présences et la paie, sans compte.',
     ],
-    link: '/app/team',
+    link: '/app/employees',
   },
   {
     id: 'approvals', title: 'Approuver les achats et les paiements', minutes: 2, roles: ['FARM_MANAGER', 'OWNER'],
     steps: [
-      'Les demandes d’achat arrivent dans « Approbations ».',
+      'Les demandes d’achat sont dans « Approbations » ; seul le gérant engage la dépense.',
       'Vérifiez le besoin et le montant, puis approuvez ou refusez avec un motif.',
       'Toute sortie d’argent est tracée dans le journal d’audit.',
     ],
     link: '/app/approvals',
   },
   {
-    id: 'eggs', title: 'Saisir la collecte d’œufs', minutes: 1, roles: ['EMPLOYEE', 'LIVESTOCK_MANAGER'],
+    id: 'eggs', title: 'Saisir la collecte d’œufs', minutes: 1, roles: ['FARM_MANAGER'],
     steps: [
       'Sur le téléphone, touchez « + » puis choisissez le lot.',
       'Indiquez les plateaux et les œufs cassés : le total se calcule seul.',
@@ -73,7 +66,25 @@ export const HELP_GUIDES: HelpGuide[] = [
     link: '/app/eggs',
   },
   {
-    id: 'voice', title: 'Parler au lieu d’écrire (saisie vocale)', minutes: 1, roles: ['EMPLOYEE', 'LIVESTOCK_MANAGER'],
+    id: 'milk', title: 'Saisir la traite du lait', minutes: 1, roles: ['FARM_MANAGER'],
+    steps: [
+      'Ouvrez « Lait », puis « Nouvelle traite » : matin ou soir, vaches, chèvres ou brebis.',
+      'Indiquez les litres traits, puis la part gardée pour la famille, le berger et les petits.',
+      'Le reste entre en stock et peut être vendu au litre dans « Ventes ».',
+      'Lait d’un animal en traitement : comptez-le en pertes, il ne se vend pas.',
+    ],
+    link: '/app/milk',
+  },
+  {
+    id: 'transhumance', title: 'Suivre la transhumance', minutes: 1, roles: ALL,
+    steps: [
+      'Dans « Pesées & mouvements », enregistrez le départ en transhumance de l’animal ou du lot, avec la destination.',
+      'Au retour, enregistrez « Retour de transhumance » : l’historique reste sur la fiche de l’animal.',
+    ],
+    link: '/app/traceability',
+  },
+  {
+    id: 'voice', title: 'Parler au lieu d’écrire (saisie vocale)', minutes: 1, roles: ['FARM_MANAGER'],
     steps: [
       'Menu « Saisie vocale » sur le téléphone, puis le micro du clavier.',
       'Dites l’action, la quantité et le lot : « 3 morts poulailler 2 ».',
@@ -82,16 +93,16 @@ export const HELP_GUIDES: HelpGuide[] = [
     ],
   },
   {
-    id: 'health', title: 'Déclarer un soin et le faire valider', minutes: 2, roles: ['VET', 'LIVESTOCK_MANAGER', 'EMPLOYEE'],
+    id: 'health', title: 'Déclarer un soin et le faire valider', minutes: 2, roles: ['FARM_MANAGER'],
     steps: [
-      'L’employé signale un animal malade depuis « Santé ».',
-      'Le vétérinaire valide l’acte : seuls les actes validés figurent sur le certificat public.',
+      'Notez l’animal malade ou le soin donné depuis « Santé ».',
+      'Validez l’acte après le passage du vétérinaire : seuls les actes validés figurent sur le certificat public.',
       'Les rappels de vaccins apparaissent dans le plan d’élevage et sur l’accueil.',
     ],
     link: '/app/health',
   },
   {
-    id: 'qr', title: 'Le QR code d’un animal pour rassurer l’acheteur', minutes: 1, roles: ['VET', 'SALES', 'OWNER', 'FARM_MANAGER'],
+    id: 'qr', title: 'Le QR code d’un animal pour rassurer l’acheteur', minutes: 1, roles: ['FARM_MANAGER', 'OWNER'],
     steps: [
       'Ouvrez la fiche de l’animal, bouton « QR public ».',
       'Imprimez le QR ou montrez-le : l’acheteur le scanne avec son téléphone.',
@@ -100,7 +111,7 @@ export const HELP_GUIDES: HelpGuide[] = [
     link: '/app/animals',
   },
   {
-    id: 'stock', title: 'Recevoir et sortir du stock', minutes: 2, roles: ['STOREKEEPER'],
+    id: 'stock', title: 'Recevoir et sortir du stock', minutes: 2, roles: ['FARM_MANAGER'],
     steps: [
       'À la livraison, « Réception » sur la commande : le stock et le prix moyen se mettent à jour.',
       'Pour l’aliment, « Sortie » vers le lot : le prix de revient du lot en tient compte.',
@@ -109,7 +120,7 @@ export const HELP_GUIDES: HelpGuide[] = [
     link: '/app/inventory',
   },
   {
-    id: 'cash', title: 'Encaisser et suivre les créances', minutes: 2, roles: ['ACCOUNTANT', 'FARM_MANAGER'],
+    id: 'cash', title: 'Encaisser et suivre les créances', minutes: 2, roles: ['FARM_MANAGER'],
     steps: [
       'Chaque facture peut être payée en espèces, Orange Money, Wave ou Moov.',
       '« Payer en ligne » envoie un lien de paiement au client.',
@@ -119,7 +130,7 @@ export const HELP_GUIDES: HelpGuide[] = [
     link: '/app/receivables',
   },
   {
-    id: 'sell', title: 'Vendre plus vite : vente rapide, marché, Tabaski', minutes: 3, roles: ['SALES', 'FARM_MANAGER', 'OWNER'],
+    id: 'sell', title: 'Vendre plus vite : vente rapide, marché, Tabaski', minutes: 3, roles: ['FARM_MANAGER', 'OWNER'],
     steps: [
       'Vente rapide : client, produit, quantité, et la facture est prête.',
       'Publiez un lot sur le « Marché » : les acheteurs vous font des offres.',

@@ -20,14 +20,16 @@ import { fs, useLargeText } from '../textScale';
 import { navigateRoleTarget, RoleNav, TabKey } from '../nav/roleNav';
 import { Icon, IconName } from './Icon';
 
-/** Barre d'actions rapides : + Collecte, + Vente, + Soin, selon ce que le rôle peut faire. */
+/** Saisies rapides du gérant : œufs, traite, vente. */
 const QUICK: { tab: TabKey; label: string; icon: IconName }[] = [
-  { tab: 'Eggs', label: 'Collecte', icon: 'egg' },
+  { tab: 'Eggs', label: 'Œufs', icon: 'egg' },
+  { tab: 'Milk', label: 'Traite', icon: 'milk' },
   { tab: 'Sales', label: 'Vente', icon: 'cart' },
-  { tab: 'Health', label: 'Soin', icon: 'heart' },
 ];
 
 function quickActionsFor(nav: RoleNav) {
+  // Le propriétaire consulte : aucune saisie rapide.
+  if (nav.homeMode === 'owner') return [];
   const reachable = new Set<string>([
     ...nav.tabs.map((t) => String(t.key)),
     ...nav.drawer.filter((d) => d.target.kind === 'tab').map((d) => String(d.target.name)),
@@ -145,7 +147,7 @@ export function RoleHome({
             accessibilityLabel={`Ajouter : ${q.label}`}
           >
             <Icon name={q.icon} size={big ? 26 : 18} color="#fff" />
-            <Text style={[styles.quickText, { fontSize: fs(14, big) }]}>+ {q.label}</Text>
+            <Text style={[styles.quickText, { fontSize: fs(14, big) }]}>{q.label}</Text>
           </Pressable>
         ))}
       </View>

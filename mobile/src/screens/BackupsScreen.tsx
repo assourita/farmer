@@ -40,7 +40,7 @@ function formatWhen(iso?: string) {
   }
 }
 
-const MANAGE_ROLES = new Set(['ADMIN', 'FARM_MANAGER', 'OWNER']);
+const MANAGE_ROLES = new Set(['FARM_MANAGER', 'OWNER']);
 
 export function BackupsScreen() {
   const { roleCode, farmName } = useShell();

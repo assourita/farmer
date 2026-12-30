@@ -87,6 +87,8 @@ export class TraceabilityComponent implements OnInit {
   readonly movementTypes = [
     { code: 'ENCLOSURE_TRANSFER', label: 'Transfert enclos' },
     { code: 'BUILDING_TRANSFER', label: 'Transfert bâtiment' },
+    { code: 'TRANSHUMANCE_OUT', label: 'Départ en transhumance' },
+    { code: 'TRANSHUMANCE_IN', label: 'Retour de transhumance' },
     { code: 'FARM_ENTRY', label: 'Entrée' },
     { code: 'FARM_EXIT', label: 'Sortie' },
     { code: 'SALE', label: 'Vente' },

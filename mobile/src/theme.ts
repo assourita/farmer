@@ -43,74 +43,25 @@ export const roleThemes: Record<
     label: 'Pilotage',
     tagline: 'Décider · approuver · diriger',
   },
-  EMPLOYEE: {
-    accent: colors.greenPrimary,
-    soft: colors.greenSoft,
-    label: 'Terrain',
-    tagline: 'Exécuter · collecter · signaler',
-  },
-  LIVESTOCK_MANAGER: {
-    accent: colors.greenPrimary,
-    soft: colors.greenSoft,
-    label: 'Élevage',
-    tagline: 'Lots · effectifs · performances',
-  },
-  VET: {
-    accent: colors.greenPrimary,
-    soft: colors.greenSoft,
-    label: 'Sanitaire',
-    tagline: 'Soigner · prévenir · rappeler',
-  },
-  STOREKEEPER: {
-    accent: colors.greenPrimary,
-    soft: colors.greenSoft,
-    label: 'Magasin',
-    tagline: 'Réception · sortie · seuils',
-  },
-  ACCOUNTANT: {
-    accent: colors.greenPrimary,
-    soft: colors.greenSoft,
-    label: 'Finance',
-    tagline: 'Trésorerie · créances · paiements',
-  },
-  SALES: {
-    accent: colors.greenPrimary,
-    soft: colors.greenSoft,
-    label: 'Commercial',
-    tagline: 'Clients · ventes · factures',
-  },
   OWNER: {
     accent: colors.greenPrimary,
     soft: colors.greenSoft,
     label: 'Propriétaire',
     tagline: 'Consolider · superviser · lire',
   },
-  ADMIN: {
-    accent: colors.greenPrimary,
-    soft: colors.greenSoft,
-    label: 'Administration',
-    tagline: 'Comptes · rôles · réglages',
-  },
 };
 
 export function themeForRole(code?: string | null) {
-  return roleThemes[code || ''] || roleThemes.EMPLOYEE;
+  return roleThemes[code || ''] || roleThemes.OWNER;
 }
 
 const roleAvatars: Record<string, { bg: string; fg: string }> = {
   OWNER: { bg: '#DDD6FE', fg: '#5B21B6' },
-  ADMIN: { bg: '#BAE6FD', fg: '#075985' },
   FARM_MANAGER: { bg: '#FCD34D', fg: '#78350F' },
-  LIVESTOCK_MANAGER: { bg: '#FED7AA', fg: '#9A3412' },
-  VET: { bg: '#FECACA', fg: '#991B1B' },
-  STOREKEEPER: { bg: '#E2E8F0', fg: '#334155' },
-  ACCOUNTANT: { bg: '#BBF7D0', fg: '#166534' },
-  SALES: { bg: '#FBCFE8', fg: '#9D174D' },
-  EMPLOYEE: { bg: '#FCD34D', fg: '#78350F' },
 };
 
 export function avatarForRole(code?: string | null) {
-  return roleAvatars[code || ''] || roleAvatars.EMPLOYEE;
+  return roleAvatars[code || ''] || roleAvatars.OWNER;
 }
 
 export const spacing = {

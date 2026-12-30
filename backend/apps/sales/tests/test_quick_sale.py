@@ -28,7 +28,7 @@ def ctx(db):
     roles = provision_farm_roles(farm)
     ensure_default_species_and_breeds()
     clients = {}
-    for code in ("SALES", "STOREKEEPER", "ACCOUNTANT"):
+    for code in ("FARM_MANAGER", "OWNER"):
         user = get_user_model().objects.create(username=f"v_{code.lower()}")
         FarmMembership.objects.create(farm=farm, user=user, role=roles[code], is_active=True)
         c = APIClient()
@@ -67,7 +67,7 @@ def ctx(db):
 
 def _sale(ctx, lines, **extra):
     body = {"customer": str(ctx["customer"].id), "lines": lines, **extra}
-    return ctx["c"]["SALES"].post("/api/sales/quick-sale/", body, format="json")
+    return ctx["c"]["FARM_MANAGER"].post("/api/sales/quick-sale/", body, format="json")
 
 
 def test_quick_sale_delivers_and_invoices(ctx):
@@ -98,16 +98,16 @@ def test_quick_sale_is_all_or_nothing(ctx):
     assert not Invoice.objects.filter(farm=ctx["farm"]).exists()
 
 
-def test_quick_sale_refuses_supplier_and_storekeeper(ctx):
+def test_quick_sale_refuses_supplier_and_owner(ctx):
     line = [{"product": str(ctx["product"].id), "quantity": "1", "unit_price_xof": "2500"}]
     body = {"customer": str(ctx["supplier"].id), "lines": line}
-    assert ctx["c"]["SALES"].post("/api/sales/quick-sale/", body, format="json").status_code == 400
+    assert ctx["c"]["FARM_MANAGER"].post("/api/sales/quick-sale/", body, format="json").status_code == 400
     body["customer"] = str(ctx["customer"].id)
-    assert ctx["c"]["STOREKEEPER"].post("/api/sales/quick-sale/", body, format="json").status_code == 403
+    assert ctx["c"]["OWNER"].post("/api/sales/quick-sale/", body, format="json").status_code == 403
 
 
 def test_catalog_shows_sellable_stock(ctx):
-    data = ctx["c"]["SALES"].get("/api/sales/catalog/").data
+    data = ctx["c"]["FARM_MANAGER"].get("/api/sales/catalog/").data
     assert data["products"][0]["available"] == "50.000"
     assert data["batches"][0]["current_count"] == 100
 
@@ -115,7 +115,7 @@ def test_catalog_shows_sellable_stock(ctx):
 def test_overdue_invoices_and_phone_for_reminders(ctx):
     assert _sale(ctx, [{"product": str(ctx["product"].id), "quantity": "2", "unit_price_xof": "2500"}]).status_code == 201
     inv = Invoice.objects.get(farm=ctx["farm"])
-    client = ctx["c"]["ACCOUNTANT"]
+    client = ctx["c"]["FARM_MANAGER"]
     assert client.get("/api/invoices/?overdue=1").data["count"] == 0
     inv.due_at = timezone.localdate() - timedelta(days=5)
     inv.save(update_fields=["due_at"])
@@ -131,7 +131,7 @@ def test_days_of_stock_left(ctx):
         moved_at=timezone.now() - timedelta(days=3),
     )
     # 30 sorties sur 30 jours = 1 par jour ; il en reste 20.
-    rows = ctx["c"]["STOREKEEPER"].get("/api/inventory/items/").data["results"]
+    rows = ctx["c"]["FARM_MANAGER"].get("/api/inventory/items/").data["results"]
     eggs = next(r for r in rows if r["code"] == "OEUFS")
     assert eggs["avg_daily_out"] == "1.00"
     assert eggs["days_left"] == 20

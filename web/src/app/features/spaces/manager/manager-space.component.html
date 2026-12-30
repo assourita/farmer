@@ -13,6 +13,8 @@
           <app-icon name="plus" [size]="16"></app-icon> Nouvelle opération
         </button>
         <div class="ops-menu" *ngIf="opsOpen()">
+          <a routerLink="/app/eggs" [queryParams]="{ saisir: 1 }" (click)="opsOpen.set(false)">Collecte d’œufs</a>
+          <a routerLink="/app/milk" [queryParams]="{ saisir: 1 }" (click)="opsOpen.set(false)">Traite du lait</a>
           <a routerLink="/app/animals" (click)="opsOpen.set(false)">Nouvel animal</a>
           <button type="button" (click)="opsOpen.set(false); addingTask.set(true)">Nouvelle tâche</button>
           <a routerLink="/app/purchasing" (click)="opsOpen.set(false)">Demande d’achat</a>
@@ -55,6 +57,13 @@
         [hint]="eggs()?.lay_rate_percent_avg != null ? 'Ponte ' + eggs()!.lay_rate_percent_avg + ' %' : 'Collecte du jour'"
         icon="egg"
         link="/app/eggs"
+      ></app-kpi>
+      <app-kpi
+        label="Lait aujourd’hui"
+        [value]="(milk()?.liters ?? 0 | number: '1.0-1') + ' L'"
+        [hint]="(milk()?.net_l ?? 0 | number: '1.0-1') + ' L à vendre'"
+        icon="milk"
+        link="/app/milk"
       ></app-kpi>
       <app-kpi
         label="Trésorerie"

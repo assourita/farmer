@@ -24,6 +24,7 @@ const OPERATIONS: Record<string, { label: string; icon: IconName }> = {
   CREATE_ANIMAL_OBSERVATION: { label: 'Signalement animal', icon: 'heart' },
   CREATE_HEALTH_RECORD: { label: 'Acte sanitaire', icon: 'heart' },
   CREATE_EGG_COLLECTION: { label: 'Collecte d’œufs', icon: 'egg' },
+  CREATE_MILK_COLLECTION: { label: 'Traite du lait', icon: 'milk' },
   CREATE_PURCHASE_REQUEST_DRAFT: { label: 'Besoin matériel', icon: 'cart' },
   CREATE_BATCH_EVENT: { label: 'Événement de lot', icon: 'list' },
   CREATE_FEED_CONSUMPTION: { label: 'Aliment du lot', icon: 'leaf' },

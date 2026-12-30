@@ -98,6 +98,11 @@ export async function getDb() {
           updated_at TEXT NOT NULL
         );
       `);
+      // Colonne ajoutée après coup : les téléphones déjà installés ont la table sans elle.
+      const cols = await db.getAllAsync<{ name: string }>('PRAGMA table_info(animals_cache)');
+      if (!cols.some((c) => c.name === 'species_code')) {
+        await db.execAsync('ALTER TABLE animals_cache ADD COLUMN species_code TEXT');
+      }
       return db;
     })();
   }

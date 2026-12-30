@@ -265,6 +265,35 @@ export async function fetchBreedingKpis(): Promise<{
   return res.ok ? res.json() : null;
 }
 
+/** Traites, part gardée, lait à vendre et meilleures laitières. */
+export async function fetchMilkKpi(from: string, to: string): Promise<{
+  liters: string;
+  home_l: string;
+  lost_l: string;
+  net_l: string;
+  liters_per_day: string;
+  stock_on_hand: string;
+  price_xof: string;
+  value_xof: string;
+  top_animals: Array<{ animal_id: string; internal_id: string; name: string; liters: string; liters_per_day: string }>;
+} | null> {
+  const res = await apiFetch(`/milk/kpi/?from=${from}&to=${to}`);
+  return res.ok ? res.json() : null;
+}
+
+/** Collectes d’œufs sur une période. */
+export async function fetchEggKpi(from: string, to: string): Promise<{
+  eggs_per_tray: number;
+  eggs_net: number;
+  eggs_broken: number;
+  lay_rate_percent_avg: number | null;
+  stock_on_hand: string;
+  cost_per_egg_xof?: string | null;
+} | null> {
+  const res = await apiFetch(`/eggs/kpi/?from=${from}&to=${to}`);
+  return res.ok ? res.json() : null;
+}
+
 /** Plan d'élevage : actions en retard, du jour et de la semaine. */
 export async function fetchPlanSummary(): Promise<{ overdue: number; today: number; week: number } | null> {
   const res = await apiFetch('/breeding/plan/summary/');

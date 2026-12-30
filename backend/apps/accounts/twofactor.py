@@ -20,7 +20,7 @@ RESEND_COOLDOWN = 30
 _SALT = "farm-manager.2fa"
 
 # Rôles invités à activer la double authentification.
-SENSITIVE_ROLES = {"OWNER", "ADMIN"}
+SENSITIVE_ROLES = {"OWNER"}
 
 
 def _hash(nonce: str, code: str) -> str:
@@ -123,7 +123,7 @@ def user_from_challenge(challenge: str):
 
 
 def should_suggest(user) -> bool:
-    """Propriétaire ou administrateur d'une ferme sans double authentification."""
+    """Propriétaire d'une ferme ou administrateur plateforme sans double authentification."""
     if user.two_factor_enabled:
         return False
     if user.is_platform_admin:

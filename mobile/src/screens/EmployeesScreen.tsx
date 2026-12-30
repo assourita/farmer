@@ -35,15 +35,17 @@ type FarmRoleOpt = { code: string; name: string; assignable?: boolean };
 
 /** Postes : liste fixe des métiers de la ferme, jamais de saisie libre. */
 const JOB_TITLES = [
-  'Gérant',
-  'Responsable d’élevage',
-  'Vétérinaire',
-  'Magasinier',
-  'Comptable',
-  'Commercial',
+  'Berger',
+  'Bouvier',
+  'Trayeuse / trayeur',
+  'Ouvrier du poulailler',
   'Ouvrier',
   'Gardien',
   'Chauffeur',
+  'Magasinier',
+  'Vendeur',
+  'Vétérinaire',
+  'Gérant',
 ];
 
 type EmployeeRow = {
@@ -62,14 +64,9 @@ type EmployeeRow = {
   role_names: string[];
 };
 
-const MANAGE_ROLES = new Set(['ADMIN', 'FARM_MANAGER']);
+const MANAGE_ROLES = new Set(['FARM_MANAGER']);
 const PAY_ROLES = new Set(['FARM_MANAGER']);
-const VIEW_ROLES = new Set([
-  'ADMIN',
-  'FARM_MANAGER',
-  'LIVESTOCK_MANAGER',
-  'OWNER',
-]);
+const VIEW_ROLES = new Set(['FARM_MANAGER', 'OWNER']);
 
 const STATUS_FILTERS = [
   { value: '', label: 'Tous' },
@@ -131,9 +128,6 @@ export function EmployeesScreen() {
   const [empStatus, setEmpStatus] = useState('ACTIVE');
   const [observations, setObservations] = useState('');
   const [farmRoles, setFarmRoles] = useState<FarmRoleOpt[]>([]);
-  const [selectedRoleCodes, setSelectedRoleCodes] = useState<string[]>([
-    'EMPLOYEE',
-  ]);
 
   const [payOpen, setPayOpen] = useState<'ADVANCE' | 'SALARY' | null>(null);
   const [payEmployeeId, setPayEmployeeId] = useState('');
@@ -254,16 +248,6 @@ export function EmployeesScreen() {
     [rows]
   );
 
-  const toggleRoleCode = (code: string) => {
-    setSelectedRoleCodes((prev) => {
-      if (prev.includes(code)) {
-        if (prev.length <= 1) return prev;
-        return prev.filter((c) => c !== code);
-      }
-      return [...prev, code];
-    });
-  };
-
   const openForm = (emp?: EmployeeRow) => {
     if (!canManage) return;
     if (emp) {
@@ -278,9 +262,6 @@ export function EmployeesScreen() {
       );
       setEmpStatus(emp.status || 'ACTIVE');
       setObservations(emp.observations || '');
-      setSelectedRoleCodes(
-        emp.role_codes?.length ? [...emp.role_codes] : ['EMPLOYEE']
-      );
     } else {
       setEditingId(null);
       setFirstName('');
@@ -291,7 +272,6 @@ export function EmployeesScreen() {
       setRemuneration('');
       setEmpStatus('ACTIVE');
       setObservations('');
-      setSelectedRoleCodes(['EMPLOYEE']);
     }
     setFormOpen(true);
   };
@@ -299,10 +279,6 @@ export function EmployeesScreen() {
   const saveForm = async () => {
     if (!firstName.trim() || !lastName.trim()) {
       Alert.alert('Champs requis', 'Prénom et nom sont obligatoires.');
-      return;
-    }
-    if (!selectedRoleCodes.length) {
-      Alert.alert('Rôles requis', 'Sélectionnez au moins un rôle.');
       return;
     }
     if (!online) {
@@ -320,7 +296,6 @@ export function EmployeesScreen() {
         status: empStatus,
         observations: observations.trim(),
         remuneration_xof: remuneration.trim() || null,
-        role_codes: selectedRoleCodes,
       };
       if (editingId) await updateEmployee(editingId, payload);
       else await createEmployee(payload);
@@ -747,32 +722,6 @@ export function EmployeesScreen() {
                       </Pressable>
                     );
                   })}
-              </View>
-              <Text style={styles.label}>Rôles (multi-sélection)</Text>
-              <View style={styles.roleWrap}>
-                {(farmRoles.length
-                  ? farmRoles.filter(
-                      (r) => r.assignable !== false || selectedRoleCodes.includes(r.code)
-                    )
-                  : [{ code: 'EMPLOYEE', name: 'Employé / Ouvrier' } as FarmRoleOpt]
-                ).map((r) => {
-                  const on = selectedRoleCodes.includes(r.code);
-                  const locked = r.assignable === false;
-                  return (
-                    <Pressable
-                      key={r.code}
-                      style={[styles.chip, on && styles.chipOn, locked && { opacity: 0.5 }]}
-                      disabled={locked}
-                      onPress={() => toggleRoleCode(r.code)}
-                    >
-                      <Text
-                        style={[styles.chipText, on && styles.chipTextOn]}
-                      >
-                        {r.name || r.code}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
               </View>
               <TextInput
                 style={styles.input}

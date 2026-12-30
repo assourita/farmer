@@ -145,6 +145,7 @@ def build_owner_report_pdf(*, report) -> bytes:
     snap = report.snapshot or {}
     live = snap.get("livestock") or {}
     avi = snap.get("aviculture") or {}
+    lait = snap.get("lait") or {}
     sante = snap.get("sante") or {}
     stocks = snap.get("stocks") or {}
     commercial = snap.get("commercial") or {}
@@ -179,6 +180,8 @@ def build_owner_report_pdf(*, report) -> bytes:
         ["Œufs collectés (brut)", str(avi.get("oeufs_collectes", "—"))],
         ["Œufs nets", str(avi.get("oeufs_nets", "—"))],
         ["Œufs cassés", str(avi.get("oeufs_casses", "—"))],
+        ["Lait trait (litres)", str(lait.get("litres_traits", "—"))],
+        ["Lait pour la vente (litres)", str(lait.get("litres_vente", "—"))],
         ["Décès lots (aviculture)", str(avi.get("deces_lots", "—"))],
         ["Actes sanitaires", str(sante.get("actes_periode", "—"))],
         ["Sorties de stock (qté)", str(stocks.get("sorties_quantite", "—"))],

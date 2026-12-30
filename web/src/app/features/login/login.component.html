@@ -1,24 +1,23 @@
 <div class="auth-page">
   <aside class="auth-aside">
-    <a class="brand" routerLink="/">
+    <span class="brand">
       <span class="mark">FM</span>
       <strong>FARM MANAGER</strong>
-    </a>
+    </span>
     <div class="aside-body">
       <p class="eyebrow">Espace sécurisé</p>
-      <h1>Bienvenue sur votre exploitation</h1>
+      <h1>Votre ferme, du poulailler à l’étable</h1>
       <p>
-        Accédez au pilotage du cheptel, des stocks, du commercial et de la
-        trésorerie — en FCFA, multi-fermes.
+        L’espace du gérant et du propriétaire : troupeau, œufs, lait, stocks,
+        ventes et argent, en FCFA.
       </p>
       <ul>
-        <li>Tableau de bord et alertes</li>
-        <li>Élevage, santé et lots</li>
-        <li>Achats, ventes et factures</li>
-        <li>Sync mobile terrain</li>
+        <li>Œufs comptés en plateaux, ponte et casse</li>
+        <li>Lait des traites du matin et du soir</li>
+        <li>Bovins, ovins, caprins et volailles du Mali</li>
+        <li>Espèces, Orange Money, Wave et Moov</li>
       </ul>
     </div>
-    <a routerLink="/" class="back">← Retour à l’accueil</a>
   </aside>
 
   <section class="auth-main">
@@ -35,7 +34,7 @@
         <span *ngIf="resent()">Nouveau code envoyé.</span>
       </p>
       <p class="error" *ngIf="!c.sent">
-        Le code n’a pas pu être envoyé. Réessayez ou contactez l’administrateur.
+        Le code n’a pas pu être envoyé. Réessayez ou contactez le support.
       </p>
       <label>
         Code reçu
@@ -61,7 +60,7 @@
 
     <form class="auth-card" *ngIf="!challenge()" [formGroup]="form" (ngSubmit)="submit()">
       <h2>Connexion</h2>
-      <p class="hint">Compte gérant ou collaborateur de ferme.</p>
+      <p class="hint">Réservé au gérant et au propriétaire de la ferme.</p>
 
       <label>
         Nom d'utilisateur
@@ -96,18 +95,11 @@
       </p>
 
       <details class="demo-accounts" *ngIf="showDemo">
-        <summary>Comptes démo par rôle</summary>
+        <summary>Comptes démo</summary>
         <p>Mot de passe : <code>Ferme2026!</code></p>
         <ul>
           <li><code>prop.ferme</code> — Propriétaire</li>
           <li><code>gerant.ferme</code> — Gérant</li>
-          <li><code>elevage.ferme</code> — Élevage</li>
-          <li><code>vet.ferme</code> — Vétérinaire</li>
-          <li><code>magasin.ferme</code> — Magasinier</li>
-          <li><code>compta.ferme</code> — Comptable</li>
-          <li><code>commercial.ferme</code> — Commercial</li>
-          <li><code>ouvrier.ferme</code> — Employé</li>
-          <li><code>admin.ferme</code> — Admin</li>
         </ul>
       </details>
     </form>

@@ -13,6 +13,8 @@ import {
   EggCollection,
   EggKpi,
   EggTodaySummary,
+  MilkCollection,
+  MilkKpi,
   FacilityBuilding,
   FeedConsumption,
   Employee,
@@ -234,6 +236,22 @@ export class FarmApiService {
     return this.http.get<EggKpi>(`${this.api}/eggs/kpi/`, {
       params: httpParams,
     });
+  }
+
+  // Lait
+  listMilkCollections() {
+    return this.all<MilkCollection>(`${this.api}/milk/collections/`);
+  }
+
+  createMilkCollection(payload: Record<string, unknown>) {
+    return this.http.post<MilkCollection>(`${this.api}/milk/collections/`, payload);
+  }
+
+  milkKpi(params?: { from?: string; to?: string }) {
+    let httpParams = new HttpParams();
+    if (params?.from) httpParams = httpParams.set('from', params.from);
+    if (params?.to) httpParams = httpParams.set('to', params.to);
+    return this.http.get<MilkKpi>(`${this.api}/milk/kpi/`, { params: httpParams });
   }
 
   listFeedConsumptions() {

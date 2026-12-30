@@ -22,10 +22,10 @@ def _client(demo, role):
 
 
 def test_publish_receive_offer_and_accept(demo):
-    seller = demo["users"][Role.SystemCode.SALES]
+    seller = demo["users"][Role.SystemCode.FARM_MANAGER]
     seller.phone = "76 11 22 33"
     seller.save(update_fields=["phone"])
-    sales = _client(demo, Role.SystemCode.SALES)
+    sales = _client(demo, Role.SystemCode.FARM_MANAGER)
     batch = demo["farm"].animal_batches.first()
     res = sales.post(
         "/api/market/mine/",
@@ -86,8 +86,8 @@ def test_offer_validation(demo):
     assert not MarketOffer.objects.exists()
 
 
-def test_worker_cannot_publish(demo):
-    res = _client(demo, Role.SystemCode.EMPLOYEE).post(
+def test_owner_reads_but_does_not_publish(demo):
+    res = _client(demo, Role.SystemCode.OWNER).post(
         "/api/market/mine/", {"title": "x", "quantity": 1, "unit_price_xof": 1}, format="json"
     )
     assert res.status_code == 403

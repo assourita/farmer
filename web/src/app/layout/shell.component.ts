@@ -399,11 +399,6 @@ export class ShellComponent implements OnInit, OnDestroy {
     void this.router.navigateByUrl('/platform');
   }
 
-  goPublicSite(): void {
-    this.closeOverlays();
-    void this.router.navigateByUrl('/');
-  }
-
   logout(): void {
     this.auth.logout();
   }

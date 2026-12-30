@@ -4,7 +4,7 @@
       <p class="eyebrow">{{ reportOnly() ? 'Santé / Signalements' : tabTitles[tab()].crumb }}</p>
       <h1>{{ reportOnly() ? 'Mes signalements' : tabTitles[tab()].title }}</h1>
       <p class="sub">
-        {{ reportOnly() ? 'Observations animales, validées par le vétérinaire si l’acte est sensible.' : tabTitles[tab()].sub }}
+        {{ reportOnly() ? 'Observations animales, validées par le gérant.' : tabTitles[tab()].sub }}
       </p>
     </div>
     <div class="acts">
@@ -317,7 +317,7 @@
   <!-- Nouvel acte / signalement -->
   <app-drawer
     [title]="canManage() ? 'Nouvel acte de santé' : 'Signaler une observation'"
-    [subtitle]="canManage() ? 'Animal ou lot concerné' : 'Le vétérinaire sera prévenu'"
+    [subtitle]="canManage() ? 'Animal ou lot concerné' : 'Le gérant sera prévenu'"
     [open]="panel() === 'acte'"
     (closed)="panel.set('')"
   >

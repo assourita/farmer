@@ -184,6 +184,10 @@ def owner_period_snapshot(*, farm, period_start, period_end) -> dict:
     eggs_gross = int(egg_agg["gross"] or 0)
     eggs_broken = int(egg_agg["broken"] or 0)
 
+    from apps.milk.services import milk_kpi
+
+    milk = milk_kpi(farm=farm, date_from=period_start, date_to=period_end)
+
     health_count = HealthRecord.objects.filter(
         farm=farm,
         recorded_at__gte=period_start,
@@ -255,6 +259,12 @@ def owner_period_snapshot(*, farm, period_start, period_end) -> dict:
             "oeufs_casses": eggs_broken,
             "oeufs_nets": max(0, eggs_gross - eggs_broken),
             "deces_lots": poultry_deaths,
+        },
+        "lait": {
+            "litres_traits": milk["liters"],
+            "litres_famille": milk["home_l"],
+            "litres_perdus": milk["lost_l"],
+            "litres_vente": milk["net_l"],
         },
         "sante": {"actes_periode": health_count},
         "stocks": {

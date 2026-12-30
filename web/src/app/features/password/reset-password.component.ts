@@ -12,7 +12,7 @@ import { AuthService } from '../../core/auth.service';
   template: `
     <div class="auth-page">
       <aside class="auth-aside">
-        <a class="brand" routerLink="/">
+        <a class="brand" routerLink="/login">
           <span class="mark">FM</span>
           <strong>FARM MANAGER</strong>
         </a>

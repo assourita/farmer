@@ -4,7 +4,8 @@ import NetInfo from '@react-native-community/netinfo';
 import { useFocusEffect } from '@react-navigation/native';
 import { fetchMyFarms, fetchOwnerConsolidation, setActiveFarm } from '../api';
 import { Banner, KpiGrid, ListCard, ListRow, shortFcfa } from '../blocks';
-import { getMeta, setMeta } from '../db';
+import { persistMembership } from '../authSession';
+import { getMeta } from '../db';
 import { FormPage } from '../form';
 import { pullAndCache } from '../sync';
 import { colors } from '../theme';
@@ -66,21 +67,7 @@ export function FarmsScreen() {
             try {
               const res = await setActiveFarm(farm.id);
               const m = res.membership || membership;
-              const roleCodes: string[] =
-                Array.isArray(m.role_codes) && m.role_codes.length
-                  ? m.role_codes
-                  : Array.isArray(m.roles)
-                    ? m.roles.map((r: any) => r.code).filter(Boolean)
-                    : [m.role_code || 'OWNER'];
-              const roleCode = m.role_code || roleCodes[0] || 'OWNER';
-              await setMeta('farm_id', farm.id);
-              await setMeta('farm_name', farm.name || '');
-              await setMeta('role_codes', JSON.stringify(roleCodes));
-              await setMeta('role_code', roleCode);
-              await setMeta(
-                'role_label',
-                m.role_name || roleCode || 'Propriétaire'
-              );
+              await persistMembership({ ...m, farm });
               try {
                 await pullAndCache();
               } catch {

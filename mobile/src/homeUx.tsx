@@ -6,72 +6,13 @@ import { Card, GhostButton, PrimaryButton } from './ui';
 
 type FirstUseTips = { title: string; tips: [string, string, string] };
 
-export const HOME_FIRST_TIPS: Record<
-  | 'employee'
-  | 'livestock'
-  | 'vet'
-  | 'store'
-  | 'manager'
-  | 'sales'
-  | 'accountant'
-  | 'owner'
-  | 'admin',
-  FirstUseTips
-> = {
-  employee: {
-    title: 'Bienvenue sur le terrain',
-    tips: [
-      'Consultez « Mes tâches » chaque matin avant de commencer.',
-      'Enregistrez la collecte d’œufs même sans réseau : tout part à la sync.',
-      'Un animal malade ? Signalez-le tout de suite dans Santé.',
-    ],
-  },
-  livestock: {
-    title: 'Espace élevage',
-    tips: [
-      'Mettez à jour les effectifs des lots après chaque mouvement.',
-      'Les fiches animaux servent au suivi individuel et à la traçabilité.',
-      'Synchronisez régulièrement pour partager les données avec l’équipe.',
-    ],
-  },
-  vet: {
-    title: 'Espace sanitaire',
-    tips: [
-      'Enregistrez chaque acte (traitement, vaccination) dès l’intervention.',
-      'Priorisez les animaux à risque ou en quarantaine.',
-      'Les tâches sanitaires planifiées apparaissent dans « Mes tâches ».',
-    ],
-  },
-  store: {
-    title: 'Magasin',
-    tips: [
-      'Réceptionnez les livraisons pour mettre à jour les stocks.',
-      'Chaque sortie doit être liée à un usage (lot, service, vente).',
-      'Surveillez les articles sous le seuil pour lancer les commandes.',
-    ],
-  },
+export const HOME_FIRST_TIPS: Record<'manager' | 'owner', FirstUseTips> = {
   manager: {
     title: 'Vue gérant',
     tips: [
       'Traitez les approbations (achats et paiements) en début de journée.',
-      'Le personnel et les présences se gèrent depuis l’onglet dédié.',
+      'Notez les œufs et le lait chaque jour, même sans réseau : tout part quand il revient.',
       'La trésorerie consolide les comptes : vérifiez avant les gros paiements.',
-    ],
-  },
-  sales: {
-    title: 'Commercial',
-    tips: [
-      'Créez une vente ou un devis depuis « Nouvelle vente ».',
-      'Tenez les fiches clients à jour pour faciliter la facturation.',
-      'Les factures ouvertes sont visibles dans l’onglet Factures.',
-    ],
-  },
-  accountant: {
-    title: 'Comptabilité',
-    tips: [
-      'Encaissez les paiements clients dès réception des fonds.',
-      'Consultez la trésorerie pour les soldes et virements.',
-      'Relancez les factures fournisseur et client depuis Factures.',
     ],
   },
   owner: {
@@ -80,14 +21,6 @@ export const HOME_FIRST_TIPS: Record<
       'Les résultats donnent une photo financière et opérationnelle.',
       'Les rapports du gérant centralisent l’activité de la période.',
       'Basculez entre sites depuis l’onglet Sites si vous en gérez plusieurs.',
-    ],
-  },
-  admin: {
-    title: 'Configuration ferme',
-    tips: [
-      'Créez les comptes et attribuez les bons rôles à chaque utilisateur.',
-      'Les fiches personnel complètent les comptes pour la RH.',
-      'Les réglages régionaux (devise, plateaux) impactent toute l’app.',
     ],
   },
 };

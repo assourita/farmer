@@ -23,7 +23,7 @@ type AuditRow = {
   created_at: string;
 };
 
-const AUDIT_ROLES = new Set(['ADMIN', 'FARM_MANAGER', 'OWNER']);
+const AUDIT_ROLES = new Set(['FARM_MANAGER', 'OWNER']);
 
 function formatWhen(iso?: string) {
   if (!iso) return '—';

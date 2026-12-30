@@ -166,3 +166,19 @@ test('un conflit signalé par le serveur sort de la file', async () => {
   assert.equal((await statuses())[id], 'CONFLICT');
   assert.equal(await sync.pendingCount(), 0);
 });
+
+test('la traite propose seulement les femelles présentes de l’espèce', async () => {
+  const animal = (id, extra) => ({ id, internal_id: id, name: '', species_code: 'CATTLE', sex: 'FEMALE', status: 'ACTIVE', ...extra });
+  server.pull = async () => ({
+    farm_id: 'farm-1',
+    animals: [
+      animal('BOV-001'),
+      animal('BOV-002', { sex: 'MALE' }),
+      animal('BOV-003', { status: 'SOLD' }),
+      animal('CAP-001', { species_code: 'GOAT' }),
+    ],
+  });
+  await sync.pullAndCache();
+  assert.deepEqual((await sync.getCachedDairyFemales('CATTLE')).map((a) => a.id), ['BOV-001']);
+  assert.deepEqual((await sync.getCachedDairyFemales('GOAT')).map((a) => a.id), ['CAP-001']);
+});

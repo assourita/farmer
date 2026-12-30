@@ -1,11 +1,14 @@
 import React, { useCallback, useState } from 'react';
 import {
   fetchBreedingKpis,
+  fetchMilkKpi,
   fetchOwnerConsolidation,
   fetchOwnerReports,
   fetchPlanSummary,
 } from '../api';
 import { BarList, ListCard, ListRow, SectionHead, shortFcfa, Tone } from '../blocks';
+import { isoDay } from '../form';
+import { litersText } from '../labels';
 import { RoleHome } from '../components/RoleHome';
 import { navigateRoleTarget, TabKey } from '../nav/roleNav';
 import { colors } from '../theme';
@@ -31,20 +34,23 @@ export function OwnerHomeScreen({ navigation }: any) {
   const [data, setData] = useState<Consolidation | null>(null);
   const [kpis, setKpis] = useState<Kpis>(null);
   const [plan, setPlan] = useState<Plan>(null);
+  const [milk, setMilk] = useState<Awaited<ReturnType<typeof fetchMilkKpi>>>(null);
   const [reports, setReports] = useState<any[]>([]);
 
   const load = useCallback(async (online: boolean) => {
     if (!online) return;
-    const [consolidation, list, k, p] = await Promise.all([
+    const [consolidation, list, k, p, m] = await Promise.all([
       fetchOwnerConsolidation(),
       fetchOwnerReports().catch(() => []),
       fetchBreedingKpis().catch(() => null),
       fetchPlanSummary().catch(() => null),
+      fetchMilkKpi(isoDay(-29), isoDay()).catch(() => null),
     ]);
     setData(consolidation);
     setReports(list.filter((r: any) => r.status !== 'DRAFT'));
     setKpis(k);
     setPlan(p);
+    setMilk(m);
   }, []);
 
   const tab = (name: TabKey) => () => navigateRoleTarget(navigation, { kind: 'tab', name });
@@ -59,7 +65,7 @@ export function OwnerHomeScreen({ navigation }: any) {
 
   const alerts: { title: string; subtitle?: string; tone: Tone }[] = [];
   if (plan?.overdue) alerts.push({ title: `${plan.overdue} action(s) du plan d’élevage en retard`, subtitle: 'Vaccins, pesées ou réformes', tone: 'danger' });
-  if (sick) alerts.push({ title: `${sick} animal(aux) malade(s)`, subtitle: 'Suivi par le vétérinaire', tone: 'danger' });
+  if (sick) alerts.push({ title: `${sick} animal(aux) malade(s)`, subtitle: 'Voir la santé avec le gérant', tone: 'danger' });
   for (const a of kpis?.alerts?.slice(0, 3) || []) {
     alerts.push({ title: a.message, tone: a.level === 'critical' ? 'danger' : 'warn' });
   }
@@ -137,6 +143,7 @@ export function OwnerHomeScreen({ navigation }: any) {
         {!!s && (
           <>
             <ListRow icon="egg" title="Taux de ponte" value={pct(s.laying_rate_pct)} subtitle={`${s.eggs_net.toLocaleString('fr-FR')} œufs vendables`} />
+            <ListRow icon="milk" title="Lait trait" value={milk ? `${litersText(milk.liters)} L` : '—'} subtitle={milk ? `${litersText(milk.net_l)} L à vendre · ${litersText(milk.home_l)} L gardés` : undefined} onPress={tab('Milk')} />
             <ListRow icon="alert" tone={s.mortality_pct_month && s.mortality_pct_month > 2 ? 'danger' : 'ok'} title="Mortalité (rapportée au mois)" value={pct(s.mortality_pct_month)} subtitle={`${s.deaths} décès sur ${s.headcount} sujets`} />
             <ListRow icon="wallet" title="Coût d’un plateau" value={s.cost_per_tray_xof ? `${shortFcfa(s.cost_per_tray_xof)} FCFA` : '—'} subtitle="Aliment et soins des pondeuses" />
           </>

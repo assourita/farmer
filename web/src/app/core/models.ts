@@ -519,6 +519,57 @@ export interface EggKpi {
   inventory_item_id: string;
 }
 
+export type MilkSession = 'MORNING' | 'EVENING';
+
+export interface MilkCollection {
+  id: string;
+  collected_at: string;
+  session: MilkSession;
+  species: string;
+  species_code: string;
+  species_name: string;
+  animal: string | null;
+  animal_label: string | null;
+  batch: string | null;
+  batch_code: string | null;
+  animals_milked: number | null;
+  quantity_l: string;
+  home_use_l: string;
+  lost_l: string;
+  net_l: string;
+  notes: string;
+  created_by_username?: string | null;
+  created_at: string;
+}
+
+export interface MilkKpi {
+  from: string;
+  to: string;
+  liters: string;
+  home_l: string;
+  lost_l: string;
+  net_l: string;
+  milkings_count: number;
+  liters_per_day: string;
+  liters_per_animal: string | null;
+  daily: Array<{ date: string; liters: string }>;
+  by_session: Array<{ session: MilkSession; liters: string }>;
+  by_species: Array<{ code: string; name: string; liters: string }>;
+  top_animals: Array<{
+    animal_id: string;
+    internal_id: string;
+    name: string;
+    liters: string;
+    days: number;
+    liters_per_day: string;
+  }>;
+  stock_on_hand: string;
+  price_xof: string;
+  value_xof: string;
+  product_id: string;
+  inventory_item_id: string;
+}
+
 export interface FeedConsumption {
   id: string;
   consumed_at: string;

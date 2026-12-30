@@ -23,7 +23,7 @@ import { GhostButton, PrimaryButton } from '../ui';
 type Kind = 'CUSTOMER' | 'SUPPLIER';
 
 /** Rôles qui voient aussi les factures fournisseur. */
-const SEES_SUPPLIERS = new Set(['FARM_MANAGER', 'ACCOUNTANT', 'OWNER', 'ADMIN']);
+const SEES_SUPPLIERS = new Set(['FARM_MANAGER', 'OWNER']);
 
 function invoiceStatus(i: any) {
   const due = String(i.due_at || '').slice(0, 10);
@@ -145,7 +145,7 @@ export function InvoiceDetailScreen({ navigation, route }: any) {
   const unpaid = isUnpaid(i);
   const total = Number(i.total_xof || 0);
   const paid = Number(i.amount_paid_xof ?? total - Number(i.balance_due_xof || 0));
-  const canPay = unpaid && roleCode === 'ACCOUNTANT';
+  const canPay = unpaid && roleCode === 'FARM_MANAGER';
 
   const share = () =>
     Share.share({

@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from apps.common.api import assert_same_farm
+from apps.permissions.catalog import ACTIVE_ROLE_CODES
 from apps.permissions.models import Role
 from apps.permissions.services import actor_role_codes, can_assign_role, provision_farm_roles
 
@@ -9,7 +10,19 @@ from .payroll_services import open_advances_total
 
 
 def _parse_role_codes(data) -> list[str] | None:
-    """Return role codes from payload, or None if the field was omitted."""
+    """Rôles en service demandés, ou None si la fiche n'en porte pas.
+
+    Une fiche du personnel décrit un métier (berger, trayeur…), pas un compte.
+    Les anciens codes envoyés par une version déjà installée sont ignorés.
+    """
+    codes = _raw_role_codes(data)
+    if codes is None:
+        return None
+    legacy = set(Role.SystemCode.values) - ACTIVE_ROLE_CODES
+    return [c for c in codes if c not in legacy] or None
+
+
+def _raw_role_codes(data) -> list[str] | None:
     if "role_codes" in data:
         codes = data.get("role_codes")
         if codes is None:
@@ -95,10 +108,6 @@ class EmployeeSerializer(serializers.ModelSerializer):
         if codes is None and "role" in attrs and attrs["role"] is not None:
             codes = [attrs["role"].code]
         if codes is not None:
-            if not codes:
-                raise serializers.ValidationError(
-                    {"role_codes": "Sélectionnez au moins un rôle."}
-                )
             farm_roles = provision_farm_roles(farm)
             resolved = []
             unknown = []
@@ -119,7 +128,7 @@ class EmployeeSerializer(serializers.ModelSerializer):
         return attrs
 
     def _check_governance(self, farm, new_codes: set[str]):
-        """Seul le propriétaire donne ou retire Propriétaire, Gérant ou Administrateur."""
+        """Seul le propriétaire donne ou retire Propriétaire ou Gérant."""
         request = self.context.get("request")
         if request is None:
             return
@@ -145,11 +154,6 @@ class EmployeeSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         role_objs = validated_data.pop("_role_objs", None)
-        if role_objs is None:
-            farm = validated_data.get("farm") or self.context["farm"]
-            farm_roles = provision_farm_roles(farm)
-            default = farm_roles.get(Role.SystemCode.EMPLOYEE)
-            role_objs = [default] if default else []
         if role_objs and not validated_data.get("role"):
             validated_data["role"] = role_objs[0]
         employee = super().create(validated_data)

@@ -5,7 +5,7 @@ import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { AuthService } from '../../../core/auth.service';
 import { FarmApiService } from '../../../core/farm-api.service';
-import { EggKpi, Invoice, OwnerPeriodicReport, Payment } from '../../../core/models';
+import { EggKpi, Invoice, MilkKpi, OwnerPeriodicReport, Payment } from '../../../core/models';
 import {
   IconComponent,
   KpiComponent,
@@ -82,6 +82,7 @@ export class OwnerSpaceComponent implements OnInit {
   readonly report = signal<ReportBundle | null>(null);
   readonly periodSnap = signal<Record<string, unknown> | null>(null);
   readonly eggKpi = signal<EggKpi | null>(null);
+  readonly milkKpi = signal<MilkKpi | null>(null);
   readonly lastReport = signal<OwnerPeriodicReport | null>(null);
   readonly periodPreset = signal<PeriodPreset>('month');
   readonly periodLabel = signal('');
@@ -225,6 +226,10 @@ export class OwnerSpaceComponent implements OnInit {
     this.api.eggKpi({ from: range.from, to: range.to }).subscribe({
       next: (k) => this.eggKpi.set(k),
       error: () => this.eggKpi.set(null),
+    });
+    this.api.milkKpi({ from: range.from, to: range.to }).subscribe({
+      next: (k) => this.milkKpi.set(k),
+      error: () => this.milkKpi.set(null),
     });
   }
 

@@ -25,10 +25,7 @@ def test_pdf_endpoint_and_rights():
     res = c.get("/api/reports/monthly/pdf/?month=2026-12")
     assert res.status_code == 200 and res.content[:4] == b"%PDF"
     assert c.get("/api/reports/monthly/pdf/?month=nimp").status_code == 400
-    emp = APIClient()
-    emp.force_authenticate(demo["users"]["EMPLOYEE"])
-    emp.credentials(HTTP_X_FARM_ID=str(demo["farm"].id))
-    assert emp.get("/api/reports/monthly/pdf/").status_code == 403
+    assert APIClient().get("/api/reports/monthly/pdf/").status_code == 401
 
 
 def test_command_emails_owner():

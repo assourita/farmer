@@ -57,8 +57,8 @@ def approve_purchase_request(*, request: PurchaseRequest, user) -> PurchaseReque
         raise ValueError("La demande n'est pas en attente d'approbation.")
     if not user_can_approve_financial(user=user, farm=request.farm):
         raise PermissionError("Seul le gérant peut approuver un engagement financier.")
-    if request.requested_by_id and request.requested_by_id == user.id:
-        raise PermissionError("Un utilisateur ne peut pas approuver sa propre demande.")
+    # Le gérant est le seul demandeur et le seul à engager une dépense : il valide
+    # ses propres demandes. Le journal d'audit garde la trace pour le propriétaire.
 
     request.status = PurchaseRequest.Status.APPROVED
     request.approved_by = user
@@ -84,8 +84,6 @@ def reject_purchase_request(
         raise ValueError("La demande n'est pas en attente d'approbation.")
     if not user_can_approve_financial(user=user, farm=request.farm):
         raise PermissionError("Seul le gérant peut rejeter une demande d'achat.")
-    if request.requested_by_id and request.requested_by_id == user.id:
-        raise PermissionError("Un utilisateur ne peut pas rejeter sa propre demande.")
 
     request.status = PurchaseRequest.Status.REJECTED
     request.rejection_reason = reason

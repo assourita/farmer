@@ -19,3 +19,17 @@ test('les pages internes demandent une connexion', async ({ page }) => {
   await page.goto('/app/invoices');
   await expect(page).toHaveURL(/\/login/);
 });
+
+test('l’application s’ouvre directement sur la connexion', async ({ page }) => {
+  for (const path of ['/', '/une-page-inconnue']) {
+    await page.goto(path);
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(page.getByRole('button', { name: 'Se connecter' })).toBeVisible();
+  }
+});
+
+test('déjà connecté, l’adresse du site ouvre l’espace', async ({ page }) => {
+  await login(page, 'prop.ferme');
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/app\/spaces\/owner/);
+});

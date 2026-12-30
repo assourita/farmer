@@ -173,8 +173,17 @@
     padding-bottom: 1.25rem;
   }
 
-  .aside-body ul {
+  /* Téléphone : le formulaire de connexion d’abord, sans présentation. */
+  .aside-body {
     display: none;
+  }
+
+  .auth-page {
+    grid-template-rows: auto 1fr;
+  }
+
+  .auth-main {
+    place-items: start center;
   }
 }
 

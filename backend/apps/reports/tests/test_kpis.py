@@ -73,16 +73,13 @@ def test_forecasts_feed_and_cash(demo):
     assert any(a["code"] == "cash_low_point" for a in data["alerts"])
 
 
-def test_api_hides_money_without_rights(demo):
-    res = client_for(demo, "FARM_MANAGER").get("/api/reports/kpis/")
-    assert res.status_code == 200
-    assert "cost_per_egg_xof" in res.data["summary"]
-    vet = client_for(demo, "VET").get("/api/reports/kpis/")
-    if vet.status_code == 200:
-        assert "cost_per_egg_xof" not in vet.data["summary"]
-    fc = client_for(demo, "STOREKEEPER").get("/api/reports/forecasts/")
-    if fc.status_code == 200:
-        assert "cash" not in fc.data
+def test_both_roles_see_costs_and_cash(demo):
+    for code in ("FARM_MANAGER", "OWNER"):
+        client = client_for(demo, code)
+        res = client.get("/api/reports/kpis/")
+        assert res.status_code == 200
+        assert "cost_per_egg_xof" in res.data["summary"]
+        assert "cash" in client.get("/api/reports/forecasts/").data
 
 
 def test_bad_dates(demo):

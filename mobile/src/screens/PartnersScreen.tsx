@@ -40,16 +40,11 @@ const FILTERS = [
   { key: 'TRANSPORTER', label: 'Transport' },
 ];
 
-const MANAGES = new Set(['SALES', 'FARM_MANAGER']);
-
-function defaultFilter(role: string) {
-  if (role === 'SALES') return 'CLIENT';
-  return role === 'STOREKEEPER' || role === 'ACCOUNTANT' ? 'SUPPLIER' : '';
-}
+const MANAGES = new Set(['FARM_MANAGER']);
 
 export function PartnersScreen({ navigation }: any) {
   const { roleCode } = useShell();
-  const [filter, setFilter] = useState(defaultFilter(roleCode));
+  const [filter, setFilter] = useState('');
   const [rows, setRows] = useState<any[]>([]);
   const [query, setQuery] = useState('');
   const [online, setOnline] = useState(true);

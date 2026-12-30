@@ -162,9 +162,33 @@
       </section>
     </div>
 
+    <section class="card">
+      <div class="card-h"><h2>Production · {{ periodLabel() }}</h2></div>
+      <a class="rw" routerLink="/app/eggs">
+        <span class="tile sm"><app-icon name="egg" [size]="16"></app-icon></span>
+        <span class="rw-main">
+          <strong>Œufs</strong>
+          <small>
+            {{ eggKpi()?.lay_rate_percent_avg != null ? 'Ponte ' + eggKpi()!.lay_rate_percent_avg + ' % · ' : '' }}{{ eggKpi()?.eggs_broken ?? 0 | number }} cassés
+          </small>
+        </span>
+        <span class="rw-end">{{ (eggKpi()?.eggs_net ?? 0) / (eggKpi()?.eggs_per_tray || 30) | number: '1.0-0' }} plateaux</span>
+      </a>
+      <a class="rw" routerLink="/app/milk">
+        <span class="tile sm blue"><app-icon name="milk" [size]="16"></app-icon></span>
+        <span class="rw-main">
+          <strong>Lait</strong>
+          <small>
+            {{ milkKpi()?.home_l ?? 0 | number: '1.0-1' }} L gardés à la ferme · {{ milkKpi()?.net_l ?? 0 | number: '1.0-1' }} L à vendre
+          </small>
+        </span>
+        <span class="rw-end">{{ milkKpi()?.liters ?? 0 | number: '1.0-1' }} L</span>
+      </a>
+    </section>
+
     <p class="readonly-banner">
       <app-icon name="shield" [size]="18"></app-icon>
-      Espace en lecture seule : les approbations et paiements restent au gérant et au comptable.
+      Espace en lecture seule : les approbations et paiements restent au gérant.
     </p>
   </ng-container>
 </section>

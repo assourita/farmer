@@ -55,6 +55,7 @@ urlpatterns = [
     path("api/animals/", include("apps.livestock.urls")),
     path("api/batches/", include("apps.batches.urls")),
     path("api/eggs/", include("apps.eggs.urls")),
+    path("api/milk/", include("apps.milk.urls")),
     path("api/movements/", include("apps.movements.urls")),
     path("api/health/", include("apps.health.urls")),
     path("api/facilities/", include("apps.facilities.urls")),

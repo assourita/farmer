@@ -11,6 +11,7 @@ const ROUTE_PERMS: Record<string, string[]> = {
   animals: ['animals.view'],
   batches: ['batches.view'],
   eggs: ['eggs.view', 'eggs.record'],
+  milk: ['milk.view', 'milk.record'],
   health: ['health.view', 'health.manage', 'health.report'],
   traceability: ['animals.view', 'batches.view', 'sales.view'],
   inventory: ['inventory.view'],

@@ -14,8 +14,8 @@ import { toastSignals } from '../../core/toast.service';
 import { DrawerComponent } from '../../shared/drawer.component';
 import { IconComponent } from '../../shared/icon.component';
 
-/** Rôles réservés au propriétaire (nomination). */
-const OWNER_GATED_ROLES = new Set(['OWNER', 'FARM_MANAGER', 'ADMIN']);
+/** Les deux seuls rôles ; le propriétaire est seul à les donner. */
+const OWNER_GATED_ROLES = new Set(['OWNER', 'FARM_MANAGER']);
 
 @Component({
   selector: 'app-team',
@@ -47,11 +47,10 @@ export class TeamComponent implements OnInit {
   readonly isOwner = computed(() =>
     roleCodesFromMembership(this.auth.activeMembership()).includes('OWNER')
   );
-  /** Rôles proposés : OWNER/ADMIN/MANAGER seulement si acteur = propriétaire. */
   readonly roles = computed(() =>
     this.allRoles().filter((r) => this.canToggleRole(r.code))
   );
-  readonly selectedInviteRoles = signal<string[]>(['EMPLOYEE']);
+  readonly selectedInviteRoles = signal<string[]>(['FARM_MANAGER']);
   readonly query = signal('');
   readonly filterStatus = signal<'all' | 'active' | 'inactive'>('active');
   readonly filterRole = signal('');
@@ -172,7 +171,7 @@ export class TeamComponent implements OnInit {
         if (id) {
           const updated = res.members.find((x) => x.id === id);
           if (updated) {
-            this.draftRoles.set([...(updated.role_codes || [updated.role_code])]);
+            this.draftRoles.set(this.currentRoles(updated));
             this.draftActive.set(updated.is_active);
           }
         }
@@ -221,7 +220,7 @@ export class TeamComponent implements OnInit {
   openMember(m: FarmMembership): void {
     this.clearReset();
     this.selectedId.set(m.id);
-    this.draftRoles.set([...(m.role_codes || [m.role_code])]);
+    this.draftRoles.set(this.currentRoles(m));
     this.draftActive.set(m.is_active);
   }
 
@@ -235,7 +234,7 @@ export class TeamComponent implements OnInit {
   resetDraft(): void {
     const m = this.selected();
     if (!m) return;
-    this.draftRoles.set([...(m.role_codes || [m.role_code])]);
+    this.draftRoles.set(this.currentRoles(m));
     this.draftActive.set(m.is_active);
     this.error.set('');
   }
@@ -245,7 +244,7 @@ export class TeamComponent implements OnInit {
     const cur = new Set(this.selectedInviteRoles());
     if (checked) cur.add(code);
     else cur.delete(code);
-    if (!cur.size) cur.add('EMPLOYEE');
+    if (!cur.size) cur.add('FARM_MANAGER');
     this.selectedInviteRoles.set([...cur]);
   }
 
@@ -262,10 +261,16 @@ export class TeamComponent implements OnInit {
     return this.draftRoles().includes(code);
   }
 
+  /** Rôles actuels du compte ; un ancien rôle retiré n’est pas repris. */
+  private currentRoles(m: FarmMembership): string[] {
+    return (m.role_codes || [m.role_code]).filter((c) => OWNER_GATED_ROLES.has(c));
+  }
+
   roleNames(member: FarmMembership): string[] {
     const codes = member.role_codes || [member.role_code];
     const byCode = new Map(this.allRoles().map((r) => [r.code, r.name]));
-    return codes.map((c) => byCode.get(c) || c);
+    const names = codes.flatMap((c) => byCode.get(c) || []);
+    return names.length ? names : ['Ancien compte, sans accès'];
   }
 
   invite(): void {
@@ -274,10 +279,10 @@ export class TeamComponent implements OnInit {
     const role_codes = this.selectedInviteRoles();
     this.api.inviteFarmMember({ username, role_codes }).subscribe({
       next: () => {
-        this.message.set(`Compte ${username} — rôles : ${role_codes.join(', ')}`);
+        this.message.set(`Compte ${username} — rôle : ${role_codes.map((c) => this.allRoles().find((r) => r.code === c)?.name || c).join(', ')}`);
         this.error.set('');
         this.form.patchValue({ username: '' });
-        this.selectedInviteRoles.set(['EMPLOYEE']);
+        this.selectedInviteRoles.set(['FARM_MANAGER']);
         this.inviteOpen.set(false);
         this.reload();
       },
@@ -291,7 +296,7 @@ export class TeamComponent implements OnInit {
   toggleDraftRole(code: string, checked: boolean): void {
     if (!this.canToggleRole(code)) {
       this.error.set(
-        'Seul le propriétaire peut attribuer Propriétaire, Admin de ferme ou Gérant.'
+        'Seul le propriétaire peut attribuer Propriétaire ou Gérant.'
       );
       return;
     }

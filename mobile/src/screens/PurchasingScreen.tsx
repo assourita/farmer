@@ -57,21 +57,9 @@ const CATEGORY_LABEL: Record<string, string> = {
 export function PurchasingScreen() {
   const { roleCode } = useShell();
   const canApprove = roleCode === 'FARM_MANAGER';
-  const canReceive =
-    roleCode === 'STOREKEEPER' ||
-    roleCode === 'FARM_MANAGER' ||
-    roleCode === 'ACCOUNTANT';
-  const canRequest =
-    roleCode === 'STOREKEEPER' ||
-    roleCode === 'FARM_MANAGER' ||
-    roleCode === 'LIVESTOCK_MANAGER' ||
-    roleCode === 'ACCOUNTANT';
-  const canViewOrders =
-    roleCode === 'STOREKEEPER' ||
-    roleCode === 'FARM_MANAGER' ||
-    roleCode === 'ACCOUNTANT' ||
-    roleCode === 'OWNER' ||
-    roleCode === 'ADMIN';
+  const canReceive = canApprove;
+  const canRequest = canApprove;
+  const canViewOrders = canApprove || roleCode === 'OWNER';
 
   const [tab, setTab] = useState<TabId>('demandes');
   const [requests, setRequests] = useState<any[]>([]);
@@ -246,7 +234,7 @@ export function PurchasingScreen() {
         )
       );
     }
-    if ((canApprove || roleCode === 'ACCOUNTANT') && item.status === 'APPROVED') {
+    if (canApprove && item.status === 'APPROVED') {
       list.push(
         small('Commander', () =>
           act('Créer la commande ?', item.number, async () => {
@@ -262,7 +250,7 @@ export function PurchasingScreen() {
   const orderActions = (item: any) => {
     const list: React.ReactNode[] = [];
     if (
-      (canApprove || roleCode === 'ACCOUNTANT') &&
+      canApprove &&
       ['RECEIVED', 'PARTIALLY_RECEIVED'].includes(item.status)
     ) {
       list.push(

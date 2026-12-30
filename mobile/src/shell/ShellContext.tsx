@@ -45,8 +45,8 @@ export function ShellProvider({
   onLoggedOut?: () => void;
 }) {
   const [farmName, setFarmName] = useState('Ferme');
-  const [roleLabel, setRoleLabel] = useState('Terrain');
-  const [roleCode, setRoleCode] = useState<RoleCode>('EMPLOYEE');
+  const [roleLabel, setRoleLabel] = useState('');
+  const [roleCode, setRoleCode] = useState<RoleCode>('OWNER');
   const [username, setUsername] = useState('');
   const [notifCount, setNotifCount] = useState(0);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -60,8 +60,8 @@ export function ShellProvider({
       pendingCount(),
     ]);
     setFarmName(farm || 'Ferme');
-    setRoleLabel(role || 'Terrain');
-    setRoleCode(code || 'EMPLOYEE');
+    setRoleLabel(role || '');
+    setRoleCode(code || 'OWNER');
     setUsername(user || '');
     setNotifCount(pending);
   }, []);

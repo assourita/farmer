@@ -20,7 +20,7 @@ def hr_ctx(db):
     farm = Farm.objects.create(name="Ferme RH", slug="ferme-rh")
     roles = provision_farm_roles(farm)
     manager = User.objects.create_user(username="gerant_rh", password="Passw0rd!")
-    admin = User.objects.create_user(username="admin_rh", password="Passw0rd!")
+    owner = User.objects.create_user(username="prop_rh", password="Passw0rd!")
 
     m = FarmMembership.objects.create(
         farm=farm, user=manager, role=roles[Role.SystemCode.FARM_MANAGER], is_active=True
@@ -29,9 +29,9 @@ def hr_ctx(db):
         membership=m, role_objs=[roles[Role.SystemCode.FARM_MANAGER]]
     )
     a = FarmMembership.objects.create(
-        farm=farm, user=admin, role=roles[Role.SystemCode.ADMIN], is_active=True
+        farm=farm, user=owner, role=roles[Role.SystemCode.OWNER], is_active=True
     )
-    set_membership_roles(membership=a, role_objs=[roles[Role.SystemCode.ADMIN]])
+    set_membership_roles(membership=a, role_objs=[roles[Role.SystemCode.OWNER]])
 
     employee = Employee.objects.create(
         farm=farm,
@@ -52,18 +52,18 @@ def hr_ctx(db):
     manager_client.force_authenticate(user=manager)
     manager_client.credentials(HTTP_X_FARM_ID=str(farm.id))
 
-    admin_client = APIClient()
-    admin_client.force_authenticate(user=admin)
-    admin_client.credentials(HTTP_X_FARM_ID=str(farm.id))
+    owner_client = APIClient()
+    owner_client.force_authenticate(user=owner)
+    owner_client.credentials(HTTP_X_FARM_ID=str(farm.id))
 
     return {
         "farm": farm,
         "manager": manager,
-        "admin": admin,
+        "owner": owner,
         "employee": employee,
         "cash": cash,
         "manager_client": manager_client,
-        "admin_client": admin_client,
+        "owner_client": owner_client,
     }
 
 
@@ -138,8 +138,8 @@ def test_advance_then_salary_deducts(hr_ctx):
 
 
 @pytest.mark.django_db
-def test_admin_cannot_pay_payroll(hr_ctx):
-    client = hr_ctx["admin_client"]
+def test_owner_cannot_pay_payroll(hr_ctx):
+    client = hr_ctx["owner_client"]
     emp = hr_ctx["employee"]
     cash = hr_ctx["cash"]
 

@@ -1,7 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DatePipe, DecimalPipe, NgFor, NgIf } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { FarmApiService } from '../../core/farm-api.service';
 import {
@@ -47,6 +47,7 @@ export class EggsComponent implements OnInit {
   private readonly api = inject(FarmApiService);
   private readonly auth = inject(AuthService);
   private readonly fb = inject(FormBuilder);
+  private readonly route = inject(ActivatedRoute);
 
   readonly gradeKeys = GRADES;
   readonly canRecord = computed(() => this.auth.hasPermission('eggs.record'));
@@ -183,6 +184,7 @@ export class EggsComponent implements OnInit {
 
   ngOnInit(): void {
     this.reload();
+    if (this.route.snapshot.queryParamMap.has('saisir') && this.canRecord()) this.open('collect');
   }
 
   eggsPerTray(): number {

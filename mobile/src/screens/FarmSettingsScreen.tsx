@@ -23,7 +23,7 @@ const DATE_FORMATS = ['DD/MM/YYYY', 'MM/DD/YYYY', 'YYYY-MM-DD'];
 
 export function FarmSettingsScreen() {
   const { roleCode } = useShell();
-  const theme = themeForRole(roleCode || 'ADMIN');
+  const theme = themeForRole(roleCode);
   const [online, setOnline] = useState(true);
   const [busy, setBusy] = useState(false);
   const [currency, setCurrency] = useState('XOF');

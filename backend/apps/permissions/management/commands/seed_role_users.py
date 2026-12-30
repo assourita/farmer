@@ -9,35 +9,14 @@ from apps.permissions.models import Role
 from apps.permissions.services import provision_farm_roles, set_membership_roles
 
 # Rôles pour lesquels on crée aussi une fiche Employé liée au compte.
-EMPLOYEE_PROFILE_ROLES = {
-    Role.SystemCode.FARM_MANAGER: "Gérant",
-    Role.SystemCode.LIVESTOCK_MANAGER: "Responsable d'élevage",
-    Role.SystemCode.VET: "Vétérinaire",
-    Role.SystemCode.STOREKEEPER: "Magasinier",
-    Role.SystemCode.ACCOUNTANT: "Comptable",
-    Role.SystemCode.SALES: "Commercial",
-    Role.SystemCode.EMPLOYEE: "Ouvrier",
-}
+EMPLOYEE_PROFILE_ROLES = {Role.SystemCode.FARM_MANAGER: "Gérant"}
 
 User = get_user_model()
 
 # username, password, first_name, last_name, role_code
 DEMO_USERS = (
     ("prop.ferme", "Ferme2026!", "Aïssata", "Diallo", Role.SystemCode.OWNER),
-    ("admin.ferme", "Ferme2026!", "Moussa", "Konaté", Role.SystemCode.ADMIN),
     ("gerant.ferme", "Ferme2026!", "Ibrahim", "Traoré", Role.SystemCode.FARM_MANAGER),
-    (
-        "elevage.ferme",
-        "Ferme2026!",
-        "Fatoumata",
-        "Keita",
-        Role.SystemCode.LIVESTOCK_MANAGER,
-    ),
-    ("vet.ferme", "Ferme2026!", "Dr. Amadou", "Sangaré", Role.SystemCode.VET),
-    ("magasin.ferme", "Ferme2026!", "Oumar", "Cissé", Role.SystemCode.STOREKEEPER),
-    ("compta.ferme", "Ferme2026!", "Mariama", "Coulibaly", Role.SystemCode.ACCOUNTANT),
-    ("commercial.ferme", "Ferme2026!", "Sekou", "Touré", Role.SystemCode.SALES),
-    ("ouvrier.ferme", "Ferme2026!", "Boubacar", "Dembélé", Role.SystemCode.EMPLOYEE),
 )
 
 

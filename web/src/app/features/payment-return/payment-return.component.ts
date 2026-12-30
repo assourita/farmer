@@ -25,7 +25,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
             ou contacter la ferme.
           </p>
         </ng-template>
-        <a routerLink="/">FARM MANAGER</a>
+        <a routerLink="/login">FARM MANAGER</a>
       </div>
     </main>
   `,

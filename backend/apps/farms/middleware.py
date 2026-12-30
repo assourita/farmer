@@ -2,7 +2,7 @@
 
 from django.utils.functional import SimpleLazyObject
 
-from apps.farms.models import Farm, FarmMembership
+from apps.farms.models import Farm
 
 
 def _resolve_active_farm(request):
@@ -12,7 +12,9 @@ def _resolve_active_farm(request):
 
     header_name = "HTTP_X_FARM_ID"
     raw_farm_id = request.META.get(header_name)
-    memberships = FarmMembership.objects.filter(user=user, is_active=True).select_related(
+    from apps.permissions.services import accessible_memberships
+
+    memberships = accessible_memberships(user).select_related(
         "farm", "role"
     )
 

@@ -26,10 +26,7 @@ DEFAULT_PAYMENT_METHODS = ["CASH", "MOBILE_MONEY", "BANK", "CHECK"]
 
 ROLE_KEYS = {
     "owner": Role.SystemCode.OWNER,
-    "admin": Role.SystemCode.ADMIN,
     "manager": Role.SystemCode.FARM_MANAGER,
-    "accountant": Role.SystemCode.ACCOUNTANT,
-    "livestock": Role.SystemCode.LIVESTOCK_MANAGER,
 }
 
 
@@ -134,9 +131,7 @@ def _get_or_create_user(payload: dict, *, label: str) -> User:
 
 def _resolve_staff_users(staff: dict) -> dict[str, User]:
     """
-    staff keys: owner (required), manager (required unless same_as_owner),
-    admin / accountant / livestock optional.
-    Flags: manager_same_as_owner, admin_same_as_owner, admin_same_as_manager.
+    staff keys: owner (required), manager (required unless manager_same_as_owner).
     """
     if not staff or not isinstance(staff, dict):
         raise ValueError("La configuration des comptes (étape 5) est obligatoire.")
@@ -152,23 +147,6 @@ def _resolve_staff_users(staff: dict) -> dict[str, User]:
         users["manager"] = _get_or_create_user(
             staff.get("manager") or {}, label="gérant"
         )
-
-    if staff.get("admin_same_as_owner"):
-        users["admin"] = owner
-    elif staff.get("admin_same_as_manager"):
-        users["admin"] = users["manager"]
-    elif staff.get("admin"):
-        admin_payload = staff.get("admin") or {}
-        if (admin_payload.get("username") or "").strip():
-            users["admin"] = _get_or_create_user(admin_payload, label="admin de ferme")
-
-    for key, label in (
-        ("accountant", "comptable"),
-        ("livestock", "responsable d’élevage"),
-    ):
-        payload = staff.get(key) or {}
-        if (payload.get("username") or "").strip():
-            users[key] = _get_or_create_user(payload, label=label)
 
     return users
 
@@ -274,11 +252,10 @@ def onboard_farm(*, payload: dict) -> dict:
     primary_membership = None
     for user_pk, role_objs in roles_by_user.items():
         user = User.objects.get(pk=user_pk)
-        # Priorité affichage : FARM_MANAGER > OWNER > ADMIN > autre
+        # Priorité affichage : FARM_MANAGER > OWNER
         priority = {
             Role.SystemCode.FARM_MANAGER: 0,
             Role.SystemCode.OWNER: 1,
-            Role.SystemCode.ADMIN: 2,
         }
         role_objs_sorted = sorted(
             role_objs, key=lambda r: priority.get(r.code, 9)

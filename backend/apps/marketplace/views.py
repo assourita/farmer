@@ -70,12 +70,12 @@ class PublicOfferCreateView(APIView):
 
 
 def _farm_contacts(farm):
-    """Propriétaire, gérant et commerciaux qui ont un numéro."""
+    """Propriétaire et gérant qui ont un numéro."""
     from django.db.models import Q
 
     from apps.farms.models import FarmMembership
 
-    codes = ("OWNER", "FARM_MANAGER", "SALES")
+    codes = ("OWNER", "FARM_MANAGER")
     phones = []
     for m in (
         FarmMembership.objects.filter(Q(role__code__in=codes) | Q(roles__code__in=codes), farm=farm, is_active=True)

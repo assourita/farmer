@@ -43,6 +43,11 @@ import { NgSwitch, NgSwitchCase, NgSwitchDefault } from '@angular/common';
       <ng-container *ngSwitchCase="'egg'">
         <path d="M12 22c6.2 0 8-4.4 7.5-9C19 7.5 15.5 2 12 2S5 7.5 4.5 13c-.5 4.6 1.3 9 7.5 9Z" />
       </ng-container>
+      <ng-container *ngSwitchCase="'milk'">
+        <path d="M8 2h8" />
+        <path d="M9 2v2.8a4 4 0 0 1-.7 2.2l-.6 1A4 4 0 0 0 7 10.200V20a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-9.800a4 4 0 0 0-.7-2.200l-.6-1a4 4 0 0 1-.7-2.200V2" />
+        <path d="M7 15h10" />
+      </ng-container>
       <ng-container *ngSwitchCase="'layout-dashboard'">
         <rect width="7" height="9" x="3" y="3" rx="1" />
         <rect width="7" height="5" x="14" y="3" rx="1" />

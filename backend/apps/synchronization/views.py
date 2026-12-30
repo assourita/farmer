@@ -101,6 +101,7 @@ class SyncPullView(APIView):
                 "name",
                 "status",
                 "sex",
+                "species__code",
                 "observations",
                 "updated_at",
             )
@@ -188,6 +189,7 @@ class SyncPullView(APIView):
 
         for row in animals:
             row["id"] = str(row["id"])
+            row["species_code"] = row.pop("species__code", "") or ""
             row["updated_at"] = (
                 row["updated_at"].isoformat() if row["updated_at"] else None
             )

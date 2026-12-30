@@ -17,7 +17,8 @@ from apps.livestock.models import Animal
 from apps.partners.models import BusinessPartner
 from apps.permissions.models import Role
 from apps.permissions.rbac import HasFarmPermission
-from apps.permissions.services import provision_farm_roles, set_membership_roles
+from apps.permissions.services import set_membership_roles
+from apps.permissions.tests.legacy import provision_all_roles
 from apps.purchasing.models import PurchaseRequest
 from apps.species.models import Species
 from apps.species.services import ensure_default_species_and_breeds
@@ -39,12 +40,15 @@ OWNER, ADMIN, MANAGER, LIVESTOCK, VET, STORE, ACCOUNTANT, SALES, EMPLOYEE = (
     "EMPLOYEE",
 )
 ALL = {OWNER, ADMIN, MANAGER, LIVESTOCK, VET, STORE, ACCOUNTANT, SALES, EMPLOYEE}
+# Seuls rôles en service ; les autres existent encore dans les bases mais ne
+# doivent plus rien ouvrir, même s'ils portent des permissions.
+BOTH = {OWNER, MANAGER}
 
 
 @pytest.fixture
 def ctx(db):
     farm = Farm.objects.create(name="Ferme Droits", slug="ferme-droits")
-    roles = provision_farm_roles(farm)
+    roles = provision_all_roles(farm)
     ensure_default_species_and_breeds()
     poultry = Species.objects.get(code="POULTRY")
     users, clients = {}, {}
@@ -96,7 +100,7 @@ def ctx(db):
 
 
 def _allowed(ctx, method, url, payload=None):
-    """Rôles pour lesquels l'appel n'est pas refusé (403)."""
+    """Rôles qui passent le contrôle d'accès (ni 403, ni « aucune ferme active »)."""
     return {
         code
         for code, client in ctx["clients"].items()
@@ -106,20 +110,24 @@ def _allowed(ctx, method, url, payload=None):
 
 
 READ_MATRIX = [
-    ("/api/treasury/accounts/", {OWNER, MANAGER, ACCOUNTANT}),
-    ("/api/treasury/transactions/", {OWNER, MANAGER, ACCOUNTANT}),
-    ("/api/batches/", ALL - {ADMIN, ACCOUNTANT}),
-    ("/api/batches/events/", {OWNER, MANAGER, LIVESTOCK}),
-    ("/api/movements/", {OWNER, MANAGER, LIVESTOCK, VET, EMPLOYEE}),
-    ("/api/animals/weights/", {OWNER, MANAGER, LIVESTOCK, VET, EMPLOYEE}),
-    ("/api/partners/", ALL - {VET, EMPLOYEE}),
-    ("/api/partners/contacts/", ALL - {VET, EMPLOYEE}),
-    ("/api/catalog/products/", ALL - {VET, EMPLOYEE}),
-    ("/api/deliveries/", {OWNER, MANAGER, ACCOUNTANT, SALES}),
-    ("/api/facilities/buildings/", ALL),
+    ("/api/treasury/accounts/", BOTH),
+    ("/api/treasury/transactions/", BOTH),
+    ("/api/batches/", BOTH),
+    ("/api/batches/events/", BOTH),
+    ("/api/movements/", BOTH),
+    ("/api/eggs/collections/", BOTH),
+    ("/api/milk/collections/", BOTH),
+    ("/api/milk/kpi/", BOTH),
+    ("/api/animals/weights/", BOTH),
+    ("/api/partners/", BOTH),
+    ("/api/partners/contacts/", BOTH),
+    ("/api/catalog/products/", BOTH),
+    ("/api/deliveries/", BOTH),
+    ("/api/facilities/buildings/", BOTH),
+    # Référentiel commun, sans donnée de ferme : ouvert à tout compte connecté.
     ("/api/species/", ALL),
-    ("/api/species/breeds/", ALL),
-    ("/api/tasks/history/", ALL - {ADMIN, ACCOUNTANT}),
+    ("/api/species/breeds/", BOTH),
+    ("/api/tasks/history/", BOTH),
 ]
 
 
@@ -131,46 +139,48 @@ def test_read_access_by_role(ctx, url, expected):
 # Corps vide ou id inconnu : un rôle autorisé obtient 400/404, jamais 403.
 _ID = uuid.uuid4()
 WRITE_MATRIX = [
-    ("post", "/api/treasury/accounts/", {MANAGER, ACCOUNTANT}),
-    ("post", "/api/treasury/movements/", {MANAGER, ACCOUNTANT}),
-    ("post", "/api/treasury/transfer/", {MANAGER, ACCOUNTANT}),
-    ("patch", f"/api/treasury/accounts/{_ID}/", {MANAGER, ACCOUNTANT}),
-    ("put", f"/api/treasury/accounts/{_ID}/", {MANAGER, ACCOUNTANT}),
-    ("post", "/api/batches/", {MANAGER, LIVESTOCK}),
-    ("patch", f"/api/batches/{_ID}/", {MANAGER, LIVESTOCK}),
-    ("post", f"/api/batches/{_ID}/close/", {MANAGER, LIVESTOCK}),
-    ("post", "/api/batches/events/create/", {MANAGER, LIVESTOCK}),
-    ("post", "/api/movements/", {MANAGER, LIVESTOCK}),
-    ("post", "/api/animals/weights/", {MANAGER, LIVESTOCK}),
-    ("post", "/api/partners/", {MANAGER, SALES}),
-    ("patch", f"/api/partners/{_ID}/", {MANAGER, SALES}),
-    ("post", "/api/partners/contacts/", {MANAGER, SALES}),
-    ("post", "/api/catalog/categories/", {OWNER, ADMIN, MANAGER}),
-    ("post", "/api/catalog/products/", {OWNER, ADMIN, MANAGER}),
-    ("patch", f"/api/catalog/products/{_ID}/", {OWNER, ADMIN, MANAGER}),
-    ("post", "/api/deliveries/", {MANAGER, SALES}),
-    ("post", f"/api/deliveries/{_ID}/confirm/", {MANAGER, SALES}),
-    ("post", "/api/facilities/zones/", {OWNER, ADMIN, MANAGER}),
-    ("post", "/api/facilities/buildings/", {OWNER, ADMIN, MANAGER}),
-    ("put", f"/api/facilities/enclosures/{_ID}/", {OWNER, ADMIN, MANAGER}),
-    ("post", "/api/species/breeds/", {OWNER, ADMIN, MANAGER}),
-    ("patch", f"/api/species/breeds/{_ID}/", {OWNER, ADMIN, MANAGER}),
-    ("post", "/api/species/seed/", {OWNER, ADMIN, MANAGER, LIVESTOCK}),
-    ("post", f"/api/sales/orders/{_ID}/deliver/", {MANAGER, SALES}),
+    ("post", "/api/treasury/accounts/", {MANAGER}),
+    ("post", "/api/treasury/movements/", {MANAGER}),
+    ("post", "/api/treasury/transfer/", {MANAGER}),
+    ("patch", f"/api/treasury/accounts/{_ID}/", {MANAGER}),
+    ("put", f"/api/treasury/accounts/{_ID}/", {MANAGER}),
+    ("post", "/api/batches/", {MANAGER}),
+    ("patch", f"/api/batches/{_ID}/", {MANAGER}),
+    ("post", f"/api/batches/{_ID}/close/", {MANAGER}),
+    ("post", "/api/batches/events/create/", {MANAGER}),
+    ("post", "/api/movements/", {MANAGER}),
+    ("post", "/api/eggs/collections/", {MANAGER}),
+    ("post", "/api/milk/collections/", {MANAGER}),
+    ("post", "/api/animals/weights/", {MANAGER}),
+    ("post", "/api/partners/", {MANAGER}),
+    ("patch", f"/api/partners/{_ID}/", {MANAGER}),
+    ("post", "/api/partners/contacts/", {MANAGER}),
+    ("post", "/api/catalog/categories/", BOTH),
+    ("post", "/api/catalog/products/", BOTH),
+    ("patch", f"/api/catalog/products/{_ID}/", BOTH),
+    ("post", "/api/deliveries/", {MANAGER}),
+    ("post", f"/api/deliveries/{_ID}/confirm/", {MANAGER}),
+    ("post", "/api/facilities/zones/", BOTH),
+    ("post", "/api/facilities/buildings/", BOTH),
+    ("put", f"/api/facilities/enclosures/{_ID}/", BOTH),
+    ("post", "/api/species/breeds/", BOTH),
+    ("patch", f"/api/species/breeds/{_ID}/", BOTH),
+    ("post", "/api/species/seed/", BOTH),
+    ("post", f"/api/sales/orders/{_ID}/deliver/", {MANAGER}),
     (
         "post",
         f"/api/sales/orders/{_ID}/create-invoice/",
-        {MANAGER, SALES, ACCOUNTANT},
+        {MANAGER},
     ),
-    ("get", f"/api/sales/orders/{_ID}/", {OWNER, MANAGER, ACCOUNTANT, SALES}),
-    ("get", f"/api/sales/quotes/{_ID}/", {OWNER, MANAGER, ACCOUNTANT, SALES}),
+    ("get", f"/api/sales/orders/{_ID}/", BOTH),
+    ("get", f"/api/sales/quotes/{_ID}/", BOTH),
     ("post", f"/api/purchasing/requests/{_ID}/create-order/", {MANAGER}),
     (
         "get",
         f"/api/payments/partners/{_ID}/balance/",
-        {OWNER, MANAGER, ACCOUNTANT, SALES},
+        BOTH,
     ),
-    ("patch", f"/api/tasks/{_ID}/", {MANAGER, LIVESTOCK, VET, STORE, SALES}),
+    ("patch", f"/api/tasks/{_ID}/", {MANAGER}),
 ]
 
 
@@ -179,8 +189,8 @@ def test_write_access_by_role(ctx, method, url, expected):
     assert _allowed(ctx, method, url) == expected
 
 
-def test_employee_cannot_move_money(ctx):
-    response = ctx["clients"][EMPLOYEE].post(
+def test_owner_cannot_move_money(ctx):
+    response = ctx["clients"][OWNER].post(
         "/api/treasury/movements/",
         {"account_id": str(ctx["cash"].id), "tx_type": "IN", "amount_xof": "1000"},
         format="json",
@@ -207,10 +217,10 @@ def test_manual_outflow_is_manager_only(ctx):
             .status_code
         )
 
-    assert move(ACCOUNTANT, "OUT") == 403
+    assert move(OWNER, "OUT") == 403
     ctx["cash"].refresh_from_db()
     assert ctx["cash"].balance_xof == Decimal("1000")
-    assert move(ACCOUNTANT, "IN") == 201
+    assert move(MANAGER, "IN") == 201
     assert move(MANAGER, "OUT") == 201
 
 
@@ -223,21 +233,10 @@ def test_uninvoiced_outbound_payment_is_manager_only(ctx):
         "cash_account_id": str(ctx["cash"].id),
     }
     url = "/api/payments/create/"
-    denied = ctx["clients"][ACCOUNTANT].post(url, payload, format="json")
+    denied = ctx["clients"][OWNER].post(url, payload, format="json")
     assert denied.status_code == 403
     allowed = ctx["clients"][MANAGER].post(url, payload, format="json")
     assert allowed.status_code == 201
-
-
-def test_buyer_without_partner_right_sees_suppliers_only(ctx):
-    for code, expected in (
-        (STORE, {"Fournisseur"}),
-        (SALES, {"Fournisseur", "Client"}),
-    ):
-        data = ctx["clients"][code].get("/api/partners/").data["results"]
-        assert {p["name"] for p in data} == expected
-    detail = f"/api/partners/{ctx['customer'].id}/"
-    assert ctx["clients"][STORE].get(detail).status_code == 404
 
 
 # ─── Tâches : propriété ────────────────────────────────────────────────
@@ -255,49 +254,13 @@ def _set_status(ctx, code, task):
     )
 
 
-def test_task_status_limited_to_own_team_or_unassigned(ctx):
-    farm, users = ctx["farm"], ctx["users"]
-    boss = Employee.objects.create(
-        farm=farm, first_name="Chef", last_name="E", user=users[LIVESTOCK]
-    )
-    worker = Employee.objects.create(
-        farm=farm,
-        first_name="Ouv",
-        last_name="A",
-        user=users[EMPLOYEE],
-        reports_to=boss,
-    )
-    assert _set_status(ctx, EMPLOYEE, _task(ctx, assigned_employee=worker)) == 200
-    assert _set_status(ctx, EMPLOYEE, _task(ctx)) == 200
-    assert _set_status(ctx, VET, _task(ctx, assigned_user=users[VET])) == 200
-    assert _set_status(ctx, LIVESTOCK, _task(ctx, assigned_employee=worker)) == 200
-    assert _set_status(ctx, MANAGER, _task(ctx, assigned_user=users[VET])) == 200
-
-    # Tâche d'un autre, hors équipe, ou rôle en lecture seule.
-    assert _set_status(ctx, EMPLOYEE, _task(ctx, assigned_user=users[VET])) == 403
-    assert _set_status(ctx, STORE, _task(ctx, assigned_employee=worker)) == 403
+def test_task_status_is_for_the_manager(ctx):
+    worker = Employee.objects.create(farm=ctx["farm"], first_name="Ouv", last_name="A")
+    assert _set_status(ctx, MANAGER, _task(ctx, assigned_employee=worker)) == 200
+    assert _set_status(ctx, MANAGER, _task(ctx)) == 200
     assert _set_status(ctx, OWNER, _task(ctx)) == 403
-
-
-def test_task_patch_respects_team(ctx):
-    farm, users = ctx["farm"], ctx["users"]
-    Employee.objects.create(
-        farm=farm, first_name="Mag", last_name="M", user=users[STORE]
-    )
-    outsider = Employee.objects.create(farm=farm, first_name="X", last_name="Y")
-    client = ctx["clients"][STORE]
-    foreign = _task(ctx, assigned_employee=outsider)
-    assert (
-        client.patch(f"/api/tasks/{foreign.id}/", {"title": "Z"}, format="json")
-    ).status_code == 403
-    free = _task(ctx)
-    assert (
-        client.patch(
-            f"/api/tasks/{free.id}/",
-            {"assigned_employee": str(outsider.id)},
-            format="json",
-        )
-    ).status_code == 400
+    # Un ancien compte ne touche plus même la tâche qui lui était assignée.
+    assert _set_status(ctx, VET, _task(ctx, assigned_user=ctx["users"][VET])) == 403
 
 
 # ─── Synchronisation ───────────────────────────────────────────────────
@@ -322,18 +285,18 @@ def _push(ctx, code, operation_type, payload):
 
 
 SYNC_MATRIX = [
-    ("CREATE_TASK", ALL - {OWNER, ADMIN, ACCOUNTANT}),
-    ("CREATE_ANIMAL_OBSERVATION", {MANAGER, LIVESTOCK, VET, EMPLOYEE}),
-    ("CREATE_HEALTH_RECORD", {MANAGER, LIVESTOCK, VET, EMPLOYEE}),
+    ("CREATE_TASK", {MANAGER}),
+    ("CREATE_ANIMAL_OBSERVATION", {MANAGER}),
+    ("CREATE_HEALTH_RECORD", {MANAGER}),
     (
         "CREATE_PURCHASE_REQUEST_DRAFT",
-        {MANAGER, LIVESTOCK, VET, STORE, EMPLOYEE},
+        {MANAGER},
     ),
-    ("CREATE_EGG_COLLECTION", {MANAGER, LIVESTOCK, EMPLOYEE}),
-    ("CREATE_FEED_CONSUMPTION", {MANAGER, LIVESTOCK, STORE, EMPLOYEE}),
-    ("CREATE_BATCH_EVENT", {MANAGER, LIVESTOCK}),
-    ("CREATE_WEIGHT_RECORD", {MANAGER, LIVESTOCK}),
-    ("CREATE_STOCK_MOVEMENT", {MANAGER, STORE}),
+    ("CREATE_EGG_COLLECTION", {MANAGER}),
+    ("CREATE_FEED_CONSUMPTION", {MANAGER}),
+    ("CREATE_BATCH_EVENT", {MANAGER}),
+    ("CREATE_WEIGHT_RECORD", {MANAGER}),
+    ("CREATE_STOCK_MOVEMENT", {MANAGER}),
 ]
 
 
@@ -352,56 +315,33 @@ def test_sync_push_by_role(ctx, operation_type, expected):
         "movement_type": "OUT",
     }
     results = {
-        code: _push(ctx, code, operation_type, payload) for code in sorted(ALL)
+        code: _push(ctx, code, operation_type, payload) for code in sorted(BOTH)
     }
     synced = {c for c, r in results.items() if r["status"] == "SYNCED"}
     assert synced == expected, results
-    for code in ALL - expected:
+    for code in BOTH - expected:
         assert results[code]["status"] == "FAILED"
         assert "Permission" in results[code]["error_message"]
 
 
-def test_sync_task_status_respects_assignment(ctx):
-    task = _task(ctx, assigned_user=ctx["users"][VET])
-    payload = {"task_id": str(task.id), "status": "COMPLETED"}
-    assert _push(ctx, EMPLOYEE, "UPDATE_TASK_STATUS", payload)["status"] == "FAILED"
-    task.refresh_from_db()
-    assert task.status == Task.Status.TODO
-    assert _push(ctx, VET, "UPDATE_TASK_STATUS", payload)["status"] == "SYNCED"
-
-
-def test_sync_pull_filters_sections_by_role(ctx):
+def test_sync_pull_is_complete_for_both_roles(ctx):
     _task(ctx)
     PurchaseRequest.objects.create(
-        farm=ctx["farm"], number="DA-1", requested_by=ctx["users"][EMPLOYEE]
+        farm=ctx["farm"], number="DA-1", requested_by=ctx["users"][MANAGER]
     )
-    sections = (
-        "animals",
-        "tasks",
-        "batches",
-        "inventory_items",
-        "feed_items",
-        "purchase_requests",
-    )
-
-    def visible(code):
+    for code in BOTH:
         data = ctx["clients"][code].get("/api/sync/pull/").data
-        return {s for s in sections if data[s]}
-
-    assert visible(MANAGER) == set(sections)
-    # L'ouvrier garde les aliments (saisie de consommation), pas le stock complet.
-    assert visible(EMPLOYEE) == set(sections) - {"inventory_items"}
-    assert visible(ACCOUNTANT) == {"purchase_requests"}
-    assert visible(STORE) == set(sections) - {"animals"}
+        for section in ("animals", "tasks", "batches", "inventory_items", "purchase_requests"):
+            assert data[section], (code, section)
 
 
-def test_sync_operations_list_is_private_without_audit_right(ctx):
-    _push(ctx, EMPLOYEE, "CREATE_TASK", {"title": "T"})
-    assert SyncOperation.objects.count() == 1
-    url = "/api/sync/operations/"
-    assert len(ctx["clients"][EMPLOYEE].get(url).data) == 1
-    assert len(ctx["clients"][STORE].get(url).data) == 0
-    assert len(ctx["clients"][MANAGER].get(url).data) == 1
+def test_retired_roles_no_longer_see_the_farm(ctx):
+    for code in ALL - BOTH:
+        client = ctx["clients"][code]
+        mine = client.get("/api/farms/mine/").data
+        assert (mine["results"] if isinstance(mine, dict) else mine) == [], code
+        assert client.get("/api/farms/active/").status_code == 404, code
+        assert client.get("/api/sync/pull/").status_code in (403, 404), code
 
 
 # ─── Garde-fou ─────────────────────────────────────────────────────────

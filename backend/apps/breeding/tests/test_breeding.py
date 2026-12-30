@@ -59,16 +59,16 @@ def test_past_steps_are_not_planned_for_an_old_batch(demo):
 
 def test_plan_api_list_and_mark_done(demo):
     batch = _new_batch(demo["farm"], "GOAT")
-    client = _client(demo, Role.SystemCode.LIVESTOCK_MANAGER)
+    client = _client(demo, Role.SystemCode.FARM_MANAGER)
     res = client.get("/api/breeding/plan/", {"batch": str(batch.id)})
     assert res.status_code == 200
     first = res.json()["results"][0]
     done = client.patch(f"/api/breeding/plan/{first['id']}/", {"status": "DONE"}, format="json")
     assert done.status_code == 200, done.content
     assert done.json()["status"] == "DONE" and done.json()["done_by_name"]
-    # L'ouvrier lit le plan mais ne le modifie pas.
-    worker = _client(demo, Role.SystemCode.EMPLOYEE)
-    assert worker.patch(f"/api/breeding/plan/{first['id']}/", {"status": "PENDING"}, format="json").status_code == 403
+    # Le propriétaire lit le plan mais ne le modifie pas.
+    owner = _client(demo, Role.SystemCode.OWNER)
+    assert owner.patch(f"/api/breeding/plan/{first['id']}/", {"status": "PENDING"}, format="json").status_code == 403
 
 
 def test_cost_price_and_minimum_sale_price(demo):
@@ -85,9 +85,7 @@ def test_cost_price_and_minimum_sale_price(demo):
     assert data["costs"]["total_xof"] == 550000
     assert data["cost_per_head_xof"] == 55000
     assert data["min_price_per_head_xof"] == 66000  # 55 000 × 1,2
-    # Le comptable voit les coûts ; l'ouvrier non.
-    assert _client(demo, Role.SystemCode.ACCOUNTANT).get("/api/breeding/costs/").status_code == 200
-    assert _client(demo, Role.SystemCode.EMPLOYEE).get("/api/breeding/costs/").status_code == 403
+    assert _client(demo, Role.SystemCode.OWNER).get("/api/breeding/costs/").status_code == 200
 
 
 def test_cost_per_egg_counts_feed_and_net_eggs(demo):
@@ -115,7 +113,7 @@ def test_tabaski_reservation_flow(demo):
         farm=farm, internal_id="BEL-01", name="Tabaski", species=Species.objects.get(code="SHEEP"),
         sex=Animal.Sex.MALE, current_weight_kg=Decimal("62"),
     )
-    client = _client(demo, Role.SystemCode.SALES)
+    client = _client(demo, Role.SystemCode.FARM_MANAGER)
     created = client.post(
         "/api/breeding/tabaski/rams/",
         {"animal": str(ram.id), "target_weight_kg": 80, "asking_price_xof": 250000},

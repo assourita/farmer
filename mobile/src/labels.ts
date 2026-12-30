@@ -54,3 +54,8 @@ export const SPECIES: Record<string, string> = {
   GOAT: 'Caprins',
   CATTLE: 'Bovins',
 };
+
+/** « 12.50 » devient « 12,5 ». */
+export function litersText(v: unknown): string {
+  return (Number(v) || 0).toLocaleString('fr-FR', { maximumFractionDigits: 1 });
+}

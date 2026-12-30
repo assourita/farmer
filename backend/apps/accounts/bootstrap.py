@@ -21,9 +21,14 @@ def lock_demo_accounts(*, keep_farm_accounts: bool = False) -> int:
     Un compte dont le mot de passe a été changé appartient à quelqu'un : on n'y
     touche pas. La désactivation est réversible et ne supprime aucune donnée.
     """
-    from apps.farms.demo_seed import DEMO_PASSWORD, DEMO_PLATFORM_ADMIN, DEMO_USERS
+    from apps.farms.demo_seed import (
+        DEMO_PASSWORD,
+        DEMO_PLATFORM_ADMIN,
+        DEMO_USERS,
+        RETIRED_DEMO_USERNAMES,
+    )
 
-    usernames = [DEMO_PLATFORM_ADMIN]
+    usernames = [DEMO_PLATFORM_ADMIN, *RETIRED_DEMO_USERNAMES]
     if not keep_farm_accounts:
         usernames += [row[0] for row in DEMO_USERS]
     locked = 0
@@ -65,6 +70,11 @@ def prepare_database(log=print) -> None:
     call_command("migrate", interactive=False, verbosity=1)
     if settings.CACHES["default"]["BACKEND"].endswith("DatabaseCache"):
         call_command("createcachetable", verbosity=0)
+
+    # Référentiel partagé (races du Mali) : ajouté aussi aux fermes existantes.
+    from apps.species.services import ensure_default_species_and_breeds
+
+    ensure_default_species_and_breeds()
 
     seed = _flag("SEED_DEMO")
     if seed:
