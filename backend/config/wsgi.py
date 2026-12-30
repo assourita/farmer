@@ -27,5 +27,11 @@ def bootstrap_database() -> None:
         fcntl.flock(lock, fcntl.LOCK_EX)
         prepare_database(log=lambda message: print(message, flush=True))
 
+    # Avec « --preload », les processus sont créés après cette étape : une connexion
+    # laissée ouverte serait partagée entre eux et la première requête échouerait.
+    from django.db import connections
+
+    connections.close_all()
+
 
 bootstrap_database()
