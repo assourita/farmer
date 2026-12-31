@@ -1,7 +1,8 @@
 {
   "expo": {
     "name": "FARM MANAGER",
-    "slug": "mobile",
+    "slug": "farm-manager",
+    "owner": "proassy",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -11,7 +12,7 @@
     },
     "android": {
       "package": "com.farmmanager.app",
-      "versionCode": 1,
+      "versionCode": 3,
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO",
         "android.permission.SYSTEM_ALERT_WINDOW"
@@ -50,7 +51,7 @@
     ],
     "extra": {
       "eas": {
-        "projectId": ""
+        "projectId": "0dbbde22-45cb-41e6-bfc5-a4b7e0c821af"
       }
     }
   }
