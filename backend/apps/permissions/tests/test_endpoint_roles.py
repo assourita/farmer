@@ -126,6 +126,7 @@ READ_MATRIX = [
     ("/api/deliveries/", BOTH),
     ("/api/facilities/buildings/", BOTH),
     ("/api/facilities/zones/", BOTH),
+    ("/api/facilities/poultry-types/", BOTH),
     # Référentiel commun, sans donnée de ferme : ouvert à tout compte connecté.
     ("/api/species/", ALL),
     ("/api/species/breeds/", {OWNER, MANAGER, COURIER}),
@@ -174,6 +175,7 @@ WRITE_MATRIX = [
     ("post", "/api/deliveries/", {MANAGER}),
     ("post", f"/api/deliveries/{_ID}/confirm/", {MANAGER}),
     ("post", "/api/facilities/zones/", BOTH),
+    ("post", "/api/facilities/poultry-types/", BOTH),
     ("post", "/api/facilities/buildings/", BOTH),
     ("put", f"/api/facilities/enclosures/{_ID}/", BOTH),
     ("post", "/api/species/breeds/", BOTH),

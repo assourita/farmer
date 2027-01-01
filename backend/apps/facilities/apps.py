@@ -6,3 +6,6 @@ class FacilitiesConfig(AppConfig):
     name = "apps.facilities"
     label = "facilities"
     verbose_name = "Installations"
+
+    def ready(self):
+        from . import signals  # noqa: F401

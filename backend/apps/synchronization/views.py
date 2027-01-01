@@ -143,6 +143,8 @@ class SyncPullView(APIView):
                 "current_count",
                 "building_id",
                 "building__name",
+                "building__poultry_type__name",
+                "building__poultry_type__lays_eggs",
                 "status",
                 "updated_at",
             )
@@ -214,6 +216,10 @@ class SyncPullView(APIView):
             row["id"] = str(row["id"])
             row["building"] = str(row.pop("building_id") or "")
             row["building_name"] = row.pop("building__name", "") or ""
+            row["poultry_type"] = row.pop("building__poultry_type__name", "") or ""
+            row["lays_eggs"] = (
+                row.pop("building__poultry_type__lays_eggs", None) is not False
+            )
             row["species_code"] = row.pop("species__code", "") or ""
             row["updated_at"] = (
                 row["updated_at"].isoformat() if row["updated_at"] else None

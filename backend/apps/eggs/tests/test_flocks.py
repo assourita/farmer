@@ -133,3 +133,76 @@ def test_migrations_place_batches_and_archive_single_hens(demo):
     hen.refresh_from_db()
     assert hen.is_archived
     assert Animal.objects.get(internal_id="BOV-001").is_archived is False
+
+
+def test_poultry_types_come_with_the_farm_and_can_be_extended(demo):
+    client = _client(demo)
+    url = "/api/facilities/poultry-types/"
+
+    def names():
+        rows = client.get(url).data
+        return [t["name"] for t in rows.get("results", rows)]
+
+    assert names() == ["Jeunes poulets", "Pondeuses", "Poulets de chair"]
+    made = client.post(url, {"name": "Reproducteurs", "lays_eggs": True}, format="json")
+    assert made.status_code == 201
+    again = client.post(url, {"name": " reproducteurs "}, format="json")
+    assert again.status_code == 400
+
+    house = client.post(
+        "/api/facilities/buildings/",
+        {
+            "code": "R1",
+            "name": "Enclos R1",
+            "building_type": "POULTRY_HOUSE",
+            "poultry_type": made.data["id"],
+        },
+        format="json",
+    )
+    assert house.status_code == 201
+    assert house.data["poultry_type_name"] == "Reproducteurs"
+    # Un type utilisé ne se supprime pas ; libéré, si.
+    detail = f"{url}{made.data['id']}/"
+    refused = client.delete(detail)
+    assert refused.status_code == 400 and "Enclos R1" in str(refused.data)
+    client.patch(
+        f"/api/facilities/buildings/{house.data['id']}/",
+        {"poultry_type": None},
+        format="json",
+    )
+    assert client.delete(detail).status_code == 204
+    assert client.get(detail).status_code == 404
+
+
+def test_overview_and_phones_know_which_flocks_lay(demo):
+    client = _client(demo)
+    young = Building.objects.get(farm=demo["farm"], code="BAT-B")
+    assert _new(client, building=str(young.id)).status_code == 201
+    data = client.get("/api/eggs/flocks/").data
+    by_code = {b["code"]: b for b in data["buildings"]}
+    assert by_code["BAT-A"]["type_name"] == "Pondeuses" and by_code["BAT-A"]["lays_eggs"]
+    assert by_code["BAT-B"]["type_name"] == "Jeunes poulets"
+    assert by_code["BAT-B"]["lays_eggs"] is False
+    assert [(t["name"], t["heads"]) for t in data["types"]] == [
+        ("Jeunes poulets", 200),
+        ("Pondeuses", 482),
+        ("Poulets de chair", 0),
+    ]
+    lots = {b["code"]: b for b in client.get("/api/sync/pull/").data["batches"]}
+    assert lots["P-2"]["poultry_type"] == "Jeunes poulets"
+    assert lots["P-2"]["lays_eggs"] is False and lots["LOT-PONTE-01"]["lays_eggs"]
+
+
+def test_poultry_type_of_another_farm_is_refused(demo):
+    from apps.farms.models import Farm
+    from apps.facilities.models import PoultryType
+
+    other = Farm.objects.create(name="Autre ferme", code="AUTRE")
+    foreign = PoultryType.objects.filter(farm=other).first()
+    house = Building.objects.get(farm=demo["farm"], code="BAT-A")
+    res = _client(demo).patch(
+        f"/api/facilities/buildings/{house.id}/",
+        {"poultry_type": str(foreign.id)},
+        format="json",
+    )
+    assert res.status_code in (400, 403)

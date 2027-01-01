@@ -66,7 +66,7 @@ class FarmMapView(APIView):
         farm = get_request_farm(request)
         today = date.today()
         buildings = list(
-            Building.objects.filter(farm=farm, is_active=True).select_related("zone").order_by("zone__name", "code")
+            Building.objects.filter(farm=farm, is_active=True).select_related("zone", "poultry_type").order_by("zone__name", "code")
         )
         enclosures = list(Enclosure.objects.filter(farm=farm, is_active=True).order_by("code"))
         batches = list(
@@ -163,7 +163,11 @@ class FarmMapView(APIView):
                     "code": b.code,
                     "name": b.name,
                     "type": b.building_type,
-                    "type_label": b.get_building_type_display(),
+                    "type_label": (
+                        b.poultry_type.name
+                        if b.poultry_type_id
+                        else b.get_building_type_display()
+                    ),
                     "capacity": b.capacity,
                     "heads": heads,
                     "condition": b.get_condition_display(),

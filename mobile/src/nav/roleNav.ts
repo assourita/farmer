@@ -324,7 +324,7 @@ const manager: RoleNav = {
   ],
   more: [
     { key: 'approve', title: 'Demandes d’accord', sub: 'Ce que le propriétaire doit approuver', target: { kind: 'tab', name: 'Approve' } },
-    { key: 'eggs', title: 'Poules et œufs', sub: 'Lots, bâtiments et collectes', target: { kind: 'tab', name: 'Eggs' } },
+    { key: 'eggs', title: 'Poules et œufs', sub: 'Enclos, lots et collectes', target: { kind: 'tab', name: 'Eggs' } },
     { key: 'milk', title: 'Lait', sub: 'Traites du matin et du soir', target: { kind: 'tab', name: 'Milk' } },
     { key: 'alerts', title: 'Alertes', sub: 'Santé, stocks, tâches, dettes', target: STACK.alerts },
     {
@@ -569,7 +569,7 @@ const owner: RoleNav = {
     {
       key: 'eggs',
       title: 'Poules et œufs',
-      sub: 'Lots, bâtiments et ponte',
+      sub: 'Enclos, lots et ponte',
       target: { kind: 'tab', name: 'Eggs' },
     },
     {

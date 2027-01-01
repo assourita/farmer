@@ -23,7 +23,7 @@ export const HELP_GUIDES: HelpGuide[] = [
     id: 'first-steps', title: 'Bien démarrer : votre ferme en 10 minutes', minutes: 3, roles: ['OWNER', 'FARM_MANAGER'],
     steps: [
       'Créez vos bâtiments et enclos dans « Référentiels » : ils apparaissent sur la carte de la ferme.',
-      'Créez vos lots de poules dans « Poules et œufs », chacun dans son bâtiment : leur plan d’élevage (vaccins, pesées, réforme) se génère tout seul.',
+      'Créez vos lots de poules dans « Poules et œufs », chacun dans son enclos (jeunes, pondeuses, chair, ou un type que vous ajoutez) : leur plan d’élevage (vaccins, pesées, réforme) se génère tout seul.',
       'Ajoutez vos caisses (espèces, Orange Money, Moov Money) dans « Trésorerie ».',
       'Ajoutez bergers, trayeuses et ouvriers dans « Personnel ».',
     ],
@@ -100,7 +100,7 @@ export const HELP_GUIDES: HelpGuide[] = [
   {
     id: 'eggs', title: 'Suivre les poules et les œufs', minutes: 1, roles: ['FARM_MANAGER'],
     steps: [
-      'Les poules se comptent par lot et par bâtiment : aucune fiche par poule.',
+      'Les poules se comptent par lot et par enclos : aucune fiche par poule.',
       'Ouvrez « Poules et œufs », puis « Collecte » sur la carte du lot.',
       'Indiquez les plateaux et les œufs cassés : le total se calcule seul.',
       'Pas de réseau ? La saisie part toute seule quand le réseau revient.',

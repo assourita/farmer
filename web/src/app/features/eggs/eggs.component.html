@@ -3,7 +3,7 @@
     <div>
       <p class="eyebrow">Élevage / Poules et œufs</p>
       <h1>Poules et œufs</h1>
-      <p class="sub">Chaque lot dans son bâtiment : effectif, ponte, morts et collectes.</p>
+      <p class="sub">Chaque lot dans son enclos : jeunes, pondeuses, chair.</p>
     </div>
     <div class="acts">
       <div class="seg" role="group" aria-label="Période">
@@ -33,7 +33,7 @@
   <ng-container *ngIf="!loading()">
     <div class="kpi-row">
       <app-kpi
-        label="Poules"
+        label="Volailles"
         [value]="flocks() ? (flocks()!.heads | number) : '—'"
         [hint]="poultryBatches().length + (poultryBatches().length > 1 ? ' lots' : ' lot')"
         icon="layers"
@@ -67,49 +67,83 @@
       ></app-kpi>
     </div>
 
+    <div class="type-bar" *ngIf="flocks() as f">
+      <div class="chips-pick" role="group" aria-label="Type d’enclos">
+        <button type="button" [class.active]="!typeFilter()" (click)="typeFilter.set('')">Tous</button>
+        <button
+          type="button"
+          *ngFor="let t of types()"
+          [class.active]="typeFilter() === t.id"
+          (click)="typeFilter.set(t.id)"
+        >
+          {{ t.name }} <small>{{ t.heads | number }}</small>
+        </button>
+        <button
+          type="button"
+          *ngIf="untyped().length"
+          [class.active]="typeFilter() === noType"
+          (click)="typeFilter.set(noType)"
+        >
+          Sans type <small>{{ untyped().length }}</small>
+        </button>
+      </div>
+      <div class="type-acts" *ngIf="canManage()">
+        <button type="button" class="link-btn" (click)="openTypes()">Gérer les types</button>
+        <button type="button" class="link-btn" (click)="openHouse()">+ Nouvel enclos</button>
+      </div>
+    </div>
+
     <div class="houses" *ngIf="flocks() as f">
-      <section class="card house" *ngFor="let h of f.buildings">
+      <section class="card house" *ngFor="let h of houses()">
         <header>
-          <h2>{{ h.name }}</h2>
+          <div>
+            <h2>{{ h.name }}</h2>
+            <button type="button" class="link-btn kind" *ngIf="canManage(); else kind" (click)="openHouse(h)">
+              {{ h.type_name ? h.type_name + ' · Modifier' : 'Choisir le type' }}
+            </button>
+            <ng-template #kind><small class="muted">{{ h.type_name }}</small></ng-template>
+          </div>
           <span class="muted">
-            {{ h.heads | number }}{{ h.capacity ? ' / ' + (h.capacity | number) + ' places' : ' poules' }}
+            {{ h.heads | number }}{{ h.capacity ? ' / ' + (h.capacity | number) + ' places' : ' têtes' }}
           </span>
         </header>
         <div class="meter" *ngIf="h.capacity"><span [class.red]="h.heads > h.capacity" [style.width.%]="fill(h)"></span></div>
-        <ng-container *ngFor="let b of h.batches" [ngTemplateOutlet]="flockRow" [ngTemplateOutletContext]="{ $implicit: b }"></ng-container>
+        <ng-container *ngFor="let b of h.batches" [ngTemplateOutlet]="flockRow" [ngTemplateOutletContext]="{ $implicit: b, lays: h.lays_eggs }"></ng-container>
         <p class="empty-line" *ngIf="!h.batches.length">
-          Bâtiment vide.
+          Enclos vide.
           <button type="button" class="link-btn" *ngIf="canManage()" (click)="openBatch(h)">Y mettre un lot</button>
         </p>
       </section>
-      <section class="card house" *ngIf="f.unplaced.length">
-        <header><h2>Sans bâtiment</h2><span class="muted">Ouvrez le lot pour le placer</span></header>
-        <ng-container *ngFor="let b of f.unplaced" [ngTemplateOutlet]="flockRow" [ngTemplateOutletContext]="{ $implicit: b }"></ng-container>
+      <section class="card house" *ngIf="f.unplaced.length && !typeFilter()">
+        <header><h2>Sans enclos</h2><span class="muted">Ouvrez le lot pour le placer</span></header>
+        <ng-container *ngFor="let b of f.unplaced" [ngTemplateOutlet]="flockRow" [ngTemplateOutletContext]="{ $implicit: b, lays: true }"></ng-container>
       </section>
-      <section class="card house" *ngIf="!f.buildings.length && !f.unplaced.length">
+      <section class="card house" *ngIf="!houses().length && (typeFilter() || !f.unplaced.length)">
         <p class="empty-line">
-          Aucun lot de poules.
-          <button type="button" class="link-btn" *ngIf="canManage()" (click)="openBatch()">Créer le premier lot</button>
+          Aucun enclos{{ typeFilter() ? ' de ce type' : '' }}.
+          <button type="button" class="link-btn" *ngIf="canManage()" (click)="openHouse()">En créer un</button>
         </p>
       </section>
     </div>
 
-    <ng-template #flockRow let-b>
+    <ng-template #flockRow let-b let-lays="lays">
       <article class="flock">
         <div class="flock-top">
           <div>
             <strong>{{ b.code }}</strong>
             <small>{{ b.name }} · {{ b.age_weeks }} semaines</small>
           </div>
-          <span class="heads">{{ b.current_count | number }} <small>poules</small></span>
+          <span class="heads">{{ b.current_count | number }} <small>{{ lays ? 'poules' : 'têtes' }}</small></span>
         </div>
         <dl>
-          <div><dt>Ponte</dt><dd [class.low]="b.lay_rate_pct != null && b.lay_rate_pct < 70">{{ b.lay_rate_pct != null ? (b.lay_rate_pct | number: '1.0-0') + ' %' : '—' }}</dd></div>
-          <div><dt>Aujourd’hui</dt><dd>{{ b.collected_today ? (b.eggs_today | number) + ' œufs' : 'à saisir' }}</dd></div>
+          <div *ngIf="lays"><dt>Ponte</dt><dd [class.low]="b.lay_rate_pct != null && b.lay_rate_pct < 70">{{ b.lay_rate_pct != null ? (b.lay_rate_pct | number: '1.0-0') + ' %' : '—' }}</dd></div>
+          <div *ngIf="lays"><dt>Aujourd’hui</dt><dd>{{ b.collected_today ? (b.eggs_today | number) + ' œufs' : 'à saisir' }}</dd></div>
+          <div *ngIf="!lays"><dt>Au départ</dt><dd>{{ b.initial_count | number }}</dd></div>
+          <div *ngIf="!lays"><dt>Âge</dt><dd>{{ b.age_weeks }} sem.</dd></div>
           <div><dt>Morts</dt><dd [class.low]="b.deaths">{{ b.deaths | number }}</dd></div>
         </dl>
         <div class="flock-acts">
-          <button type="button" class="btn-p" *ngIf="canRecord()" (click)="open('collect', b)">Collecte</button>
+          <button type="button" class="btn-p" *ngIf="lays && canRecord()" (click)="open('collect', b)">Collecte</button>
           <button type="button" class="btn-o" *ngIf="canManage()" (click)="openFlock(b)">Mort</button>
           <button type="button" class="btn-o" (click)="openFlock(b, 'SALE')">{{ canManage() ? 'Ouvrir' : 'Détail' }}</button>
         </div>
@@ -154,7 +188,7 @@
         <thead>
           <tr>
             <th>Date</th>
-            <th>Bâtiment</th>
+            <th>Enclos</th>
             <th>Lot</th>
             <th class="num">Plateaux</th>
             <th class="num">Cassés</th>
@@ -166,7 +200,7 @@
         <tbody>
           <tr *ngFor="let c of periodRows()">
             <td data-label="Date">{{ c.collected_at | date: 'dd/MM' }}</td>
-            <td data-label="Bâtiment">{{ c.building_name || '—' }}</td>
+            <td data-label="Enclos">{{ c.building_name || '—' }}</td>
             <td data-label="Lot"><strong>{{ c.batch_code }}</strong></td>
             <td data-label="Plateaux" class="num">{{ trays(c) | number: '1.0-1' }}</td>
             <td data-label="Cassés" class="num">{{ c.broken | number }}</td>
@@ -191,8 +225,8 @@
   >
     <form class="drawer-form" [formGroup]="form" (ngSubmit)="submit()">
       <p class="error" *ngIf="error()">{{ error() }}</p>
-      <p class="hint" *ngIf="!poultryBatches().length">
-        Aucun lot de poules. <button type="button" class="link-btn" *ngIf="canManage()" (click)="openBatch()">Créer le premier lot</button>
+      <p class="hint" *ngIf="!layers().length">
+        Aucun lot de pondeuses. <button type="button" class="link-btn" *ngIf="canManage()" (click)="openBatch()">Créer le premier lot</button>
       </p>
       <div class="two">
         <label>Date <input type="date" formControlName="collected_at" /></label>
@@ -201,7 +235,7 @@
           <select formControlName="batch">
             <option value="">Choisir…</option>
             <ng-container *ngIf="flocks() as f">
-              <optgroup *ngFor="let h of f.buildings" [label]="h.name">
+              <optgroup *ngFor="let h of layingHouses()" [label]="h.name">
                 <option *ngFor="let b of h.batches" [value]="b.id">{{ b.code }} · {{ b.current_count }} poules</option>
               </optgroup>
               <option *ngFor="let b of f.unplaced" [value]="b.id">{{ b.code }} · {{ b.current_count }} poules</option>
@@ -242,7 +276,7 @@
         <p class="hint">La somme des calibres et des cassés doit égaler la collecte totale.</p>
       </ng-container>
       <label>Notes <input formControlName="notes" /></label>
-      <button type="submit" class="btn-p" [disabled]="!poultryBatches().length || form.invalid">
+      <button type="submit" class="btn-p" [disabled]="!layers().length || form.invalid">
         Enregistrer la collecte
       </button>
     </form>
@@ -285,26 +319,24 @@
     </form>
   </app-drawer>
 
-  <app-drawer title="Nouveau lot de poules" subtitle="Un lot, un bâtiment, un nombre de têtes" [open]="panel() === 'batch'" (closed)="panel.set('')">
+  <app-drawer title="Nouveau lot" subtitle="Un lot, un enclos, un nombre de têtes" [open]="panel() === 'batch'" (closed)="panel.set('')">
     <form class="drawer-form" [formGroup]="batchForm" (ngSubmit)="createBatch()">
       <p class="error" *ngIf="error()">{{ error() }}</p>
       <label>
-        Bâtiment
+        Enclos
         <select formControlName="building">
           <option value="">Choisir…</option>
-          <option *ngFor="let b of buildings()" [value]="b.id">{{ b.name }}</option>
-          <option [value]="newHouse">+ Nouveau bâtiment</option>
+          <option *ngFor="let b of buildings()" [value]="b.id">{{ b.name }}{{ b.poultry_type_name ? ' · ' + b.poultry_type_name : '' }}</option>
+          <option [value]="newHouse">+ Nouvel enclos</option>
         </select>
       </label>
-      <label *ngIf="batchForm.value.building === newHouse">
-        Nom du bâtiment <input formControlName="house_name" placeholder="Ex. Poulailler 1" />
-      </label>
+      <ng-container *ngIf="batchForm.value.building === newHouse" [ngTemplateOutlet]="houseFields"></ng-container>
       <div class="two">
         <label>Code du lot <input formControlName="code" placeholder="Ex. P-12" /></label>
         <label>Nom <input formControlName="name" placeholder="Ex. Pondeuses rousses" /></label>
       </div>
       <div class="two">
-        <label>Nombre de poules <input type="number" inputmode="numeric" min="1" formControlName="initial_count" /></label>
+        <label>Nombre de têtes <input type="number" inputmode="numeric" min="1" formControlName="initial_count" /></label>
         <label>Arrivées le <input type="date" formControlName="formed_at" /></label>
       </div>
       <label>Origine (facultatif) <input formControlName="origin" placeholder="Couvoir, marché…" /></label>
@@ -314,14 +346,14 @@
 
   <app-drawer
     [title]="selected() ? selected()!.code + ' · ' + selected()!.name : 'Lot'"
-    [subtitle]="selected() ? (selected()!.current_count | number) + ' poules sur ' + (selected()!.initial_count | number) + ' au départ' : ''"
+    [subtitle]="selected() ? (selected()!.current_count | number) + ' têtes sur ' + (selected()!.initial_count | number) + ' au départ' : ''"
     [open]="panel() === 'flock' && !!selected()"
     (closed)="panel.set('')"
   >
     <ng-container *ngIf="selected() as b">
       <form class="drawer-form" *ngIf="canManage()" [formGroup]="moveForm" (ngSubmit)="saveMove(b)">
         <div>
-          <p class="field-title">Mouvement de poules</p>
+          <p class="field-title">Mouvement</p>
           <div class="chips-pick">
             <button
               type="button"
@@ -340,10 +372,10 @@
         <label>Motif (facultatif) <input formControlName="reason" /></label>
         <button type="submit" class="btn-p" [disabled]="moveForm.invalid || busy()">Enregistrer</button>
         <label>
-          Bâtiment
+          Changer d’enclos
           <select [value]="selectedHouse()?.id || ''" (change)="moveTo(b, $any($event.target).value)">
             <option value="" *ngIf="!selectedHouse()">Choisir…</option>
-            <option *ngFor="let h of buildings()" [value]="h.id" [selected]="h.id === selectedHouse()?.id">{{ h.name }}</option>
+            <option *ngFor="let h of buildings()" [value]="h.id" [selected]="h.id === selectedHouse()?.id">{{ h.name }}{{ h.poultry_type_name ? ' · ' + h.poultry_type_name : '' }}</option>
           </select>
         </label>
       </form>
@@ -361,5 +393,57 @@
       </p>
       <button type="button" class="danger" *ngIf="canManage()" (click)="closeFlock(b)">Clôturer ce lot</button>
     </ng-container>
+  </app-drawer>
+
+  <ng-template #houseFields>
+    <ng-container [formGroup]="houseForm">
+      <div class="two">
+        <label>Nom de l’enclos <input formControlName="name" placeholder="Ex. Enclos 1" /></label>
+        <label>Places (facultatif) <input type="number" inputmode="numeric" min="1" formControlName="capacity" /></label>
+      </div>
+      <label>
+        Type d’enclos
+        <select formControlName="type">
+          <option value="">Choisir…</option>
+          <option *ngFor="let t of types()" [value]="t.id">{{ t.name }}</option>
+          <option [value]="newHouse">+ Autre type</option>
+        </select>
+      </label>
+      <ng-container *ngIf="houseForm.value.type === newHouse">
+        <label>Nom du nouveau type <input formControlName="type_name" maxlength="60" placeholder="Ex. Reproducteurs" /></label>
+        <label class="check"><input type="checkbox" formControlName="lays_eggs" /> Ces volailles pondent des œufs</label>
+      </ng-container>
+    </ng-container>
+  </ng-template>
+
+  <app-drawer [title]="houseId() ? 'Modifier l’enclos' : 'Nouvel enclos'" [open]="panel() === 'house'" (closed)="panel.set('')">
+    <form class="drawer-form" (ngSubmit)="saveHouse()" [formGroup]="houseForm">
+      <p class="error" *ngIf="error()">{{ error() }}</p>
+      <ng-container [ngTemplateOutlet]="houseFields"></ng-container>
+      <button type="submit" class="btn-p" [disabled]="busy()">Enregistrer l’enclos</button>
+    </form>
+  </app-drawer>
+
+  <app-drawer
+    title="Types d’enclos"
+    subtitle="La collecte d’œufs est proposée seulement pour les types qui pondent"
+    [open]="panel() === 'types'"
+    (closed)="panel.set('')"
+  >
+    <div class="rw" *ngFor="let t of types()">
+      <span class="rw-main">
+        <strong>{{ t.name }}</strong>
+        <small>{{ t.lays_eggs ? 'Pondent des œufs' : 'Ne pondent pas' }} · {{ t.buildings }} enclos</small>
+      </span>
+      <button type="button" class="link-btn" (click)="openTypes(t)">Modifier</button>
+      <button type="button" class="link-btn" *ngIf="!t.buildings" (click)="removeType(t)">Supprimer</button>
+    </div>
+    <form class="drawer-form" style="margin-top: 1.25rem" [formGroup]="typeForm" (ngSubmit)="saveType()">
+      <p class="error" *ngIf="error()">{{ error() }}</p>
+      <label>{{ typeId() ? 'Nom du type' : 'Ajouter un type' }} <input formControlName="name" maxlength="60" placeholder="Ex. Reproducteurs" /></label>
+      <label class="check"><input type="checkbox" formControlName="lays_eggs" /> Ces volailles pondent des œufs</label>
+      <button type="submit" class="btn-p" [disabled]="typeForm.invalid || busy()">{{ typeId() ? 'Enregistrer' : 'Ajouter le type' }}</button>
+      <button type="button" class="btn-o" *ngIf="typeId()" (click)="openTypes()">Annuler</button>
+    </form>
   </app-drawer>
 </section>

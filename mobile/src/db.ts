@@ -46,6 +46,8 @@ export async function getDb() {
           current_count INTEGER,
           building TEXT,
           building_name TEXT,
+          poultry_type TEXT,
+          lays_eggs TEXT,
           status TEXT,
           updated_at TEXT
         );
@@ -105,6 +107,8 @@ export async function getDb() {
         ['animals_cache', 'species_code'],
         ['batches_cache', 'building'],
         ['batches_cache', 'building_name'],
+        ['batches_cache', 'poultry_type'],
+        ['batches_cache', 'lays_eggs'],
       ]) {
         const cols = await db.getAllAsync<{ name: string }>(`PRAGMA table_info(${table})`);
         if (!cols.some((c) => c.name === column)) {

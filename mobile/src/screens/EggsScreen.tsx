@@ -1,7 +1,16 @@
 import React, { useCallback, useState } from 'react';
 import { Alert } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { createBatch, createFacility, fetchSpecies } from '../api';
+import {
+  createBatch,
+  createFacility,
+  createPoultryType,
+  fetchPoultryTypes,
+  fetchSpecies,
+  FlockBuilding,
+  PoultryType,
+  updateBuilding,
+} from '../api';
 import { Segmented } from '../blocks';
 import {
   ChipRow,
@@ -42,13 +51,14 @@ export function EggsScreen({ route, navigation }: any) {
   return roleCode === 'FARM_MANAGER' ? <PoultryScreen route={route} navigation={navigation} /> : <ProductionView first="eggs" />;
 }
 
-type View = 'houses' | 'collect' | 'new';
+type View = 'houses' | 'collect' | 'new' | 'house';
 
-/** Poules et œufs au même endroit : les bâtiments et leurs lots, puis la collecte. */
+/** Poules et œufs au même endroit : les enclos et leurs lots, puis la collecte. */
 function PoultryScreen({ route, navigation }: any) {
   const params = route?.params;
   const [view, setView] = useState<View>(params?.prefill || params?.collect ? 'collect' : 'houses');
   const [batchId, setBatchId] = useState('');
+  const [house, setHouse] = useState<FlockBuilding>();
 
   // Arrivée par le raccourci « Œufs » ou par un rapport du journal.
   React.useEffect(() => {
@@ -56,10 +66,11 @@ function PoultryScreen({ route, navigation }: any) {
   }, [params?.prefill, params?.collect]);
 
   if (view === 'new') return <NewFlock onDone={() => setView('houses')} />;
+  if (view === 'house') return <HouseForm house={house} onDone={() => setView('houses')} />;
   const tabs = (
     <Segmented
       options={[
-        { key: 'houses', label: 'Poules' },
+        { key: 'houses', label: 'Enclos' },
         { key: 'collect', label: 'Collecte d’œufs' },
       ]}
       value={view}
@@ -82,24 +93,149 @@ function PoultryScreen({ route, navigation }: any) {
           setBatchId(id);
           setView('collect');
         }}
+        onHouse={(h) => {
+          setHouse(h);
+          setView('house');
+        }}
         onOpen={(f, building_name) =>
           navigation.navigate('BatchDetail', {
             batch: { ...f, species_code: 'POULTRY', building_name },
           })
         }
       />
-      <GhostButton label="Nouveau lot de poules" onPress={() => setView('new')} />
+      <Pair>
+        <GhostButton label="Nouveau lot" onPress={() => setView('new')} />
+        <GhostButton
+          label="Nouvel enclos"
+          onPress={() => {
+            setHouse(undefined);
+            setView('house');
+          }}
+        />
+      </Pair>
     </FormPage>
   );
 }
 
-const NEW_HOUSE = 'new';
+/** Valeur « + Nouvel enclos » ou « + Autre type » d'une liste. */
+const NEW = 'new';
 
-/** Un lot, un bâtiment, un nombre de têtes : aucune fiche par poule. */
+/** Nom et type d'un enclos ; le type peut être créé au passage. */
+function useHouse(house?: FlockBuilding) {
+  const [types, setTypes] = useState<PoultryType[]>([]);
+  const [name, setName] = useState(house?.name || '');
+  const [type, setType] = useState(house?.type_id || '');
+  const [typeName, setTypeName] = useState('');
+  const [lays, setLays] = useState('no');
+
+  React.useEffect(() => {
+    void fetchPoultryTypes()
+      .then(setTypes)
+      .catch(() => setTypes([]));
+  }, []);
+
+  const problem = !name.trim()
+    ? 'Donnez un nom à l’enclos.'
+    : !type
+      ? 'Choisissez le type d’enclos.'
+      : type === NEW && !typeName.trim()
+        ? 'Donnez un nom au nouveau type.'
+        : '';
+
+  const save = async () => {
+    let poultry_type = type;
+    if (type === NEW) {
+      const made = await createPoultryType({ name: typeName.trim(), lays_eggs: lays === 'yes' });
+      poultry_type = made.id;
+      // Si l'enclos est refusé, le type existe déjà : on le garde choisi.
+      setTypes((prev) => [...prev, made]);
+      setType(made.id);
+    }
+    if (house) return updateBuilding(house.id, { name: name.trim(), poultry_type });
+    return createFacility('buildings', {
+      code: name.trim().toUpperCase().slice(0, 50),
+      name: name.trim(),
+      building_type: 'POULTRY_HOUSE',
+      poultry_type,
+    });
+  };
+
+  const fields = (
+    <>
+      <TextBox label="Nom de l’enclos" value={name} onChangeText={setName} placeholder="Ex. Enclos 1" />
+      <SelectField
+        label="Type d’enclos"
+        value={type}
+        onChange={setType}
+        options={[
+          ...types.map((t) => ({ key: t.id, label: t.name })),
+          { key: NEW, label: '+ Autre type' },
+        ]}
+      />
+      {type === NEW && (
+        <>
+          <TextBox
+            label="Nom du nouveau type"
+            value={typeName}
+            onChangeText={setTypeName}
+            maxLength={60}
+            placeholder="Ex. Reproducteurs"
+          />
+          <ChipRow
+            label="Ces volailles pondent des œufs ?"
+            options={[
+              { key: 'yes', label: 'Oui' },
+              { key: 'no', label: 'Non' },
+            ]}
+            value={lays}
+            onChange={setLays}
+          />
+        </>
+      )}
+    </>
+  );
+  return { fields, problem, save };
+}
+
+/** Nouvel enclos, ou enclos à renommer ou à changer de type. */
+function HouseForm({ house, onDone }: { house?: FlockBuilding; onDone: () => void }) {
+  const form = useHouse(house);
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    if (form.problem) {
+      Alert.alert('Enclos', form.problem);
+      return;
+    }
+    setBusy(true);
+    try {
+      await form.save();
+      await pullAndCache().catch(() => null);
+      onDone();
+    } catch (e: any) {
+      Alert.alert('Enclos non enregistré', e?.message || 'Vérifiez le réseau, puis réessayez.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <FormPage
+      footer={
+        <Pair>
+          <GhostButton label="Annuler" onPress={onDone} />
+          <PrimaryButton label="Enregistrer" onPress={save} busy={busy} />
+        </Pair>
+      }
+    >
+      {form.fields}
+    </FormPage>
+  );
+}
+
+/** Un lot, un enclos, un nombre de têtes : aucune fiche par poule. */
 function NewFlock({ onDone }: { onDone: () => void }) {
   const [houses, setHouses] = useState<{ id: string; name: string }[]>([]);
   const [house, setHouse] = useState('');
-  const [houseName, setHouseName] = useState('');
+  const form = useHouse();
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
   const [count, setCount] = useState('');
@@ -108,31 +244,28 @@ function NewFlock({ onDone }: { onDone: () => void }) {
   React.useEffect(() => {
     void getCachedBuildings().then((list) => {
       setHouses(list);
-      if (list.length < 2) setHouse(list[0]?.id || NEW_HOUSE);
+      if (list.length < 2) setHouse(list[0]?.id || NEW);
     });
   }, []);
 
   const save = async () => {
     const heads = Number(count);
-    if (!house || (house === NEW_HOUSE && !houseName.trim())) {
-      Alert.alert('Bâtiment', 'Indiquez le bâtiment où sont les poules.');
+    const problem = !house ? 'Indiquez l’enclos où va ce lot.' : house === NEW ? form.problem : '';
+    if (problem) {
+      Alert.alert('Enclos', problem);
       return;
     }
     if (!code.trim() || !heads) {
-      Alert.alert('Champs manquants', 'Le code du lot et le nombre de poules sont obligatoires.');
+      Alert.alert('Champs manquants', 'Le code du lot et le nombre de têtes sont obligatoires.');
       return;
     }
     setBusy(true);
     try {
       let building = house;
-      if (house === NEW_HOUSE) {
-        const made = await createFacility('buildings', {
-          code: houseName.trim().toUpperCase().slice(0, 50),
-          name: houseName.trim(),
-          building_type: 'POULTRY_HOUSE',
-        });
+      if (house === NEW) {
+        const made = await form.save();
         building = made.id;
-        // Si le lot est refusé, le bâtiment existe déjà : on le garde choisi.
+        // Si le lot est refusé, l'enclos existe déjà : on le garde choisi.
         setHouses((prev) => [...prev, made]);
         setHouse(made.id);
       }
@@ -164,26 +297,19 @@ function NewFlock({ onDone }: { onDone: () => void }) {
       }
     >
       <SelectField
-        label="Bâtiment"
+        label="Enclos"
         value={house}
         onChange={setHouse}
         options={[
           ...houses.map((h) => ({ key: h.id, label: h.name })),
-          { key: NEW_HOUSE, label: '+ Nouveau bâtiment' },
+          { key: NEW, label: '+ Nouvel enclos' },
         ]}
       />
-      {house === NEW_HOUSE && (
-        <TextBox
-          label="Nom du bâtiment"
-          value={houseName}
-          onChangeText={setHouseName}
-          placeholder="Ex. Poulailler 1"
-        />
-      )}
+      {house === NEW && form.fields}
       <Pair>
         <TextBox label="Code du lot" value={code} onChangeText={setCode} placeholder="Ex. P-12" />
         <TextBox
-          label="Nombre de poules"
+          label="Nombre de têtes"
           value={count}
           onChangeText={(t) => setCount(t.replace(/\D/g, ''))}
           keyboardType="number-pad"
@@ -225,7 +351,7 @@ function EggsForm({ route, navigation, tabs, first }: any) {
   useFocusEffect(
     useCallback(() => {
       (async () => {
-        const b = await getCachedBatches('POULTRY');
+        const b = (await getCachedBatches('POULTRY')).filter((x) => x.lays_eggs !== '0');
         setBatches(b);
         setEggsPerTray(await getEggsPerTray());
         setBatchId((prev) => prev || (b[0]?.id ?? ''));
@@ -302,14 +428,14 @@ function EggsForm({ route, navigation, tabs, first }: any) {
     >
       {tabs}
       <SelectField
-        label="Lot et bâtiment"
+        label="Lot et enclos"
         value={batchId}
         onChange={setBatchId}
         options={batches.map((b) => ({
           key: b.id,
           label: flockLabel(b),
         }))}
-        empty="Aucun lot de poules. Synchronisez d’abord."
+        empty="Aucun lot de pondeuses. Synchronisez d’abord."
       />
       <Stepper
         label="Œufs ramassés"

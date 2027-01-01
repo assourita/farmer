@@ -113,7 +113,7 @@ export function BatchDetailScreen({ navigation, route }: any) {
           {
             label: 'Effectif',
             value: batch.current_count,
-            hint: poultry ? 'poules' : SPECIES[batch.species_code] || 'têtes',
+            hint: poultry ? 'têtes' : SPECIES[batch.species_code] || 'têtes',
           },
         ]}
       />
@@ -122,7 +122,7 @@ export function BatchDetailScreen({ navigation, route }: any) {
         options={EVENT_TYPES.filter((t) => !poultry || t.key !== 'BIRTH')}
        value={eventType} onChange={setEventType} />
       <Stepper
-        label={poultry ? 'Nombre de poules' : 'Nombre de têtes'}
+        label="Nombre de têtes"
         value={quantity}
         onChange={setQuantity}
         min={1}

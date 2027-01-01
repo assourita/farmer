@@ -463,10 +463,14 @@ def flocks_overview(*, farm, days: int = 7) -> dict:
     for batch in batches:
         by_building.setdefault(batch.building_id, []).append(flock(batch))
 
-    from apps.facilities.models import Building
+    from apps.facilities.models import Building, PoultryType
 
     buildings = []
-    for b in Building.objects.filter(farm=farm).order_by("code"):
+    for b in (
+        Building.objects.filter(farm=farm)
+        .select_related("poultry_type")
+        .order_by("poultry_type__position", "poultry_type__name", "code")
+    ):
         rows = by_building.pop(b.id, [])
         if not rows and not (
             b.is_active and b.building_type == Building.BuildingType.POULTRY_HOUSE
@@ -478,6 +482,10 @@ def flocks_overview(*, farm, days: int = 7) -> dict:
                 "code": b.code,
                 "name": b.name,
                 "capacity": b.capacity,
+                "type_id": str(b.poultry_type_id) if b.poultry_type_id else None,
+                "type_name": b.poultry_type.name if b.poultry_type_id else "",
+                # Sans type choisi, la collecte reste possible.
+                "lays_eggs": b.poultry_type.lays_eggs if b.poultry_type_id else True,
                 "heads": sum(r["current_count"] for r in rows),
                 "batches": rows,
             }
@@ -489,6 +497,18 @@ def flocks_overview(*, farm, days: int = 7) -> dict:
         "eggs_per_tray": ept,
         "heads": sum(r["current_count"] for r in flocks + unplaced),
         "deaths": sum(r["deaths"] for r in flocks + unplaced),
+        "types": [
+            {
+                "id": str(t.id),
+                "name": t.name,
+                "lays_eggs": t.lays_eggs,
+                "heads": sum(
+                    b["heads"] for b in buildings if b["type_id"] == str(t.id)
+                ),
+                "buildings": sum(1 for b in buildings if b["type_id"] == str(t.id)),
+            }
+            for t in PoultryType.objects.filter(farm=farm)
+        ],
         "buildings": buildings,
         "unplaced": unplaced,
     }

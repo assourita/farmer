@@ -3,7 +3,7 @@ from rest_framework import serializers
 from apps.common.api import assert_same_farm
 from apps.species.models import Species
 
-from .models import Building, Enclosure, FacilityZone
+from .models import Building, Enclosure, FacilityZone, PoultryType
 
 
 class FacilityZoneSerializer(serializers.ModelSerializer):
@@ -21,8 +21,29 @@ class FacilityZoneSerializer(serializers.ModelSerializer):
         read_only_fields = ("id", "created_at", "updated_at")
 
 
+class PoultryTypeSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = PoultryType
+        fields = ("id", "name", "lays_eggs")
+        read_only_fields = ("id",)
+
+    def validate_name(self, value):
+        value = " ".join(value.split())
+        same = PoultryType.objects.filter(
+            farm=self.context["farm"], name__iexact=value
+        )
+        if self.instance:
+            same = same.exclude(pk=self.instance.pk)
+        if same.exists():
+            raise serializers.ValidationError("Ce type existe déjà.")
+        return value
+
+
 class BuildingSerializer(serializers.ModelSerializer):
     zone_name = serializers.CharField(source="zone.name", read_only=True, default=None)
+    poultry_type_name = serializers.CharField(
+        source="poultry_type.name", read_only=True, default=None
+    )
 
     class Meta:
         model = Building
@@ -33,6 +54,8 @@ class BuildingSerializer(serializers.ModelSerializer):
             "code",
             "name",
             "building_type",
+            "poultry_type",
+            "poultry_type_name",
             "capacity",
             "condition",
             "responsible",
@@ -47,6 +70,7 @@ class BuildingSerializer(serializers.ModelSerializer):
         farm = self.context["farm"]
         zone = attrs.get("zone") or getattr(self.instance, "zone", None)
         assert_same_farm(zone, farm=farm)
+        assert_same_farm(attrs.get("poultry_type"), farm=farm)
         return attrs
 
 

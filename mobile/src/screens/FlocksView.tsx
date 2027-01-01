@@ -1,16 +1,25 @@
 import React, { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { fetchFlocks, Flock, FlockBuilding } from '../api';
+import { fetchFlocks, Flock, FlockBuilding, PoultryType } from '../api';
 import { KpiGrid, ListCard } from '../blocks';
-import { GrowBar } from '../motion';
+import { ChipRow } from '../form';
+import { GrowBar, Tap } from '../motion';
 import { getCachedBatches, getCachedBuildings } from '../sync';
 import { colors } from '../theme';
 import { GhostButton, PrimaryButton } from '../ui';
 
-type Data = { heads: number; deaths: number | null; buildings: FlockBuilding[]; unplaced: Flock[] };
+type Data = {
+  heads: number;
+  deaths: number | null;
+  types: (PoultryType & { heads: number })[];
+  buildings: FlockBuilding[]; unplaced: Flock[];
+};
 
-/** Sans réseau : lots et bâtiments du téléphone, sans la ponte ni les morts. */
+const ALL = 'all';
+const NO_TYPE = 'none';
+
+/** Sans réseau : lots et enclos du téléphone, sans la ponte ni les morts. */
 async function fromCache(): Promise<Data> {
   const [lots, houses] = await Promise.all([getCachedBatches('POULTRY'), getCachedBuildings()]);
   const names = new Map(houses.map((h) => [h.id, h.name]));
@@ -30,29 +39,44 @@ async function fromCache(): Promise<Data> {
   return {
     heads: sum(lots.map(flock)),
     deaths: null,
+    types: [],
     buildings: [...names].map(([id, name]) => {
       const batches = lots.filter((b) => b.building === id).map(flock);
-      return { id, name, capacity: null, heads: sum(batches), batches };
+      const first = lots.find((b) => b.building === id);
+      return {
+        id,
+        name,
+        type_id: null,
+        type_name: first?.poultry_type || '',
+        lays_eggs: first?.lays_eggs !== '0',
+        capacity: null,
+        heads: sum(batches),
+        batches,
+      };
     }),
     unplaced: lots.filter((b) => !b.building).map(flock),
   };
 }
 
-/** Les poules par bâtiment et par lot, avec leur ponte. Jamais une poule seule. */
+/** Les volailles par enclos et par lot, avec leur ponte. Jamais une poule seule. */
 export function FlocksView({
   days,
   kpis,
   onCollect,
   onOpen,
+  onHouse,
 }: {
   days: string;
-  /** Affiche l'effectif et les morts au-dessus des bâtiments. */
+  /** Affiche l'effectif et les morts au-dessus des enclos. */
   kpis?: boolean;
   onCollect?: (id: string) => void;
   onOpen?: (flock: Flock, building?: string) => void;
+  /** Modifier un enclos ou son type. */
+  onHouse?: (house: FlockBuilding) => void;
 }) {
   const [data, setData] = useState<Data | null>(null);
   const [live, setLive] = useState(false);
+  const [type, setType] = useState(ALL);
 
   useFocusEffect(
     useCallback(() => {
@@ -78,7 +102,10 @@ export function FlocksView({
   const nb = (n: number) => Number(n || 0).toLocaleString('fr-FR');
   const lots = data.buildings.reduce((n, b) => n + b.batches.length, data.unplaced.length);
 
-  const flock = (f: Flock, building?: string) => (
+  const untyped = data.buildings.filter((b) => !b.type_id).length;
+  const houses = data.buildings.filter((b) => type === ALL || (b.type_id || NO_TYPE) === type);
+
+  const flock = (f: Flock, building?: string, lays = true) => (
     <View key={f.id} style={styles.flock}>
       <View style={styles.row}>
         <View style={styles.flex}>
@@ -89,15 +116,17 @@ export function FlocksView({
         </View>
         <View style={styles.headsBox}>
           <Text style={styles.heads}>{nb(f.current_count)}</Text>
-          <Text style={styles.sub}>poules</Text>
+          <Text style={styles.sub}>{lays ? 'poules' : 'têtes'}</Text>
         </View>
       </View>
       {live && (
         <View style={styles.row}>
           {(
             [
+              ...(lays ? [
               ['Ponte', f.lay_rate_pct != null ? `${Math.round(f.lay_rate_pct)} %` : '—', f.lay_rate_pct != null && f.lay_rate_pct < 70],
               ['Aujourd’hui', f.collected_today ? `${nb(f.eggs_today)} œufs` : 'à saisir', false],
+              ] : []),
               ['Morts', nb(f.deaths), f.deaths > 0],
             ] as [string, string, boolean][]
           ).map(([label, value, bad]) => (
@@ -110,7 +139,7 @@ export function FlocksView({
       )}
       {(onCollect || onOpen) && (
         <View style={styles.row}>
-          {!!onCollect && (
+          {lays && !!onCollect && (
             <View style={styles.flex}>
               <PrimaryButton label="Collecte" onPress={() => onCollect(f.id)} />
             </View>
@@ -130,7 +159,7 @@ export function FlocksView({
       {kpis && (
         <KpiGrid
           items={[
-            { label: 'Poules', value: nb(data.heads), hint: `${lots} lot${lots > 1 ? 's' : ''}` },
+            { label: 'Volailles', value: nb(data.heads), hint: `${lots} lot${lots > 1 ? 's' : ''}` },
             {
               label: 'Morts',
               value: live && data.deaths != null ? nb(data.deaths) : '—',
@@ -140,13 +169,33 @@ export function FlocksView({
           ]}
         />
       )}
-      {data.buildings.map((b) => (
+      {data.types.length > 0 && (
+        <ChipRow
+          value={type}
+          onChange={setType}
+          options={[
+            { key: ALL, label: 'Tous' },
+            ...data.types.map((t) => ({ key: t.id, label: `${t.name} ${nb(t.heads)}` })),
+            ...(untyped ? [{ key: NO_TYPE, label: `Sans type ${untyped}` }] : []),
+          ]}
+        />
+      )}
+      {houses.map((b) => (
         <View key={b.id} style={styles.house}>
           <View style={styles.row}>
-            <Text style={[styles.title, styles.flex]}>{b.name}</Text>
+            <View style={styles.flex}>
+              <Text style={styles.title}>{b.name}</Text>
+              {live && onHouse ? (
+                <Tap accessibilityRole="button" hitSlop={10} onPress={() => onHouse(b)}>
+                  <Text style={styles.kind}>{b.type_name ? `${b.type_name} · Modifier` : 'Choisir le type'}</Text>
+                </Tap>
+              ) : (
+                !!b.type_name && <Text style={styles.sub}>{b.type_name}</Text>
+              )}
+            </View>
             <Text style={styles.sub}>
               {nb(b.heads)}
-              {b.capacity ? ` / ${nb(b.capacity)} places` : ' poules'}
+              {b.capacity ? ` / ${nb(b.capacity)} places` : ' têtes'}
             </Text>
           </View>
           {!!b.capacity && (
@@ -160,18 +209,18 @@ export function FlocksView({
               />
             </View>
           )}
-          {b.batches.map((f) => flock(f, b.name))}
-          {!b.batches.length && <Text style={styles.sub}>Bâtiment vide.</Text>}
+          {b.batches.map((f) => flock(f, b.name, b.lays_eggs))}
+          {!b.batches.length && <Text style={styles.sub}>Enclos vide.</Text>}
         </View>
       ))}
-      {data.unplaced.length > 0 && (
+      {type === ALL && data.unplaced.length > 0 && (
         <View style={styles.house}>
-          <Text style={styles.title}>Sans bâtiment</Text>
+          <Text style={styles.title}>Sans enclos</Text>
           {data.unplaced.map((f) => flock(f))}
         </View>
       )}
-      {!data.buildings.length && !data.unplaced.length && (
-        <ListCard empty="Aucun lot de poules pour l’instant." />
+      {!houses.length && (type !== ALL || !data.unplaced.length) && (
+        <ListCard empty={type === ALL ? 'Aucun enclos pour l’instant.' : 'Aucun enclos de ce type.'} />
       )}
     </>
   );
@@ -185,6 +234,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   code: { fontSize: 15, fontWeight: '700', color: colors.ink },
   sub: { fontSize: 12.5, color: colors.muted },
+  kind: { fontSize: 13, fontWeight: '700', color: colors.accent, marginTop: 2 },
   headsBox: { alignItems: 'flex-end' },
   heads: { fontSize: 24, fontWeight: '800', color: colors.ink, letterSpacing: -0.6 },
   stat: { fontSize: 15, fontWeight: '700', color: colors.ink, marginTop: 1 },

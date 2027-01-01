@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.db import models
+from django.db.models.functions import Lower
 
 from apps.common.models import TimeStampedModel, UUIDModel
 
@@ -23,6 +24,44 @@ class FacilityZone(UUIDModel, TimeStampedModel):
 
     def __str__(self) -> str:
         return f"{self.code} — {self.name}"
+
+
+class PoultryType(UUIDModel, TimeStampedModel):
+    """Type d'enclos pour les volailles ; chaque ferme complète sa liste."""
+
+    # (nom, pond des œufs) : les types donnés à chaque nouvelle ferme.
+    DEFAULTS = (
+        ("Jeunes poulets", False),
+        ("Pondeuses", True),
+        ("Poulets de chair", False),
+    )
+
+    farm = models.ForeignKey(
+        "farms.Farm", on_delete=models.CASCADE, related_name="poultry_types"
+    )
+    name = models.CharField(max_length=60)
+    lays_eggs = models.BooleanField(
+        default=False, help_text="Ces volailles pondent : la collecte est proposée."
+    )
+    position = models.PositiveSmallIntegerField(default=100)
+
+    class Meta:
+        ordering = ["position", "name"]
+        constraints = [
+            models.UniqueConstraint(
+                "farm", Lower("name"), name="uniq_poultry_type_name_per_farm"
+            ),
+        ]
+
+    @classmethod
+    def create_defaults(cls, farm):
+        for i, (name, lays) in enumerate(cls.DEFAULTS, start=1):
+            cls.objects.get_or_create(
+                farm=farm, name=name, defaults={"lays_eggs": lays, "position": i}
+            )
+
+    def __str__(self) -> str:
+        return self.name
 
 
 class Building(UUIDModel, TimeStampedModel):
@@ -53,6 +92,13 @@ class Building(UUIDModel, TimeStampedModel):
     name = models.CharField(max_length=150)
     building_type = models.CharField(
         max_length=30, choices=BuildingType.choices, default=BuildingType.OTHER
+    )
+    poultry_type = models.ForeignKey(
+        PoultryType,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="buildings",
     )
     capacity = models.PositiveIntegerField(null=True, blank=True)
     condition = models.CharField(

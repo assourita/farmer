@@ -83,7 +83,7 @@ export function AnimalsScreen({ navigation }: any) {
     >
       <Banner
         icon="egg"
-        text="Les poules se suivent par lot et par bâtiment."
+        text="Les poules se suivent par lot et par enclos."
         action="Ouvrir"
         onPress={() => navigation.navigate('Main', { screen: 'Eggs' }, { pop: true })}
       />

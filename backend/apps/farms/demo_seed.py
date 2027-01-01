@@ -223,7 +223,9 @@ def seed_demo_platform(
         },
     )
     # Plan de la ferme (carte) : une zone volailles, une zone ruminants.
-    from apps.facilities.models import Building, Enclosure, FacilityZone
+    from apps.facilities.models import Building, Enclosure, FacilityZone, PoultryType
+
+    types = {t.name: t for t in PoultryType.objects.filter(farm=farm)}
 
     zone_v, _ = FacilityZone.objects.update_or_create(
         farm=farm, code="Z-VOL", defaults={"name": "Zone volailles"}
@@ -234,11 +236,13 @@ def seed_demo_platform(
     house, _ = Building.objects.update_or_create(
         farm=farm, code="BAT-A",
         defaults={"name": "Bâtiment A", "zone": zone_v, "capacity": 600,
+                  "poultry_type": types.get("Pondeuses"),
                   "building_type": Building.BuildingType.POULTRY_HOUSE},
     )
     Building.objects.update_or_create(
         farm=farm, code="BAT-B",
         defaults={"name": "Bâtiment B", "zone": zone_v, "capacity": 600,
+                  "poultry_type": types.get("Jeunes poulets"),
                   "building_type": Building.BuildingType.POULTRY_HOUSE,
                   "condition": Building.Condition.UNDER_REPAIR},
     )

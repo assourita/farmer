@@ -13,6 +13,7 @@ import {
   EggCollection,
   EggKpi,
   FlocksOverview,
+  PoultryType,
   EggTodaySummary,
   MilkCollection,
   MilkKpi,
@@ -283,6 +284,21 @@ export class FarmApiService {
 
   createBuilding(payload: Record<string, unknown>) {
     return this.http.post<FacilityBuilding>(`${this.api}/facilities/buildings/`, payload);
+  }
+
+  updateBuilding(id: string, payload: Record<string, unknown>) {
+    return this.http.patch<FacilityBuilding>(`${this.api}/facilities/buildings/${id}/`, payload);
+  }
+
+  savePoultryType(payload: Partial<PoultryType>, id = '') {
+    const url = `${this.api}/facilities/poultry-types/`;
+    return id
+      ? this.http.patch<PoultryType>(`${url}${id}/`, payload)
+      : this.http.post<PoultryType>(url, payload);
+  }
+
+  deletePoultryType(id: string) {
+    return this.http.delete<void>(`${this.api}/facilities/poultry-types/${id}/`);
   }
 
   listBuildings(buildingType = '') {

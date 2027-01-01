@@ -109,8 +109,8 @@ export async function pullAndCache() {
   for (const b of data.batches || []) {
     await db.runAsync(
       `INSERT OR REPLACE INTO batches_cache
-        (id, farm_id, code, name, species_code, current_count, building, building_name, status, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        (id, farm_id, code, name, species_code, current_count, building, building_name, poultry_type, lays_eggs, status, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       b.id,
       farmId,
       b.code ?? '',
@@ -119,6 +119,8 @@ export async function pullAndCache() {
       Number(b.current_count) || 0,
       b.building ?? '',
       b.building_name ?? '',
+      b.poultry_type ?? '',
+      b.lays_eggs === false ? '0' : '1',
       b.status ?? '',
       b.updated_at ?? ''
     );
@@ -367,6 +369,10 @@ export type CachedBatch = {
   /** Bâtiment du lot, vide s'il n'est pas encore placé. */
   building: string | null;
   building_name: string | null;
+  /** Type d'enclos : jeunes, pondeuses, chair… */
+  poultry_type: string | null;
+  /** « 0 » quand les volailles de cet enclos ne pondent pas. */
+  lays_eggs: string | null;
   status: string;
 };
 

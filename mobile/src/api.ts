@@ -300,9 +300,14 @@ export type Flock = {
   collected_today: boolean;
   lay_rate_pct: number | null;
 };
+/** Type d'enclos : jeunes, pondeuses, chair, ou ajouté par la ferme. */
+export type PoultryType = { id: string; name: string; lays_eggs: boolean };
 export type FlockBuilding = {
   id: string;
   name: string;
+  type_id: string | null;
+  type_name: string;
+  lays_eggs: boolean;
   capacity: number | null;
   heads: number;
   batches: Flock[];
@@ -312,11 +317,24 @@ export type FlockBuilding = {
 export async function fetchFlocks(days: string): Promise<{
   heads: number;
   deaths: number;
+  types: (PoultryType & { heads: number })[];
   buildings: FlockBuilding[];
   unplaced: Flock[];
 } | null> {
   const res = await apiFetch(`/eggs/flocks/?days=${days}`);
   return res.ok ? res.json() : null;
+}
+
+export async function fetchPoultryTypes(): Promise<PoultryType[]> {
+  return fetchList('/facilities/poultry-types/', 'Types d’enclos indisponibles');
+}
+
+export async function createPoultryType(payload: { name: string; lays_eggs: boolean }) {
+  return send('/facilities/poultry-types/', 'POST', payload, 'Type refusé. Il existe peut-être déjà.');
+}
+
+export async function updateBuilding(id: string, payload: Record<string, unknown>) {
+  return send(`/facilities/buildings/${id}/`, 'PATCH', payload, 'Enclos refusé');
 }
 
 export async function createBatch(payload: Record<string, unknown>) {

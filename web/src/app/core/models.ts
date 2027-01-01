@@ -525,7 +525,17 @@ export interface Flock {
   lay_rate_pct: number | null;
 }
 
+/** Type d'enclos pour les volailles : jeunes, pondeuses, chair, ou ajouté par la ferme. */
+export interface PoultryType {
+  id: string;
+  name: string;
+  lays_eggs: boolean;
+}
+
 export interface FlockBuilding {
+  type_id: string | null;
+  type_name: string;
+  lays_eggs: boolean;
   id: string;
   code: string;
   name: string;
@@ -539,6 +549,7 @@ export interface FlocksOverview {
   eggs_per_tray: number;
   heads: number;
   deaths: number;
+  types: (PoultryType & { heads: number; buildings: number })[];
   buildings: FlockBuilding[];
   unplaced: Flock[];
 }
@@ -637,6 +648,9 @@ export interface FacilityBuilding {
   code: string;
   name: string;
   building_type: string;
+  poultry_type?: string | null;
+  poultry_type_name?: string | null;
+  capacity?: number | null;
   is_active?: boolean;
 }
 

@@ -1658,7 +1658,8 @@ a.rw-main {
       background: var(--surface-2);
     }
 
-    &.active {
+    &.active,
+    &.active:hover:not(:disabled) {
       border-color: var(--accent);
       background: var(--btn);
       color: var(--on-btn);
