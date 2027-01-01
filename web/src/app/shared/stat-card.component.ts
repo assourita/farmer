@@ -61,8 +61,8 @@ import { IconComponent } from './icon.component';
         border-radius: 0.5rem;
         display: grid;
         place-items: center;
-        background: var(--green-soft);
-        color: var(--green-primary);
+        background: var(--sand);
+        color: var(--accent);
       }
       .stat-card.warn .stat-icon {
         background: var(--warn-soft);

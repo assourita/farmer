@@ -121,7 +121,7 @@ export function SalesScreen({ navigation, route }: any) {
     <FormPage
       busy={busy}
       onRefresh={refresh}
-      footer={
+      action={
         SELLS.has(roleCode) ? (
           <PrimaryButton
             label="Nouveau devis"

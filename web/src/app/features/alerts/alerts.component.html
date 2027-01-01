@@ -28,7 +28,7 @@
   </nav>
 
   <div class="table-wrap">
-    <table class="dt">
+    <table class="stack dt">
       <thead>
         <tr>
           <th>Niveau</th>
@@ -41,11 +41,11 @@
       </thead>
       <tbody>
         <tr *ngFor="let a of rows()">
-          <td><span [class]="'badge ' + levelTone(a.level)">{{ levelLabel(a.level) }}</span></td>
-          <td class="wrap">{{ a.title }}</td>
-          <td class="wrap">{{ a.detail }}</td>
-          <td>{{ a.owner }}</td>
-          <td>{{ a.since ? (a.since | date: 'dd/MM') : '—' }}</td>
+          <td data-label="Niveau"><span [class]="'badge ' + levelTone(a.level)">{{ levelLabel(a.level) }}</span></td>
+          <td data-label="Alerte" class="wrap">{{ a.title }}</td>
+          <td data-label="Détail" class="wrap">{{ a.detail }}</td>
+          <td data-label="Responsable">{{ a.owner }}</td>
+          <td data-label="Depuis">{{ a.since ? (a.since | date: 'dd/MM') : '—' }}</td>
           <td>
             <a class="act" [routerLink]="a.link" [queryParams]="a.queryParams || null">{{ a.action }}</a>
           </td>

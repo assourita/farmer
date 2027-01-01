@@ -189,12 +189,14 @@ export function BackupsScreen() {
                   value={label}
                   onChangeText={setLabel}
                 />
-                <PrimaryButton
-                  label={busy ? '…' : '+ Créer un backup'}
-                  onPress={create}
-                  disabled={!online || busy}
-                  busy={busy}
-                />
+                <View style={{ marginVertical: 12 }}>
+                  <PrimaryButton
+                    label={busy ? '…' : '+ Créer un backup'}
+                    onPress={create}
+                    disabled={!online || busy}
+                    busy={busy}
+                  />
+                </View>
                 <View style={{ height: 12 }} />
               </>
             )}

@@ -124,7 +124,7 @@ export function TreasuryScreen({ navigation }: any) {
       )}
       <Pair>
         {!readOnly && (
-          <PrimaryButton
+          <GhostButton
             label="Transfert"
             onPress={() => navigation.navigate('Transfer', { accounts })}
             disabled={!online || accounts.length < 2}
@@ -150,7 +150,7 @@ export function TreasuryScreen({ navigation }: any) {
                 .filter(Boolean)
                 .join(' · ')}
               value={`${isIn ? '+' : '−'}${formatFcfa(p.amount_xof)}`}
-              valueColor={isIn ? colors.greenSecondary : colors.danger}
+              valueColor={isIn ? colors.success : colors.danger}
             />
           );
         })}
@@ -168,7 +168,7 @@ export function TreasuryScreen({ navigation }: any) {
 
 /** Déplacement d'argent entre deux comptes de la ferme. */
 export function TransferScreen({ navigation, route }: any) {
-  const accounts: any[] = route.params.accounts;
+  const accounts: any[] = route.params?.accounts ?? [];
   const [fromId, setFromId] = useState(accounts[0]?.id ?? '');
   const [toId, setToId] = useState(accounts[1]?.id ?? '');
   const [amount, setAmount] = useState('');
@@ -251,7 +251,7 @@ export function TransferScreen({ navigation, route }: any) {
 
 /** Dépense préparée par le gérant ; l’argent sort après l’accord du propriétaire. */
 export function ExpenseScreen({ navigation, route }: any) {
-  const accounts: any[] = route.params.accounts;
+  const accounts: any[] = route.params?.accounts ?? [];
   const [accountId, setAccountId] = useState(accounts[0]?.id || '');
   const [amount, setAmount] = useState('');
   const [notes, setNotes] = useState('');

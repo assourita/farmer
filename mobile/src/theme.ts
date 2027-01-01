@@ -1,57 +1,68 @@
-/** Couleurs et tailles des maquettes (docs/maquettes). */
+/** Palette « sable et encre » : neutres chauds, noir doux, une touche de bronze. */
 
 export const colors = {
-  greenDeep: '#0F3D22',
-  greenHeader: '#14532D',
-  greenPrimary: '#166534',
-  greenSecondary: '#15803D',
-  greenSoft: '#DCFCE7',
-  greenMist: '#F0FDF4',
-  bg: '#F4F6F4',
-  bgWarm: '#EEF1EE',
+  /** Fond des boutons principaux et des choix actifs. */
+  primary: '#211F1B',
+  /** Icônes, liens et repères. */
+  accent: '#85602F',
+  /** Accent lisible sur fond sombre. */
+  gold: '#E3C79C',
+  /** Aplat bronze, assez foncé pour un texte blanc. */
+  bronze: '#85602F',
+  charcoal: '#1F1D19',
+  night: '#1A1815',
+  sand: '#EFE6D8',
+  mist: '#F7F2EA',
+  bg: '#F5F2EC',
+  bgWarm: '#ECE7DE',
   surface: '#FFFFFF',
   surfaceElevated: '#FFFFFF',
-  ink: '#17251C',
-  inkSoft: '#2A3A30',
-  muted: '#5F6B63',
-  line: '#E3E8E3',
-  inputLine: '#D9E0DA',
-  lineSoft: '#E3E8E3',
-  warn: '#D97706',
-  /** Ocre des boutons : assez foncé pour un texte blanc lisible. */
-  ochreFill: '#B45309',
-  warnSoft: '#FEF3C7',
-  danger: '#DC2626',
-  dangerSoft: '#FEE2E2',
-  info: '#2563EB',
-  infoSoft: '#DBEAFE',
-  overlay: 'rgba(8, 20, 12, 0.55)',
+  ink: '#211F1B',
+  inkSoft: '#3D3932',
+  muted: '#6B655B',
+  line: '#E8E2D7',
+  inputLine: '#DCD4C6',
+  lineSoft: '#EEE9DF',
+  track: '#EAE4D9',
+  success: '#3C7350',
+  successSoft: '#E3EEE4',
+  successInk: '#285239',
+  warn: '#C77A1B',
+  warnSoft: '#FAEBD0',
+  warnInk: '#82480B',
+  danger: '#B8382E',
+  dangerSoft: '#F9E3DF',
+  dangerInk: '#8C2A22',
+  info: '#45617A',
+  infoSoft: '#E4EAEF',
+  infoInk: '#334B60',
+  overlay: 'rgba(20, 18, 15, 0.55)',
   white: '#FFFFFF',
-  onHeaderMuted: '#BFE3C9',
-  iconMuted: '#6B776F',
-  tabIdle: '#6B776F',
+  onHeaderMuted: '#C9BFAF',
+  iconMuted: '#7A7469',
+  tabIdle: '#7A7469',
 };
 
-/** Libellés par rôle. Même vert pour tous : seul l’avatar change de couleur. */
+/** Libellés par rôle. Mêmes couleurs pour tous : seul l’avatar change de couleur. */
 export const roleThemes: Record<
   string,
   { accent: string; soft: string; label: string; tagline: string }
 > = {
   FARM_MANAGER: {
-    accent: colors.greenPrimary,
-    soft: colors.greenSoft,
+    accent: colors.charcoal,
+    soft: colors.sand,
     label: 'Pilotage',
     tagline: 'Gérer la ferme au quotidien',
   },
   COURIER: {
-    accent: colors.greenPrimary,
-    soft: colors.greenSoft,
+    accent: colors.charcoal,
+    soft: colors.sand,
     label: 'Coursier',
     tagline: 'Enlever · livrer · confirmer',
   },
   OWNER: {
-    accent: colors.greenPrimary,
-    soft: colors.greenSoft,
+    accent: colors.charcoal,
+    soft: colors.sand,
     label: 'Propriétaire',
     tagline: 'Superviser · décider · approuver',
   },
@@ -62,9 +73,9 @@ export function themeForRole(code?: string | null) {
 }
 
 const roleAvatars: Record<string, { bg: string; fg: string }> = {
-  OWNER: { bg: '#DDD6FE', fg: '#5B21B6' },
-  FARM_MANAGER: { bg: '#FCD34D', fg: '#78350F' },
-  COURIER: { bg: '#BAE6FD', fg: '#075985' },
+  OWNER: { bg: '#211F1B', fg: '#E3C79C' },
+  FARM_MANAGER: { bg: '#E3C79C', fg: '#3A2A12' },
+  COURIER: { bg: '#CBD6DF', fg: '#263B4D' },
 };
 
 export function avatarForRole(code?: string | null) {
@@ -82,25 +93,25 @@ export const spacing = {
 };
 
 export const radius = {
-  sm: 10,
-  md: 14,
-  lg: 18,
-  xl: 24,
+  sm: 12,
+  md: 16,
+  lg: 20,
+  xl: 26,
   pill: 999,
 };
 
 export const shadow = {
   card: {
-    shadowColor: '#0F3D22',
+    shadowColor: '#3A2F1E',
     shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.06,
+    shadowOpacity: 0.1,
     shadowRadius: 16,
     elevation: 3,
   },
   soft: {
-    shadowColor: '#0F3D22',
+    shadowColor: '#3A2F1E',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
+    shadowOpacity: 0.05,
     shadowRadius: 8,
     elevation: 1,
   },

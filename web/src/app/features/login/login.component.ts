@@ -8,12 +8,13 @@ import { TwoFactorChallenge } from '../../core/models';
 import { HttpErrorResponse } from '@angular/common/http';
 import { apiErrorMessage } from '../../core/api-errors';
 import { AuthService, safeNextUrl } from '../../core/auth.service';
+import { IconComponent } from '../../shared/icon.component';
 import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, NgIf],
+  imports: [ReactiveFormsModule, RouterLink, NgIf, IconComponent],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss',
 })
@@ -26,6 +27,7 @@ export class LoginComponent {
   /** Comptes d'essai : visibles seulement sur un poste de développement. */
   readonly showDemo = !environment.production;
   readonly slow = signal(false);
+  readonly showPassword = signal(false);
 
   readonly error = signal('');
   readonly loading = signal(false);

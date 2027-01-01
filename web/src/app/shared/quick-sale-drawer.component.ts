@@ -142,7 +142,7 @@ type Option = {
         align-self: flex-start;
       }
       .err {
-        color: var(--danger, #b42318);
+        color: var(--danger);
       }
       .total {
         display: flex;
@@ -165,7 +165,7 @@ type Option = {
       .done-title {
         font-size: 1.15rem;
         font-weight: 700;
-        color: var(--brand, #166534);
+        color: var(--accent);
         margin: 0;
       }
       .done-acts {

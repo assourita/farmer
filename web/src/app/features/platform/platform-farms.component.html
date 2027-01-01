@@ -10,7 +10,7 @@
   <p class="plat-muted" *ngIf="loading()">Chargement…</p>
 
   <div class="plat-panel" *ngIf="!loading()">
-    <table class="plat-table" *ngIf="farms().length; else empty">
+    <table class="stack plat-table" *ngIf="farms().length; else empty">
       <thead>
         <tr>
           <th>Nom</th>
@@ -23,16 +23,16 @@
       </thead>
       <tbody>
         <tr *ngFor="let f of farms()">
-          <td>
+          <td data-label="Nom">
             <a [routerLink]="['/platform/farms', f.id]"><strong>{{ f.name }}</strong></a>
             <div class="plat-muted">{{ f.owner_full_name || f.phone || f.slug }}</div>
           </td>
-          <td>{{ f.city || '—' }}</td>
-          <td>
+          <td data-label="Ville">{{ f.city || '—' }}</td>
+          <td data-label="Statut">
             <span class="plat-status" [class]="f.status">{{ f.status | label: 'f' }}</span>
           </td>
-          <td>{{ f.license_type | label }} / {{ f.license_status | label: 'f' }}</td>
-          <td>{{ f.has_saas_access ? 'En règle' : 'Sans abonnement' }}</td>
+          <td data-label="Licence">{{ f.license_type | label }} / {{ f.license_status | label: 'f' }}</td>
+          <td data-label="Abonnement">{{ f.has_saas_access ? 'En règle' : 'Sans abonnement' }}</td>
           <td>
             <div class="actions">
               <a class="plat-btn" [routerLink]="['/platform/farms', f.id]">Paramètres</a>

@@ -19,16 +19,16 @@ import { PlatformApiService } from '../../core/platform-api.service';
       <p class="plat-msg ok" role="status" *ngIf="msg()">{{ msg() }}</p>
       <p class="plat-msg err" role="alert" *ngIf="error()">{{ error() }}</p>
       <div class="plat-panel">
-        <table class="plat-table" *ngIf="payments().length; else none">
+        <table class="stack plat-table" *ngIf="payments().length; else none">
           <thead><tr><th>Ferme</th><th>Formule</th><th>Montant</th><th>Moyen</th><th>Déclaré le</th><th>Statut</th><th></th></tr></thead>
           <tbody>
             <tr *ngFor="let p of payments()">
-              <td><strong>{{ p.farm_name }}</strong></td>
-              <td>{{ p.plan_name || '—' }}{{ p.duration_days ? ' · ' + p.duration_days + ' jours' : '' }}</td>
-              <td>{{ +p.amount_xof | number: '1.0-0' }} FCFA</td>
-              <td>{{ p.method_label }}<div class="plat-muted">{{ p.reference }}</div></td>
-              <td>{{ p.created_at | date: 'dd/MM/yyyy' }}</td>
-              <td>{{ p.status_label }}</td>
+              <td data-label="Ferme"><strong>{{ p.farm_name }}</strong></td>
+              <td data-label="Formule">{{ p.plan_name || '—' }}{{ p.duration_days ? ' · ' + p.duration_days + ' jours' : '' }}</td>
+              <td data-label="Montant">{{ +p.amount_xof | number: '1.0-0' }} FCFA</td>
+              <td data-label="Moyen">{{ p.method_label }}<div class="plat-muted">{{ p.reference }}</div></td>
+              <td data-label="Déclaré le">{{ p.created_at | date: 'dd/MM/yyyy' }}</td>
+              <td data-label="Statut">{{ p.status_label }}</td>
               <td>
                 <div class="actions" *ngIf="p.status === 'PENDING'">
                   <button type="button" class="plat-btn ok" [disabled]="busy()" (click)="decide(p, true)">Confirmer</button>

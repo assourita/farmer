@@ -93,10 +93,10 @@
           </div>
           <span class="rw-end">{{ b.perDay }} pl./j</span>
         </div>
-        <p class="empty-line" *ngIf="!byBatch().length">
+        <p class="empty-line" *ngIf="poultryBatches().length && !byBatch().length">
           Aucun lot de pondeuses n’a de collecte sur la période.
         </p>
-        <p class="empty-line" *ngIf="!poultryBatches().length">
+        <p class="empty-line" *ngIf="!poultryBatches().length && !byBatch().length">
           Aucun lot volailles actif. <a routerLink="/app/batches">Créer un lot de pondeuses</a>.
         </p>
       </section>

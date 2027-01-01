@@ -19,30 +19,30 @@
   border-radius: 999px;
   display: grid;
   place-items: center;
-  background: var(--surface-3, #eef0ec);
+  background: var(--surface-3);
   font-weight: 800;
 
   &.first {
-    background: #fde68a;
-    color: #78350f;
+    background: var(--warn-soft);
+    color: var(--warn-ink);
   }
 }
 
 .bar {
   height: 0.7rem;
-  background: var(--surface-3, #eef0ec);
+  background: var(--surface-3);
   border-radius: 999px;
   overflow: hidden;
 
   i {
     display: block;
     height: 100%;
-    background: linear-gradient(90deg, #22c55e, #15803d);
+    background: var(--c5);
     border-radius: 999px;
     animation: grow 0.8s ease-out;
 
     &.neg {
-      background: linear-gradient(90deg, #f87171, #b91c1c);
+      background: var(--c3);
     }
   }
 }
@@ -79,8 +79,8 @@
 }
 
 td.best {
-  background: #dcfce7;
-  color: #166534;
+  background: var(--ok-soft);
+  color: var(--ok-ink);
   font-weight: 700;
 }
 

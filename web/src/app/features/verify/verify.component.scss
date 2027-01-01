@@ -1,6 +1,6 @@
 .vf {
   min-height: 100vh;
-  background: #f6f4ee;
+  background: var(--bg);
   padding: 0 1rem 2rem;
 }
 
@@ -10,7 +10,7 @@
 }
 
 .brand {
-  color: #14532d;
+  color: var(--title);
   font-weight: 800;
   text-decoration: none;
   display: inline-flex;
@@ -24,23 +24,23 @@
   width: 2rem;
   height: 2rem;
   border-radius: 999px;
-  background: linear-gradient(145deg, #86efac, #22a06b);
-  color: #052e16;
+  background: var(--gold);
+  color: var(--night);
   font-size: 0.8rem;
 }
 
 .vf-card {
   max-width: 34rem;
   margin: 0 auto 1rem;
-  background: #fff;
+  background: var(--surface);
   border-radius: 1rem;
   padding: 1.4rem;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+  box-shadow: var(--shadow);
   text-align: center;
 
   h1 {
     margin: 0.6rem 0 0.2rem;
-    color: #14532d;
+    color: var(--title);
   }
 
   h2 {
@@ -49,7 +49,7 @@
   }
 
   &.bad h1 {
-    color: #b91c1c;
+    color: var(--danger);
   }
 }
 
@@ -63,13 +63,13 @@
   font-size: 2rem;
   font-weight: 800;
   color: #fff;
-  background: #16a34a;
-  box-shadow: 0 0 0 8px #dcfce7;
+  background: var(--ok);
+  box-shadow: 0 0 0 8px var(--ok-soft);
   animation: pop 0.4s ease-out;
 
   &.bad {
-    background: #dc2626;
-    box-shadow: 0 0 0 8px #fee2e2;
+    background: var(--danger);
+    box-shadow: 0 0 0 8px var(--danger-soft);
   }
 }
 
@@ -103,12 +103,12 @@
     display: flex;
     justify-content: space-between;
     gap: 1rem;
-    border-bottom: 1px solid #eef0ec;
+    border-bottom: 1px solid var(--line);
     padding-bottom: 0.3rem;
   }
 
   dt {
-    color: #6b7280;
+    color: var(--muted);
   }
 
   dd {
@@ -119,15 +119,15 @@
 }
 
 .vacc {
-  background: #ecfdf5;
-  color: #065f46;
+  background: var(--ok-soft);
+  color: var(--ok-ink);
   border-radius: 0.6rem;
   padding: 0.6rem;
   font-weight: 600;
 
   &.none {
-    background: #fef3c7;
-    color: #92400e;
+    background: var(--warn-soft);
+    color: var(--warn-ink);
   }
 }
 
@@ -147,19 +147,19 @@
   }
 
   .date {
-    color: #6b7280;
+    color: var(--muted);
     font-variant-numeric: tabular-nums;
   }
 
   .next {
-    color: #15803d;
+    color: var(--ok);
     font-size: 0.8rem;
   }
 }
 
 .certs {
   text-align: left;
-  border-top: 1px solid #eef0ec;
+  border-top: 1px solid var(--line);
   margin-top: 0.6rem;
 
   h3 {

@@ -51,8 +51,6 @@ export type TabDef = {
   key: TabKey;
   label: string;
   icon: IconName;
-  /** Bouton central surélevé (saisie rapide). */
-  fab?: boolean;
 };
 
 export type DrawerDef = {

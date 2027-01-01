@@ -126,7 +126,7 @@
         <a routerLink="/app/batches" *ngIf="auth.hasPermission('batches.view')">Lots</a>
       </div>
       <div class="table-scroll" *ngIf="k.batches.length; else noBatch">
-        <table class="dt">
+        <table class="stack dt">
           <thead>
             <tr>
               <th>Lot</th>
@@ -142,15 +142,15 @@
           </thead>
           <tbody>
             <tr *ngFor="let b of k.batches">
-              <td class="wrap"><strong>{{ b.code }}</strong> <small class="muted">{{ b.name }}</small></td>
-              <td class="num">{{ b.headcount | number: '1.0-0' }}</td>
-              <td class="num" [ngClass]="'t-' + tone('laying_rate_pct', b.laying_rate_pct)">{{ fmt(b.laying_rate_pct, '%') }}</td>
-              <td class="num" [ngClass]="'t-' + tone('broken_pct', b.broken_pct)">{{ fmt(b.broken_pct, '%') }}</td>
-              <td class="num" [ngClass]="'t-' + tone('mortality_pct_month', b.mortality_pct_month)">{{ fmt(b.mortality_pct_month, '%', 2) }}</td>
-              <td class="num">{{ fmt(b.feed_kg, 'kg', 0) }}</td>
-              <td class="num" [ngClass]="'t-' + tone('feed_g_per_bird_day', b.feed_g_per_bird_day)">{{ fmt(b.feed_g_per_bird_day, '', 0) }}</td>
-              <td class="num" [ngClass]="'t-' + tone('feed_conversion_egg', b.feed_conversion_egg)">{{ fmt(b.feed_conversion_egg, '', 2) }}</td>
-              <td class="num" *ngIf="canSeeMoney()">{{ fcfa(b.cost_per_egg_xof) }}</td>
+              <td data-label="Lot" class="wrap"><strong>{{ b.code }}</strong> <small class="muted">{{ b.name }}</small></td>
+              <td data-label="Effectif" class="num">{{ b.headcount | number: '1.0-0' }}</td>
+              <td data-label="Ponte" class="num" [ngClass]="'t-' + tone('laying_rate_pct', b.laying_rate_pct)">{{ fmt(b.laying_rate_pct, '%') }}</td>
+              <td data-label="Casse" class="num" [ngClass]="'t-' + tone('broken_pct', b.broken_pct)">{{ fmt(b.broken_pct, '%') }}</td>
+              <td data-label="Mortalité" class="num" [ngClass]="'t-' + tone('mortality_pct_month', b.mortality_pct_month)">{{ fmt(b.mortality_pct_month, '%', 2) }}</td>
+              <td data-label="Aliment" class="num">{{ fmt(b.feed_kg, 'kg', 0) }}</td>
+              <td data-label="g/sujet/j" class="num" [ngClass]="'t-' + tone('feed_g_per_bird_day', b.feed_g_per_bird_day)">{{ fmt(b.feed_g_per_bird_day, '', 0) }}</td>
+              <td data-label="IC" class="num" [ngClass]="'t-' + tone('feed_conversion_egg', b.feed_conversion_egg)">{{ fmt(b.feed_conversion_egg, '', 2) }}</td>
+              <td data-label="Coût/œuf" class="num" *ngIf="canSeeMoney()">{{ fcfa(b.cost_per_egg_xof) }}</td>
             </tr>
           </tbody>
         </table>

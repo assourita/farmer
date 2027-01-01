@@ -74,7 +74,7 @@ def build_trace_certificate_pdf(*, certificate) -> bytes:
     table.setStyle(
         TableStyle(
             [
-                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#166534")),
+                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1a1815")),
                 ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
                 ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
                 ("FONTSIZE", (0, 0), (-1, -1), 8),

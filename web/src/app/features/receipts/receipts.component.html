@@ -31,10 +31,10 @@
         <thead><tr><th>Article</th><th class="num">Qté</th><th class="num">Prix</th><th class="num">Total</th></tr></thead>
         <tbody>
           <tr *ngFor="let l of d.lines">
-            <td class="wrap">{{ l.description }}</td>
-            <td class="num">{{ l.quantity }}</td>
-            <td class="num">{{ l.unit_price_xof | number: '1.0-0' }}</td>
-            <td class="num">{{ l.total_xof | number: '1.0-0' }}</td>
+            <td data-label="Article" class="wrap">{{ l.description }}</td>
+            <td data-label="Qté" class="num">{{ l.quantity }}</td>
+            <td data-label="Prix" class="num">{{ l.unit_price_xof | number: '1.0-0' }}</td>
+            <td data-label="Total" class="num">{{ l.total_xof | number: '1.0-0' }}</td>
           </tr>
         </tbody>
       </table>

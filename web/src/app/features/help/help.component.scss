@@ -44,7 +44,7 @@
   display: grid;
   place-items: center;
   color: #fff;
-  background: linear-gradient(145deg, #22c55e, #15803d);
+  background: var(--gold);
 }
 
 .guide-title {
@@ -74,7 +74,7 @@
   align-items: center;
   padding: 0.6rem 0.8rem;
   border-radius: 0.6rem;
-  background: var(--surface-2, #f4f6f2);
+  background: var(--surface-2);
   color: var(--muted);
   font-size: 0.88rem;
 }

@@ -22,8 +22,8 @@
     }
 
     &.critical {
-      background: #fee2e2;
-      color: #991b1b;
+      background: var(--danger-soft);
+      color: var(--danger);
     }
   }
 }
@@ -32,7 +32,7 @@
   display: flex;
   align-items: center;
   gap: 0.4rem;
-  color: #15803d;
+  color: var(--ok);
 }
 
 .pill.warn {
@@ -45,12 +45,12 @@
 }
 
 .t-amber {
-  color: #b45309;
+  color: var(--warn-ink);
   font-weight: 600;
 }
 
 .t-red {
-  color: #b91c1c;
+  color: var(--danger);
   font-weight: 700;
 }
 
@@ -99,7 +99,7 @@
   }
 
   .total {
-    border-top: 1px solid var(--line, #e5e7eb);
+    border-top: 1px solid var(--line);
     padding-top: 0.45rem;
     font-weight: 700;
 
@@ -127,6 +127,7 @@
 
 .monthly-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   align-items: center;
 }

@@ -12,8 +12,8 @@
 }
 
 .wa-bubble {
-  background: #dcfce7;
-  border-color: #bbf7d0;
+  background: var(--ok-soft);
+  border-color: var(--ok);
   white-space: pre-wrap;
   line-height: 1.5;
 }

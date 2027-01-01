@@ -11,6 +11,7 @@ import {
   ViewStyle,
   Image,
 } from 'react-native';
+import { Icon, type IconName } from './components/Icon';
 import { colors, radius, shadow, spacing, typography } from './theme';
 
 export type ChartDatum = {
@@ -19,14 +20,8 @@ export type ChartDatum = {
   color?: string;
 };
 
-const CHART_PALETTE = [
-  colors.greenPrimary,
-  colors.warn,
-  colors.info,
-  colors.danger,
-  '#7C3AED',
-  '#0F766E',
-];
+/** Ordre fixe, contrôlé pour le daltonisme (bronze, bleu, brique, violet, vert). */
+const CHART_PALETTE = ['#A8702A', '#3A6EA5', '#C04F3D', '#7B5CB0', '#3C8A5F'];
 
 /** Barres horizontales proportionnelles. */
 export function HBarChart({
@@ -115,7 +110,7 @@ export function ProgressRing({
   max = 100,
   size = 72,
   stroke = 8,
-  color = colors.greenPrimary,
+  color = colors.accent,
   label,
   caption,
 }: {
@@ -231,82 +226,82 @@ type SceneId =
 
 const SCENE_META: Record<
   SceneId,
-  { mark: string; tint: string; soft: string; title: string; blurb: string }
+  { icon: IconName; tint: string; soft: string; title: string; blurb: string }
 > = {
   pilotage: {
-    mark: '◆',
-    tint: '#1B6B4A',
-    soft: '#E8F6EF',
+    icon: 'home',
+    tint: colors.accent,
+    soft: colors.sand,
     title: 'Pilotage ferme',
     blurb: 'Alertes, décisions et vue consolidée',
   },
   approvals: {
-    mark: '✓',
-    tint: '#B45309',
-    soft: '#FFF7ED',
+    icon: 'check',
+    tint: colors.accent,
+    soft: colors.sand,
     title: 'Approbations',
     blurb: 'DA et factures fournisseur à valider',
   },
   personnel: {
-    mark: '◎',
-    tint: '#0F766E',
-    soft: '#ECFDF5',
+    icon: 'users',
+    tint: colors.accent,
+    soft: colors.sand,
     title: 'Personnel',
     blurb: 'Fiches, présences et avances paie',
   },
   finance: {
-    mark: '◈',
-    tint: '#6D28D9',
-    soft: '#F5F3FF',
+    icon: 'wallet',
+    tint: colors.accent,
+    soft: colors.sand,
     title: 'Finance',
     blurb: 'Trésorerie, créances et encaissements',
   },
   sales: {
-    mark: '↗',
-    tint: '#C2410C',
-    soft: '#FFF7ED',
+    icon: 'cart',
+    tint: colors.accent,
+    soft: colors.sand,
     title: 'Commercial',
     blurb: 'Devis, commandes et livraisons',
   },
   purchasing: {
-    mark: '⇄',
-    tint: '#1D4ED8',
-    soft: '#EFF6FF',
+    icon: 'cart',
+    tint: colors.accent,
+    soft: colors.sand,
     title: 'Achats',
     blurb: 'DA → commande → réception → FF',
   },
   stocks: {
-    mark: '▣',
-    tint: '#0E7490',
-    soft: '#ECFEFF',
+    icon: 'box',
+    tint: colors.accent,
+    soft: colors.sand,
     title: 'Stocks',
     blurb: 'Seuils, mouvements et couverture',
   },
   trace: {
-    mark: '⟶',
-    tint: '#334155',
-    soft: '#F1F5F9',
+    icon: 'shield',
+    tint: colors.accent,
+    soft: colors.sand,
     title: 'Traçabilité',
     blurb: 'Origine, parcours et certificats',
   },
   reports: {
-    mark: '▤',
-    tint: '#0F3D2E',
-    soft: '#F0FAF5',
+    icon: 'chart',
+    tint: colors.accent,
+    soft: colors.sand,
     title: 'Rapports',
     blurb: 'Synthèses et exports CSV',
   },
   health: {
-    mark: '✚',
-    tint: '#BE123C',
-    soft: '#FFF1F2',
+    icon: 'heart',
+    tint: colors.accent,
+    soft: colors.sand,
     title: 'Sanitaire',
     blurb: 'Actes, rappels et calendrier',
   },
   livestock: {
-    mark: '☰',
-    tint: '#B45309',
-    soft: '#FFF7ED',
+    icon: 'leaf',
+    tint: colors.accent,
+    soft: colors.sand,
     title: 'Élevage',
     blurb: 'Lots, effectifs et performances',
   },
@@ -339,7 +334,7 @@ export function SceneBand({
           ]}
         />
         <View style={[viz.sceneMarkWrap, { backgroundColor: tint }]}>
-          <Text style={viz.sceneMark}>{meta.mark}</Text>
+          <Icon name={meta.icon} size={22} color="#fff" />
         </View>
         {!!imageUri && (
           <Image
@@ -395,7 +390,7 @@ export function FeatureTile({
           wide && { marginBottom: 0 },
         ]}
       >
-        <Text style={[viz.featureMark, { color: meta.tint }]}>{meta.mark}</Text>
+        <Icon name={meta.icon} size={20} color={meta.tint} />
       </View>
       <View style={[viz.featureMeta, wide && { minHeight: 0, flex: 1 }]}>
         <Text style={viz.featureTitle}>{title}</Text>
@@ -454,7 +449,7 @@ export function InsightStat({
 }) {
   const accent =
     tone === 'ok'
-      ? colors.greenPrimary
+      ? colors.accent
       : tone === 'warn'
         ? colors.warn
         : tone === 'danger'
@@ -585,8 +580,6 @@ const viz = StyleSheet.create({
     borderRadius: radius.lg,
     padding: spacing.lg,
     marginBottom: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.lineSoft,
     ...shadow.soft,
   },
   chartTitle: {
@@ -638,7 +631,6 @@ const viz = StyleSheet.create({
     justifyContent: 'center',
     zIndex: 2,
   },
-  sceneMark: { color: '#fff', fontSize: 22, fontWeight: '800' },
   scenePhoto: {
     ...StyleSheet.absoluteFill,
     opacity: 0.35,
@@ -682,8 +674,6 @@ const viz = StyleSheet.create({
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
     padding: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.lineSoft,
     ...shadow.soft,
   },
   featureTileWide: {
@@ -701,7 +691,6 @@ const viz = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: 10,
   },
-  featureMark: { fontSize: 18, fontWeight: '800' },
   featureMeta: { flex: 1, minHeight: 44 },
   featureTitle: {
     fontSize: 14,
@@ -718,7 +707,7 @@ const viz = StyleSheet.create({
   featureMetric: {
     alignSelf: 'flex-start',
     marginTop: 10,
-    backgroundColor: colors.greenSoft,
+    backgroundColor: colors.sand,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: radius.pill,
@@ -726,7 +715,7 @@ const viz = StyleSheet.create({
   featureMetricText: {
     fontSize: 12,
     fontWeight: '800',
-    color: colors.greenDeep,
+    color: colors.charcoal,
   },
   insight: {
     flex: 1,
@@ -734,8 +723,6 @@ const viz = StyleSheet.create({
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
     padding: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.lineSoft,
     ...shadow.soft,
   },
   insightLabel: {

@@ -60,7 +60,7 @@
 
     <div class="plat-panel">
       <h2>Accès par ferme</h2>
-      <table class="plat-table" *ngIf="licenses().length; else noLic">
+      <table class="stack plat-table" *ngIf="licenses().length; else noLic">
         <thead>
           <tr>
             <th>Ferme</th>
@@ -72,13 +72,13 @@
         </thead>
         <tbody>
           <tr *ngFor="let l of licenses()">
-            <td>{{ l.farm?.name || '—' }}</td>
-            <td>{{ l.license_type | label }}</td>
-            <td>
+            <td data-label="Ferme">{{ l.farm?.name || '—' }}</td>
+            <td data-label="Type">{{ l.license_type | label }}</td>
+            <td data-label="Statut">
               <span class="plat-status" [class]="l.status">{{ l.status | label: 'f' }}</span>
             </td>
-            <td>{{ (l.starts_at | date: 'dd/MM/yyyy') || '—' }}</td>
-            <td>{{ (l.ends_at | date: 'dd/MM/yyyy') || '—' }}</td>
+            <td data-label="Début">{{ (l.starts_at | date: 'dd/MM/yyyy') || '—' }}</td>
+            <td data-label="Fin">{{ (l.ends_at | date: 'dd/MM/yyyy') || '—' }}</td>
           </tr>
         </tbody>
       </table>
@@ -89,7 +89,7 @@
 
     <div class="plat-panel">
       <h2>Abonnements</h2>
-      <table class="plat-table" *ngIf="subscriptions().length; else noSub">
+      <table class="stack plat-table" *ngIf="subscriptions().length; else noSub">
         <thead>
           <tr>
             <th>Ferme</th>
@@ -100,12 +100,12 @@
         </thead>
         <tbody>
           <tr *ngFor="let s of subscriptions()">
-            <td>{{ s.farm_name }}</td>
-            <td>{{ s.plan?.name || '—' }}</td>
-            <td>
+            <td data-label="Ferme">{{ s.farm_name }}</td>
+            <td data-label="Formule">{{ s.plan?.name || '—' }}</td>
+            <td data-label="Statut">
               <span class="plat-status" [class]="s.status">{{ s.status | label }}</span>
             </td>
-            <td>{{ (s.ends_at | date: 'dd/MM/yyyy') || '—' }}</td>
+            <td data-label="Fin">{{ (s.ends_at | date: 'dd/MM/yyyy') || '—' }}</td>
           </tr>
         </tbody>
       </table>

@@ -250,7 +250,16 @@ function MainDrawer() {
 
 /** Shell principal : header, menu latéral et onglets du rôle actif. */
 function MainTabs() {
-  const { roleNav } = useShell();
+  const { roleNav, refreshShell } = useShell();
+  const [roleKnown, setRoleKnown] = useState(false);
+
+  // Le rôle vient d'être enregistré par la connexion : sans cette lecture, l'accueil
+  // d'un autre rôle s'ouvrirait un instant et le serveur refuserait ses données.
+  useEffect(() => {
+    void refreshShell().finally(() => setRoleKnown(true));
+  }, [refreshShell]);
+
+  if (!roleKnown) return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
   return (
     <>
       <MainDrawer />
@@ -280,9 +289,9 @@ function MainTabs() {
 function stackHeaderOptions(title: string) {
   return {
     title,
-    headerStyle: { backgroundColor: colors.surface },
+    headerStyle: { backgroundColor: colors.bg },
     headerTintColor: colors.ink,
-    headerTitleStyle: { fontWeight: '700' as const, fontSize: 17 },
+    headerTitleStyle: { fontWeight: '800' as const, fontSize: 18 },
     headerShadowVisible: false,
   };
 }
@@ -320,8 +329,8 @@ const DETAIL_SCREENS: [string, React.ComponentType<any>, string][] = [
   ['AnimalForm', AnimalFormScreen, 'Nouvel animal'],
 ];
 
-/** Écrans dont le haut est vert. */
-const GREEN_TOP = new Set(['Main', 'Login']);
+/** Écran dont le haut est sombre. */
+const DARK_TOP = new Set(['Login']);
 
 export default function App() {
   const [ready, setReady] = useState(false);
@@ -366,7 +375,7 @@ export default function App() {
           backgroundColor: colors.bg,
         }}
       >
-        <ActivityIndicator size="large" color={colors.greenPrimary} />
+        <ActivityIndicator size="large" color={colors.accent} />
       </View>
     );
   }
@@ -383,7 +392,7 @@ export default function App() {
             setRoute(state?.routes[state.index ?? 0]?.name ?? '')
           }
         >
-          <StatusBar style={GREEN_TOP.has(route || bootRoute) ? 'light' : 'dark'} />
+          <StatusBar style={DARK_TOP.has(route || bootRoute) ? 'light' : 'dark'} />
           <KeyboardSafe offset={0}>
           <Stack.Navigator
             initialRouteName={bootRoute}

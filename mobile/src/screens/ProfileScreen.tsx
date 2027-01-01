@@ -72,7 +72,7 @@ export function ProfileScreen({ navigation }: any) {
           <Switch
             value={large}
             onValueChange={(v) => void setLargeText(v)}
-            trackColor={{ true: colors.greenSecondary, false: colors.line }}
+            trackColor={{ true: colors.success, false: colors.line }}
             accessibilityLabel="Grande écriture"
           />
         </View>

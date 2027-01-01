@@ -688,8 +688,8 @@ const styles = StyleSheet.create({
   multiline: { minHeight: 72, textAlignVertical: 'top' },
   meta: { color: colors.muted, marginTop: 10, marginBottom: 8, lineHeight: 20 },
   obs: { color: colors.ink, marginTop: 8, lineHeight: 20 },
-  error: { color: '#b42318', marginBottom: 8, fontWeight: '600' },
-  ok: { color: colors.greenDeep, marginBottom: 8, fontWeight: '600' },
+  error: { color: colors.danger, marginBottom: 8, fontWeight: '600' },
+  ok: { color: colors.charcoal, marginBottom: 8, fontWeight: '600' },
   empty: { color: colors.muted, marginTop: 12 },
   hint: { color: colors.muted, marginBottom: 8, fontSize: 12 },
   danger: {
@@ -710,8 +710,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   chipOn: {
-    borderColor: colors.greenPrimary,
-    backgroundColor: colors.greenPrimary,
+    borderColor: colors.primary,
+    backgroundColor: colors.primary,
   },
   chipText: { color: colors.ink, fontWeight: '600', fontSize: 13 },
   chipTextOn: { color: '#fff' },

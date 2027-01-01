@@ -8,7 +8,7 @@
   padding: 0.35rem 0.7rem;
   border-radius: 999px;
   background: color-mix(in srgb, var(--warn-ink) 14%, var(--surface));
-  color: color-mix(in srgb, #92400e 70%, var(--ink));
+  color: color-mix(in srgb, var(--warn-ink) 70%, var(--ink));
   font-size: 0.8rem;
   font-weight: 700;
 }
@@ -172,4 +172,15 @@
 /* Cinq indicateurs : approbations, effectif, œufs, lait, trésorerie. */
 .manager-space .kpi-row {
   grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+}
+
+@media (max-width: 700px) {
+  .manager-space .kpi-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    /* Cinq cartes : la trésorerie prend toute la largeur. */
+    app-kpi:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+  }
 }

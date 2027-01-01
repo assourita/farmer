@@ -190,11 +190,11 @@ select.compact {
 }
 
 .delta {
-  color: #15803d;
+  color: var(--ok);
   font-weight: 600;
 
   &.down {
-    color: #b91c1c;
+    color: var(--danger);
   }
 }
 

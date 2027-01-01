@@ -22,7 +22,7 @@ import { Component, Input } from '@angular/core';
         width: 1.1rem;
         height: 1.1rem;
         border: 2px solid var(--line);
-        border-top-color: var(--green-secondary);
+        border-top-color: var(--accent);
         border-radius: 50%;
         animation: spin 0.7s linear infinite;
       }

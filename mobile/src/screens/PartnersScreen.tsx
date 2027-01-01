@@ -93,7 +93,7 @@ export function PartnersScreen({ navigation }: any) {
     <FormPage
       busy={busy}
       onRefresh={refresh}
-      footer={
+      action={
         MANAGES.has(roleCode) ? (
           <PrimaryButton
             label={filter === 'CLIENT' ? 'Nouveau client' : 'Nouveau partenaire'}
@@ -129,7 +129,7 @@ export function PartnersScreen({ navigation }: any) {
             <ListRow
               key={p.id}
               icon="users"
-              tone={due > 0 ? 'warn' : 'ok'}
+              tone={due > 0 ? 'warn' : 'neutral'}
               title={p.name}
               subtitle={[TYPES[p.partner_type], p.phone, p.city]
                 .filter(Boolean)

@@ -25,16 +25,16 @@
   </nav>
 
   <div class="table-wrap" *ngIf="tab() === 'buildings'">
-    <table class="dt">
+    <table class="stack dt">
       <thead>
         <tr><th>Code</th><th>Nom</th><th>Type</th><th>Statut</th></tr>
       </thead>
       <tbody>
         <tr *ngFor="let b of buildings()">
-          <td>{{ b.code }}</td>
-          <td>{{ b.name }}</td>
-          <td>{{ b.building_type | label }}</td>
-          <td>
+          <td data-label="Code">{{ b.code }}</td>
+          <td data-label="Nom">{{ b.name }}</td>
+          <td data-label="Type">{{ b.building_type | label }}</td>
+          <td data-label="Statut">
             <span [class]="'badge ' + (b.is_active === false ? 'grey' : '')">
               {{ b.is_active === false ? 'Inactif' : 'Actif' }}
             </span>
@@ -48,14 +48,14 @@
   </div>
 
   <div class="table-wrap" *ngIf="tab() === 'species'">
-    <table class="dt">
+    <table class="stack dt">
       <thead>
         <tr><th>Code</th><th>Espèce</th></tr>
       </thead>
       <tbody>
         <tr *ngFor="let s of species()">
-          <td>{{ s.code }}</td>
-          <td>{{ s.name }}</td>
+          <td data-label="Code">{{ s.code }}</td>
+          <td data-label="Espèce">{{ s.name }}</td>
         </tr>
         <tr *ngIf="!loading() && !species().length">
           <td colspan="2" class="empty">Aucune espèce : chargez les espèces standard.</td>

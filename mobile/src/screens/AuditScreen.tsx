@@ -10,6 +10,7 @@ import {
 import NetInfo from '@react-native-community/netinfo';
 import { useFocusEffect } from '@react-navigation/native';
 import { fetchAuditLogs } from '../api';
+import { ACTION_LABELS, ENTITY_LABELS } from '../auditLabels';
 import { colors, spacing, themeForRole } from '../theme';
 import { Badge } from '../ui';
 import { useShell } from '../shell/ShellContext';
@@ -98,7 +99,7 @@ export function AuditScreen() {
     const q = query.trim().toLowerCase();
     if (!q) return rows;
     return rows.filter((l) =>
-      `${l.action} ${l.entity_type} ${l.entity_id} ${l.username || ''}`
+      `${l.action} ${ACTION_LABELS[l.action] || ''} ${ENTITY_LABELS[l.entity_type] || ''} ${l.entity_type} ${l.entity_id} ${l.username || ''}`
         .toLowerCase()
         .includes(q)
     );
@@ -134,8 +135,8 @@ export function AuditScreen() {
         renderItem={({ item }) => (
           <View style={styles.card}>
             <View style={styles.cardTop}>
-              <Text style={styles.cardTitle}>{item.action}</Text>
-              <Badge label={item.entity_type || '—'} tone="ok" />
+              <Text style={styles.cardTitle}>{ACTION_LABELS[item.action] || item.action}</Text>
+              <Badge label={ENTITY_LABELS[item.entity_type] || item.entity_type || '—'} tone="off" />
             </View>
             <Text style={styles.cardSub}>{formatWhen(item.created_at)}</Text>
             <Text style={styles.cardSub}>
@@ -165,7 +166,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
     color: colors.ink,
   },
-  error: { color: '#b42318', marginBottom: 8, fontWeight: '600' },
+  error: { color: colors.danger, marginBottom: 8, fontWeight: '600' },
   empty: { color: colors.muted, marginTop: 24, textAlign: 'center' },
   card: {
     backgroundColor: colors.surface,

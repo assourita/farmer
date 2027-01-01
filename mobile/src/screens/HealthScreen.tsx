@@ -280,7 +280,7 @@ function HealthBoard({ navigation, route }: any) {
 
   return (
     <FormPage
-      footer={
+      action={
         CLINICAL.has(roleCode) ? (
           <PrimaryButton
             label="Nouvel acte de santé"
@@ -777,15 +777,18 @@ export function ProtocolsScreen() {
   const canAdd = CLINICAL.has(roleCode);
   return (
     <FormPage
+      action={
+        canAdd && !adding ? (
+          <PrimaryButton label="Nouveau protocole" onPress={() => setAdding(true)} />
+        ) : null
+      }
       footer={
-        !canAdd ? null : adding ? (
+        canAdd && adding ? (
           <Pair>
             <GhostButton label="Annuler" onPress={() => setAdding(false)} />
             <PrimaryButton label="Enregistrer" onPress={save} busy={busy} />
           </Pair>
-        ) : (
-          <PrimaryButton label="Nouveau protocole" onPress={() => setAdding(true)} />
-        )
+        ) : null
       }
     >
       {!!error && <Banner icon="alert" tone="danger" text={error} />}

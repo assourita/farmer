@@ -86,7 +86,7 @@
       </div>
 
       <div class="table-wrap">
-        <table class="dt">
+        <table class="stack dt">
           <thead>
             <tr>
               <th>N°</th>
@@ -104,12 +104,12 @@
               [class.sel]="selected()?.id === r.id"
               (click)="select(r)"
             >
-              <td>{{ r.number }}</td>
-              <td class="wrap">{{ r.notes || (r.category | label) }}</td>
-              <td>{{ r.requested_by_name || '—' }}</td>
-              <td>{{ r.created_at | date: 'dd/MM' }}</td>
-              <td class="num">{{ r.total_estimated_xof | number: '1.0-0' }}</td>
-              <td><span [class]="'badge ' + statusTone(r.status)">{{ r.status | label }}</span></td>
+              <td data-label="N°">{{ r.number }}</td>
+              <td data-label="Objet" class="wrap">{{ r.notes || (r.category | label) }}</td>
+              <td data-label="Demandeur">{{ r.requested_by_name || '—' }}</td>
+              <td data-label="Date">{{ r.created_at | date: 'dd/MM' }}</td>
+              <td data-label="Montant (FCFA)" class="num">{{ r.total_estimated_xof | number: '1.0-0' }}</td>
+              <td data-label="Statut"><span [class]="'badge ' + statusTone(r.status)">{{ r.status | label }}</span></td>
             </tr>
             <tr *ngIf="!loading() && !rows().length">
               <td colspan="6" class="empty">Aucune demande dans cette liste.</td>
@@ -177,9 +177,9 @@
           </thead>
           <tbody>
             <tr *ngFor="let it of r.items">
-              <td class="wrap">{{ it.description }}</td>
-              <td class="num">{{ it.quantity | number: '1.0-2' }}</td>
-              <td class="num">{{ it.line_total_xof | number: '1.0-0' }}</td>
+              <td data-label="Article" class="wrap">{{ it.description }}</td>
+              <td data-label="Qté" class="num">{{ it.quantity | number: '1.0-2' }}</td>
+              <td data-label="Total" class="num">{{ it.line_total_xof | number: '1.0-0' }}</td>
             </tr>
           </tbody>
         </table>

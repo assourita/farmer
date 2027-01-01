@@ -73,14 +73,14 @@ const PROFILE = [
             Mot de passe provisoire de {{ p.username }} : <strong class="plat-code">{{ p.temporary_password }}</strong><br />
             <span class="plat-muted">Il ne sera plus affiché et devra être changé à la connexion.</span>
           </p>
-          <table class="plat-table">
+          <table class="stack plat-table">
             <thead><tr><th>Nom</th><th>Rôle</th><th>Téléphone</th><th>Dernière connexion</th><th></th></tr></thead>
             <tbody>
               <tr *ngFor="let m of f.members">
-                <td><strong>{{ m.name }}</strong><div class="plat-muted">{{ m.username }}</div></td>
-                <td>{{ m.roles.join(', ') }}{{ m.is_active ? '' : ' (désactivé)' }}</td>
-                <td>{{ m.phone || '—' }}</td>
-                <td>{{ (m.last_login | date: 'dd/MM/yyyy HH:mm') || 'Jamais' }}</td>
+                <td data-label="Nom"><strong>{{ m.name }}</strong><div class="plat-muted">{{ m.username }}</div></td>
+                <td data-label="Rôle">{{ m.roles.join(', ') }}{{ m.is_active ? '' : ' (désactivé)' }}</td>
+                <td data-label="Téléphone">{{ m.phone || '—' }}</td>
+                <td data-label="Dernière connexion">{{ (m.last_login | date: 'dd/MM/yyyy HH:mm') || 'Jamais' }}</td>
                 <td>
                   <button type="button" class="plat-btn" *ngIf="asking() !== m.id" (click)="asking.set(m.id)">Mot de passe oublié</button>
                   <button type="button" class="plat-btn warn" *ngIf="asking() === m.id" [disabled]="busy()" (click)="reset(m.id)">Confirmer le nouveau mot de passe</button>

@@ -1,17 +1,20 @@
 .pm {
   min-height: 100vh;
-  background: #f6f4ee;
+  background: var(--bg);
   padding-bottom: 3rem;
 }
 
 .pm-head {
-  background: linear-gradient(160deg, #14532d, #166534 60%, #15803d);
+  background: radial-gradient(circle at 85% 0%, rgba(227, 199, 156, 0.22), transparent 45%), var(--night);
   color: #fff;
-  padding: 1.5rem 1.25rem 2.5rem;
+  padding: 2rem 1.25rem 3.5rem;
   text-align: center;
 
   h1 {
     margin: 1.2rem 0 0.4rem;
+    color: #fff;
+    font-weight: 800;
+    letter-spacing: -0.04em;
     font-size: clamp(1.6rem, 4vw, 2.3rem);
   }
 
@@ -37,8 +40,8 @@
   width: 2rem;
   height: 2rem;
   border-radius: 999px;
-  background: linear-gradient(145deg, #86efac, #22a06b);
-  color: #052e16;
+  background: var(--gold);
+  color: var(--night);
   font-size: 0.8rem;
 }
 
@@ -50,6 +53,11 @@
 
   input {
     flex: 1;
+  }
+
+  button {
+    background: var(--gold);
+    color: #211a0e;
   }
 }
 
@@ -63,10 +71,10 @@
 }
 
 .pm-card {
-  background: #fff;
-  border-radius: 1rem;
+  background: var(--surface);
+  border-radius: var(--radius);
   padding: 1.1rem;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+  box-shadow: var(--shadow);
   display: grid;
   gap: 0.35rem;
   align-content: start;
@@ -86,7 +94,7 @@
 }
 
 .pm-species {
-  color: #15803d;
+  color: var(--ok);
   font-weight: 700;
   font-size: 0.78rem;
   text-transform: uppercase;
@@ -100,7 +108,7 @@
 
 .pm-desc {
   font-size: 0.88rem;
-  color: #444;
+  color: var(--ink);
 }
 
 .center {
@@ -120,8 +128,8 @@
 
 .pm-dialog {
   position: relative;
-  background: #fff;
-  border-radius: 1rem;
+  background: var(--surface);
+  border-radius: var(--radius);
   padding: 1.4rem;
   width: min(28rem, 100%);
 
@@ -146,7 +154,7 @@
   top: 0.6rem;
   right: 0.6rem;
   background: transparent;
-  color: #444;
+  color: var(--ink);
   font-size: 1.4rem;
 }
 
@@ -161,7 +169,7 @@
 }
 
 .ok {
-  color: #166534;
+  color: var(--ok-ink);
   font-weight: 700;
   margin-top: 1rem;
 }

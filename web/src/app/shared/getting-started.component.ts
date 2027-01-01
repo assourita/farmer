@@ -58,8 +58,8 @@ type Step = {
       @media (max-width: 640px) { .gs-ill { display: none; } }
       .gs h2 { margin: 0; }
       .gs .muted { margin: 0.2rem 0 0; }
-      .gs-steps { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
-      .gs-steps li { display: flex; gap: 0.6rem; align-items: center; padding: 0.6rem 0.7rem; border: 1px solid var(--line, #e5e7eb); border-radius: 0.75rem; }
+      .gs-steps { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); }
+      .gs-steps li { display: flex; gap: 0.6rem; align-items: center; padding: 0.6rem 0.7rem; border: 1px solid var(--line); border-radius: 0.75rem; }
       .gs-steps li div { flex: 1; display: grid; gap: 0.1rem; min-width: 0; }
       .gs-steps li small { color: var(--muted); font-size: 0.78rem; }
       .gs-steps li.done { opacity: 0.6; }

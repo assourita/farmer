@@ -40,16 +40,16 @@ import { IconComponent } from './icon.component';
         gap: 0.65rem;
         margin-top: 0.5rem;
         padding: 0.75rem 0.5rem 0.75rem 1rem;
-        border-radius: 12px;
-        background: #14532d;
-        color: #fff;
+        border-radius: 16px;
+        background: var(--night);
+        color: var(--on-night);
         font-size: 0.9rem;
         font-weight: 600;
         box-shadow: 0 8px 28px rgba(0, 0, 0, 0.25);
         animation: pop 0.18s ease-out;
       }
       .toast.error {
-        background: #991b1b;
+        background: #8c2a22;
       }
       span {
         flex: 1;

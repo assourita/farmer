@@ -13,7 +13,7 @@ td small {
 }
 
 td.pos {
-  color: var(--green-primary);
+  color: var(--accent);
   font-weight: 600;
 }
 
@@ -23,7 +23,7 @@ td.neg,
 }
 
 tr.on td {
-  background: var(--green-soft);
+  background: var(--sand);
 }
 
 .alerts {
@@ -34,6 +34,7 @@ tr.on td {
 
 @media (min-width: 701px) {
   td.actions {
+    display: table-cell;
     text-align: right;
   }
 }

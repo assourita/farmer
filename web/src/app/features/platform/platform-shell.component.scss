@@ -1,15 +1,13 @@
 .platform-shell {
-  --plat-bg: #0f172a;
-  --plat-panel: #1e293b;
-  --plat-accent: #38bdf8;
-  --plat-text: #e2e8f0;
-  --plat-muted: #94a3b8;
+  --plat-bg: #0e0d0b;
+  --plat-accent: #e3c79c;
+  --plat-text: #f4efe6;
+  --plat-muted: #b9af9f;
   display: grid;
   grid-template-columns: 240px 1fr;
   min-height: 100vh;
-  background: linear-gradient(160deg, #0b1220 0%, #1a2336 55%, #0f172a 100%);
+  background: radial-gradient(circle at 92% -8%, rgba(227, 199, 156, 0.14), transparent 40%), #171512;
   color: var(--plat-text);
-  font-family: 'Segoe UI', system-ui, sans-serif;
 }
 
 .platform-nav {
@@ -17,7 +15,7 @@
   flex-direction: column;
   gap: 1.5rem;
   padding: 1.25rem 1rem;
-  background: color-mix(in srgb, var(--plat-bg) 85%, black);
+  background: var(--plat-bg);
   border-right: 1px solid color-mix(in srgb, white 8%, transparent);
 }
 
@@ -29,13 +27,13 @@
   .mark {
     width: 2.25rem;
     height: 2.25rem;
-    border-radius: 0.55rem;
+    border-radius: 0.8rem;
     display: grid;
     place-items: center;
     font-weight: 800;
     font-size: 0.85rem;
     background: var(--plat-accent);
-    color: #0f172a;
+    color: #1a1815;
   }
 
   strong {
@@ -58,8 +56,8 @@ nav {
   a {
     color: var(--plat-muted);
     text-decoration: none;
-    padding: 0.55rem 0.75rem;
-    border-radius: 0.45rem;
+    padding: 0.65rem 0.85rem;
+    border-radius: 0.9rem;
     font-weight: 600;
     font-size: 0.9rem;
 
@@ -69,7 +67,7 @@ nav {
     }
 
     &.active {
-      color: #0f172a;
+      color: #1a1815;
       background: var(--plat-accent);
     }
   }
@@ -100,7 +98,7 @@ nav {
 }
 
 .platform-main {
-  padding: 1.5rem 1.75rem 2.5rem;
+  padding: clamp(1.1rem, 3vw, 2.25rem);
   overflow: auto;
 }
 
@@ -111,14 +109,41 @@ nav {
   }
 
   .platform-nav {
+    position: relative;
+    gap: 1rem;
+    min-width: 0;
+    padding: 1rem;
     border-right: 0;
     border-bottom: 1px solid color-mix(in srgb, white 8%, transparent);
   }
 
   nav {
     flex-direction: row;
-    flex-wrap: wrap;
-    align-content: flex-start;
     flex: none;
+    overflow-x: auto;
+    margin: 0 -1rem;
+    padding: 0 1rem;
+    scrollbar-width: none;
+
+    a {
+      flex: none;
+    }
+  }
+}
+
+@media (max-width: 800px) {
+  .nav-foot {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    align-items: flex-end;
+  }
+
+  .who {
+    display: none;
+  }
+
+  .platform-main {
+    min-width: 0;
   }
 }

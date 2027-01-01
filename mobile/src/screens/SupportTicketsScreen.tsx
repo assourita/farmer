@@ -212,10 +212,10 @@ const styles = StyleSheet.create({
   modalRoot: { flex: 1, justifyContent: 'flex-end' },
   backdrop: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(23,37,28,0.35)',
+    backgroundColor: 'rgba(20,18,15,0.5)',
   },
   sheet: {
-    backgroundColor: colors.greenMist,
+    backgroundColor: colors.mist,
     padding: 16,
     borderTopLeftRadius: 16,
     borderTopRightRadius: 16,
@@ -237,11 +237,11 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     paddingVertical: 8,
     paddingHorizontal: 12,
-    backgroundColor: colors.greenMist,
+    backgroundColor: colors.mist,
   },
   chipOn: {
-    borderColor: colors.greenPrimary,
-    backgroundColor: colors.greenSoft,
+    borderColor: colors.primary,
+    backgroundColor: colors.sand,
   },
   chipText: { fontWeight: '600', color: colors.ink },
   input: {

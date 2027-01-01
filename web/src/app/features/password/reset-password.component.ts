@@ -3,17 +3,18 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { apiErrorMessage } from '../../core/api-errors';
 import { AuthService } from '../../core/auth.service';
+import { IconComponent } from '../../shared/icon.component';
 
 @Component({
   selector: 'app-reset-password',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, IconComponent],
   styleUrl: '../login/login.component.scss',
   template: `
     <div class="auth-page">
       <aside class="auth-aside">
         <a class="brand" routerLink="/login">
-          <span class="mark">FM</span>
+          <span class="mark"><app-icon name="leaf" [size]="20"></app-icon></span>
           <strong>FARM MANAGER</strong>
         </a>
         <div class="aside-body">

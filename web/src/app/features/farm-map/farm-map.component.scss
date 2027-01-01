@@ -1,7 +1,7 @@
 :host {
-  --st-red: #dc2626;
-  --st-amber: #d97706;
-  --st-green: #16a34a;
+  --st-red: var(--danger);
+  --st-amber: var(--warn);
+  --st-green: var(--ok);
 }
 
 .legend {
@@ -17,13 +17,14 @@
   font-weight: 700;
   font-size: 0.85rem;
 
-  &.red { background: #fee2e2; color: #991b1b; }
-  &.amber { background: #fef3c7; color: #92400e; }
-  &.green { background: #dcfce7; color: #166534; }
+  &.red { background: var(--danger-soft); color: var(--danger); }
+  &.amber { background: var(--warn-soft); color: var(--warn-ink); }
+  &.green { background: var(--ok-soft); color: var(--ok-ink); }
 }
 
 .switch {
   display: inline-flex;
+  flex-direction: row;
   gap: 0.4rem;
   align-items: center;
   font-size: 0.9rem;
@@ -35,12 +36,12 @@
 }
 
 .zone {
-  border: 2px dashed var(--line, #d6dbd3);
+  border: 2px dashed var(--line);
   border-radius: 1rem;
   padding: 0.9rem;
   background:
-    repeating-linear-gradient(45deg, transparent 0 14px, rgba(22, 101, 52, 0.035) 14px 28px),
-    var(--surface, #fff);
+    repeating-linear-gradient(45deg, transparent 0 14px, rgba(133, 96, 47, 0.045) 14px 28px),
+    var(--surface);
 
   h2 {
     margin: 0 0 0.7rem;
@@ -66,7 +67,7 @@
   text-align: left;
   padding: 0.8rem;
   border-radius: 0.8rem;
-  background: var(--surface, #fff);
+  background: var(--surface);
   color: var(--ink);
   border: 2px solid var(--st-green);
   border-left-width: 8px;
@@ -116,14 +117,14 @@
 
 .fill {
   height: 0.4rem;
-  background: var(--surface-3, #eef0ec);
+  background: var(--surface-3);
   border-radius: 999px;
   overflow: hidden;
 
   i {
     display: block;
     height: 100%;
-    background: #64748b;
+    background: var(--muted);
     transition: width 0.6s ease;
   }
 }
@@ -138,12 +139,12 @@
   font-size: 0.75rem;
   padding: 0.1rem 0.5rem;
   border-radius: 999px;
-  background: #dcfce7;
-  color: #166534;
+  background: var(--ok-soft);
+  color: var(--ok-ink);
   text-decoration: none;
 
-  &.amber { background: #fef3c7; color: #92400e; }
-  &.red { background: #fee2e2; color: #991b1b; }
+  &.amber { background: var(--warn-soft); color: var(--warn-ink); }
+  &.red { background: var(--danger-soft); color: var(--danger); }
   &.pen { border: 1px dashed currentColor; }
 }
 
@@ -168,7 +169,7 @@
   li {
     padding: 0.4rem 0.6rem;
     border-left: 4px solid var(--st-green);
-    background: var(--surface-2, #f7f8f5);
+    background: var(--surface-2);
     border-radius: 0.4rem;
     display: grid;
 

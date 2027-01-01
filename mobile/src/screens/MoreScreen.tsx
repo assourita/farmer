@@ -227,7 +227,7 @@ const styles = StyleSheet.create({
   },
   row: { flexDirection: 'row', gap: 8, marginBottom: 12, flexWrap: 'wrap' },
   msg: {
-    color: colors.greenDeep,
+    color: colors.charcoal,
     fontWeight: '600',
     marginBottom: 10,
   },

@@ -282,18 +282,18 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    backgroundColor: colors.greenMist,
+    backgroundColor: colors.mist,
   },
-  pdfBtnText: { fontWeight: '800', fontSize: 13, color: colors.greenDeep },
+  pdfBtnText: { fontWeight: '800', fontSize: 13, color: colors.charcoal },
   submitBtn: {
-    backgroundColor: colors.greenPrimary,
-    borderColor: colors.greenPrimary,
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
   },
   submitBtnText: { color: '#fff' },
   modalRoot: { flex: 1, justifyContent: 'flex-end' },
   backdrop: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(23,37,28,0.35)',
+    backgroundColor: 'rgba(20,18,15,0.5)',
   },
   sheet: {
     backgroundColor: colors.surface,

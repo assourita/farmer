@@ -22,6 +22,7 @@ import {
 import { WEB_URL } from '../config';
 import { persistSession } from '../authSession';
 import { Icon } from '../components/Icon';
+import { Reveal } from '../motion';
 import { colors, shadow } from '../theme';
 import {
   Field,
@@ -139,6 +140,12 @@ export function LoginScreen({
     }
   };
 
+  const [title, lead] = challenge
+    ? ['Code de vérification', 'Une étape de plus pour protéger votre compte.']
+    : provisional
+      ? ['Nouveau mot de passe', 'Votre mot de passe est provisoire : choisissez le vôtre.']
+      : ['Bienvenue', 'Connectez-vous à votre espace.'];
+
   return (
     <KeyboardAvoidingView
       style={styles.root}
@@ -153,17 +160,25 @@ export function LoginScreen({
         automaticallyAdjustKeyboardInsets
         keyboardDismissMode="on-drag"
       >
-        <View style={[styles.hero, { paddingTop: insets.top + 48 }]}>
-          <View style={styles.mark}>
-            <Icon name="leaf" size={30} color="#fff" />
-          </View>
-          <Text style={styles.brand}>FARM MANAGER</Text>
-          <Text style={styles.sub}>Gestion intelligente des fermes maliennes</Text>
+        <View style={[styles.hero, { paddingTop: insets.top + 36 }]}>
+          <View style={styles.glow} />
+          <View style={styles.ring} />
+          <View style={styles.ringSm} />
+          <Reveal>
+            <View style={styles.markRow}>
+              <View style={styles.mark}>
+                <Icon name="leaf" size={24} color={colors.night} />
+              </View>
+              <Text style={styles.brand}>FARM MANAGER</Text>
+            </View>
+            <Text style={styles.headline}>{'Votre ferme,\nbien tenue.'}</Text>
+            <Text style={styles.sub}>Œufs, lait, ventes et argent, au même endroit.</Text>
+          </Reveal>
         </View>
 
-        <View style={styles.panel}>
-          <Text style={styles.title}>Bienvenue</Text>
-          <Text style={styles.lead}>Connectez-vous à votre espace de gestion de ferme.</Text>
+        <Reveal order={2} style={styles.panel}>
+          <Text style={styles.title}>{title}</Text>
+          <Text style={styles.lead}>{lead}</Text>
           {challenge ? (
             <>
               <Text style={styles.notice}>
@@ -185,9 +200,6 @@ export function LoginScreen({
             </>
           ) : provisional ? (
             <>
-              <Text style={styles.notice}>
-                Votre mot de passe est provisoire. Choisissez le vôtre.
-              </Text>
               <Field
                 label="Nouveau mot de passe"
                 secureTextEntry
@@ -263,7 +275,7 @@ export function LoginScreen({
               <Text style={styles.linkMuted}>Mot de passe oublié ?</Text>
             </Pressable>
           )}
-        </View>
+        </Reveal>
 
         <Text style={styles.reserved}>Accès réservé aux utilisateurs autorisés.</Text>
 
@@ -276,41 +288,82 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   scroll: { flexGrow: 1 },
   hero: {
-    backgroundColor: colors.greenHeader,
+    backgroundColor: colors.night,
     paddingHorizontal: 24,
-    paddingBottom: 92,
+    paddingBottom: 84,
+    borderBottomLeftRadius: 36,
+    borderBottomRightRadius: 36,
+    overflow: 'hidden',
   },
+  glow: {
+    position: 'absolute',
+    right: -90,
+    top: -60,
+    width: 300,
+    height: 300,
+    borderRadius: 150,
+    backgroundColor: 'rgba(227, 199, 156, 0.12)',
+  },
+  ring: {
+    position: 'absolute',
+    right: -50,
+    top: -20,
+    width: 220,
+    height: 220,
+    borderRadius: 110,
+    borderWidth: 1,
+    borderColor: 'rgba(227, 199, 156, 0.3)',
+  },
+  ringSm: {
+    position: 'absolute',
+    right: 0,
+    top: 30,
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    borderWidth: 1,
+    borderColor: 'rgba(227, 199, 156, 0.18)',
+  },
+  markRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   mark: {
-    width: 58,
-    height: 58,
-    borderRadius: 16,
-    backgroundColor: 'rgba(255,255,255,0.14)',
+    width: 46,
+    height: 46,
+    borderRadius: 15,
+    backgroundColor: colors.gold,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 18,
   },
   brand: {
     color: '#fff',
-    fontSize: 26,
+    fontSize: 14,
     fontWeight: '800',
-    letterSpacing: 1,
+    letterSpacing: 2,
   },
-  sub: { color: colors.onHeaderMuted, fontSize: 15, marginTop: 4 },
+  headline: {
+    marginTop: 34,
+    color: '#fff',
+    fontSize: 36,
+    lineHeight: 41,
+    fontWeight: '800',
+    letterSpacing: -1.2,
+  },
+  sub: { color: colors.onHeaderMuted, fontSize: 15, marginTop: 10 },
   panel: {
-    marginTop: -52,
+    marginTop: -48,
     marginHorizontal: 16,
     backgroundColor: colors.surface,
-    borderRadius: 18,
+    borderRadius: 28,
     padding: 22,
     ...shadow.card,
   },
   title: {
-    color: colors.greenDeep,
-    fontSize: 21,
+    color: colors.ink,
+    fontSize: 23,
     fontWeight: '800',
+    letterSpacing: -0.5,
     marginBottom: 4,
   },
-  lead: { color: colors.muted, fontSize: 14, marginBottom: 16 },
+  lead: { color: colors.muted, fontSize: 14, marginBottom: 18 },
   error: {
     color: colors.danger,
     fontWeight: '600',
@@ -326,5 +379,5 @@ const styles = StyleSheet.create({
   },
   reserved: { marginTop: 22, textAlign: 'center', color: colors.muted, fontSize: 13 },
   linkMuted: { color: colors.muted, fontSize: 13 },
-  link: { color: colors.greenPrimary, fontWeight: '700', fontSize: 15 },
+  link: { color: colors.accent, fontWeight: '700', fontSize: 15 },
 });

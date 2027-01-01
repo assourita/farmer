@@ -30,13 +30,13 @@
 }
 
 .pill.ok {
-  background: #dcfce7;
-  color: #166534;
+  background: var(--ok-soft);
+  color: var(--ok-ink);
 }
 
 .badge {
-  background: #fef3c7;
-  color: #92400e;
+  background: var(--warn-soft);
+  color: var(--warn-ink);
   border-radius: 999px;
   padding: 0.15rem 0.6rem;
   font-size: 0.8rem;
@@ -75,7 +75,7 @@
     display: grid;
     gap: 0.5rem;
     padding: 0.75rem;
-    border: 1px solid var(--line, #e5e7eb);
+    border: 1px solid var(--line);
     border-radius: 0.7rem;
   }
 

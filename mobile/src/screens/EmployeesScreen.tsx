@@ -500,11 +500,13 @@ export function EmployeesScreen() {
                 ))}
               </ScrollView>
               {canManage && (
-                <PrimaryButton
-                  label="+ Nouvelle fiche"
-                  onPress={() => openForm()}
-                  disabled={!online || busy}
-                />
+                <View style={{ marginVertical: 12 }}>
+                  <PrimaryButton
+                    label="+ Nouvelle fiche"
+                    onPress={() => openForm()}
+                    disabled={!online || busy}
+                  />
+                </View>
               )}
               <View style={{ height: 10 }} />
             </View>
@@ -936,7 +938,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: colors.ink,
   },
-  error: { color: '#b42318', marginBottom: 8, fontWeight: '600' },
+  error: { color: colors.danger, marginBottom: 8, fontWeight: '600' },
   empty: { color: colors.muted, marginTop: 24, textAlign: 'center' },
   card: {
     backgroundColor: colors.surface,
@@ -965,8 +967,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bg,
   },
   chipOn: {
-    borderColor: colors.greenPrimary,
-    backgroundColor: colors.greenPrimary,
+    borderColor: colors.primary,
+    backgroundColor: colors.primary,
   },
   chipText: { color: colors.ink, fontWeight: '600', fontSize: 13 },
   chipTextOn: { color: '#fff' },

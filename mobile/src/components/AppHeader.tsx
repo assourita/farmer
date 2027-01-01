@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { avatarForRole, colors } from '../theme';
+import { avatarForRole, colors, shadow } from '../theme';
 import { Icon } from './Icon';
 
 type Props = {
@@ -38,15 +38,15 @@ export function AppHeader({
           accessibilityLabel="Menu"
           hitSlop={6}
         >
-          <Icon name="menu" size={22} color="#fff" />
+          <Icon name="menu" size={21} color={colors.ink} />
         </Pressable>
 
         <View style={styles.brand}>
           <Text style={styles.brandName} numberOfLines={1}>
-            FARM MANAGER
+            {farmName}
           </Text>
           <Text style={styles.brandSub} numberOfLines={1}>
-            {farmName} · {roleLabel}
+            Espace {roleLabel.toLowerCase()}
           </Text>
         </View>
 
@@ -57,7 +57,7 @@ export function AppHeader({
           accessibilityLabel="Notifications"
           hitSlop={4}
         >
-          <Icon name="bell" size={22} color="#fff" />
+          <Icon name="bell" size={21} color={colors.ink} />
           {notifCount > 0 && (
             <View style={styles.dot}>
               <Text style={styles.dotText}>
@@ -84,51 +84,53 @@ export function AppHeader({
 }
 
 const styles = StyleSheet.create({
-  wrap: { backgroundColor: colors.greenHeader },
+  wrap: { backgroundColor: colors.bg },
   bar: {
-    paddingHorizontal: 14,
+    paddingHorizontal: 16,
     paddingTop: 8,
-    paddingBottom: 14,
+    paddingBottom: 10,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
   },
   iconBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 10,
+    width: 44,
+    height: 44,
+    borderRadius: 15,
+    backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
+    ...shadow.soft,
   },
-  brand: { flex: 1, minWidth: 0 },
+  brand: { flex: 1, minWidth: 0, paddingHorizontal: 2 },
   brandName: {
-    color: '#fff',
-    fontSize: 14,
-    fontWeight: '700',
-    letterSpacing: 0.8,
+    color: colors.ink,
+    fontSize: 17,
+    fontWeight: '800',
+    letterSpacing: -0.3,
   },
-  brandSub: { color: colors.onHeaderMuted, fontSize: 12, marginTop: 2 },
+  brandSub: { color: colors.muted, fontSize: 12, marginTop: 1 },
   avatar: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 44,
+    height: 44,
+    borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: { fontWeight: '700', fontSize: 12 },
+  avatarText: { fontWeight: '800', fontSize: 13 },
   dot: {
     position: 'absolute',
-    top: 2,
-    right: 2,
-    minWidth: 17,
-    height: 17,
+    top: 4,
+    right: 4,
+    minWidth: 18,
+    height: 18,
     borderRadius: 9,
-    backgroundColor: '#F59E0B',
+    backgroundColor: colors.danger,
     borderWidth: 2,
-    borderColor: colors.greenHeader,
+    borderColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 2,
   },
-  dotText: { color: '#111', fontSize: 9, fontWeight: '700' },
+  dotText: { color: '#fff', fontSize: 9, fontWeight: '800' },
 });

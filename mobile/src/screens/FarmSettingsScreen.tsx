@@ -181,12 +181,14 @@ export function FarmSettingsScreen() {
         editable={online}
       />
 
-      <PrimaryButton
-        label={busy ? 'Enregistrement…' : 'Enregistrer'}
-        onPress={save}
-        disabled={!online || busy}
-        busy={busy}
-      />
+      <View style={{ marginVertical: 12 }}>
+        <PrimaryButton
+          label={busy ? 'Enregistrement…' : 'Enregistrer'}
+          onPress={save}
+          disabled={!online || busy}
+          busy={busy}
+        />
+      </View>
     </FormScroll>
   );
 }
@@ -222,8 +224,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   chipOn: {
-    borderColor: colors.greenPrimary,
-    backgroundColor: colors.greenPrimary,
+    borderColor: colors.primary,
+    backgroundColor: colors.primary,
   },
   chipText: { color: colors.ink, fontWeight: '600', fontSize: 12 },
   chipTextOn: { color: '#fff' },

@@ -1,148 +1,14 @@
-.auth-page {
-  min-height: 100vh;
-  display: grid;
-  grid-template-columns: 0.85fr 1.15fr;
-  background: var(--bg);
-}
-
-.auth-aside {
-  background:
-    radial-gradient(circle at 20% 20%, rgba(134, 239, 172, 0.28), transparent 42%),
-    linear-gradient(165deg, #14532d 0%, #166534 52%, #0f3d24 100%);
-  color: #e8f5ee;
-  padding: 1.5rem 1.75rem 1.75rem;
-  display: flex;
-  flex-direction: column;
-  gap: 2rem;
-}
-
-.brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.65rem;
-  text-decoration: none;
-  color: #fff;
-  width: fit-content;
-
-  strong {
-    letter-spacing: 0.05em;
-    font-size: 0.95rem;
-  }
-}
-
-.mark {
-  width: 2.3rem;
-  height: 2.3rem;
-  border-radius: 999px;
-  display: grid;
-  place-items: center;
-  background: linear-gradient(145deg, #86efac, #22a06b);
-  color: #052e16;
-  font-weight: 800;
-  font-size: 0.75rem;
-}
-
-.aside-body {
-  max-width: 24rem;
-  margin: auto 0;
-
-  .eyebrow {
-    margin: 0 0 0.75rem;
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-    font-size: 0.72rem;
-    opacity: 0.75;
-    font-weight: 700;
-  }
-
-  h1 {
-    margin: 0 0 0.85rem;
-    color: #fff;
-    font-size: clamp(1.7rem, 3.2vw, 2.3rem);
-    line-height: 1.1;
-    letter-spacing: -0.03em;
-  }
-
-  p {
-    margin: 0;
-    opacity: 0.9;
-    line-height: 1.55;
-  }
-}
-
-.step-rail {
-  list-style: none;
-  margin: 1.5rem 0 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-
-  li {
-    display: flex;
-    align-items: center;
-    gap: 0.55rem;
-    font-size: 0.85rem;
-    opacity: 0.55;
-    font-weight: 600;
-
-    span {
-      width: 1.55rem;
-      height: 1.55rem;
-      border-radius: 999px;
-      display: grid;
-      place-items: center;
-      font-size: 0.72rem;
-      border: 1px solid rgba(232, 245, 238, 0.35);
-    }
-
-    &.done {
-      opacity: 0.85;
-
-      span {
-        background: rgba(134, 239, 172, 0.35);
-        border-color: transparent;
-      }
-    }
-
-    &.active {
-      opacity: 1;
-      color: #fff;
-
-      span {
-        background: #86efac;
-        color: #052e16;
-        border-color: transparent;
-        font-weight: 800;
-      }
-    }
-  }
-}
-
-.back {
-  margin-top: auto;
-  color: rgba(232, 245, 238, 0.8);
-  text-decoration: none;
-  font-size: 0.9rem;
-  font-weight: 600;
-
-  &:hover {
-    color: #fff;
-  }
-}
-
+/* Assistant « nouvelle ferme », affiché dans l’administration. */
 .auth-main {
   display: grid;
-  place-items: start center;
-  padding: 1.5rem 1.25rem 2.5rem;
-  overflow: auto;
+  place-items: start;
+  padding: 0;
 }
 
 .wizard-card {
   width: min(100%, 640px);
   background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 1.1rem;
+  border-radius: var(--radius);
   padding: 1.5rem 1.75rem 1.75rem;
   box-shadow: var(--shadow);
   display: flex;
@@ -152,7 +18,9 @@
 
   h2 {
     margin: 0;
-    font-size: 1.35rem;
+    font-size: 1.6rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
   }
 }
 
@@ -200,10 +68,10 @@ label {
   textarea {
     font: inherit;
     font-weight: 500;
-    padding: 0.55rem 0.65rem;
-    border-radius: 0.5rem;
+    padding: 0.7rem 0.9rem;
+    border-radius: var(--radius-sm);
     border: 1px solid var(--line);
-    background: #fff;
+    background: var(--surface);
   }
 }
 
@@ -229,7 +97,7 @@ label {
 
 .chip {
   border: 1px solid var(--line);
-  background: #fff;
+  background: var(--surface);
   border-radius: 999px;
   padding: 0.35rem 0.75rem;
   font-size: 0.8rem;
@@ -238,9 +106,9 @@ label {
   color: var(--ink);
 
   &.on {
-    background: color-mix(in srgb, var(--green-deep, #166534) 12%, white);
-    border-color: var(--green-deep, #166534);
-    color: var(--green-deep, #166534);
+    background: var(--btn);
+    border-color: var(--btn);
+    color: var(--on-btn);
   }
 }
 
@@ -283,8 +151,8 @@ label {
     font-weight: 700;
     border: 0;
     cursor: pointer;
-    background: var(--green-deep, #166534);
-    color: #fff;
+    background: var(--btn);
+    color: var(--on-btn);
 
     &:disabled {
       opacity: 0.55;
@@ -301,7 +169,7 @@ label {
 
 .error {
   margin: 0;
-  color: var(--danger, #b91c1c);
+  color: var(--danger);
   font-size: 0.9rem;
 }
 
@@ -313,15 +181,11 @@ label {
 }
 
 .link {
-  color: var(--green-deep, #166534);
+  color: var(--title);
   font-weight: 650;
 }
 
 @media (max-width: 900px) {
-  .auth-page {
-    grid-template-columns: 1fr;
-  }
-
   .grid {
     grid-template-columns: 1fr;
   }
@@ -330,48 +194,7 @@ label {
     grid-column: auto;
   }
 
-  .step-rail {
-    flex-direction: row;
-    flex-wrap: wrap;
-  }
-}
-
-/* Téléphone : bandeau compact pour que le formulaire soit visible sans défiler. */
-@media (max-width: 700px) {
-  .auth-aside {
-    gap: 0.75rem;
-    padding: 1rem 1.1rem;
-  }
-
-  .aside-body {
-    h1 {
-      margin: 0;
-      font-size: 1.35rem;
-    }
-
-    > p:not(.eyebrow),
-    .eyebrow {
-      display: none;
-    }
-  }
-
-  .step-rail {
-    gap: 0.35rem;
-    margin-top: 0.6rem;
-
-    li {
-      font-size: 0;
-    }
-
-    li.active {
-      font-size: 0.85rem;
-    }
-  }
-
-  .back {
-    display: none;
-  }
 }
 
 /* Affiché dans l’espace d’administration. */
-.wizard-page { color: var(--text, #1a1a1a); }
+.wizard-page { color: var(--ink); }

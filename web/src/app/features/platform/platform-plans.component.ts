@@ -20,15 +20,15 @@ import { PlatformApiService, PlatformPlan } from '../../core/platform-api.servic
       <p class="plat-msg err" role="alert" *ngIf="error()">{{ error() }}</p>
 
       <div class="plat-panel">
-        <table class="plat-table">
+        <table class="stack plat-table">
           <thead><tr><th>Formule</th><th>Période</th><th>Prix</th><th>Limites</th><th>Visible</th><th></th></tr></thead>
           <tbody>
             <tr *ngFor="let p of plans()">
-              <td><strong>{{ p.name }}</strong><div class="plat-muted">{{ p.description }}</div></td>
-              <td>{{ periods[p.billing_period] || p.billing_period }}</td>
-              <td>{{ +p.price_xof | number: '1.0-0' }} FCFA</td>
-              <td>{{ p.max_users ? p.max_users + ' comptes' : 'Comptes illimités' }}, {{ p.max_animals ? p.max_animals + ' animaux' : 'animaux illimités' }}</td>
-              <td>{{ p.is_active ? 'Oui' : 'Non' }}</td>
+              <td data-label="Formule"><strong>{{ p.name }}</strong><div class="plat-muted">{{ p.description }}</div></td>
+              <td data-label="Période">{{ periods[p.billing_period] || p.billing_period }}</td>
+              <td data-label="Prix">{{ +p.price_xof | number: '1.0-0' }} FCFA</td>
+              <td data-label="Limites">{{ p.max_users ? p.max_users + ' comptes' : 'Comptes illimités' }}, {{ p.max_animals ? p.max_animals + ' animaux' : 'animaux illimités' }}</td>
+              <td data-label="Visible">{{ p.is_active ? 'Oui' : 'Non' }}</td>
               <td><button type="button" class="plat-btn" (click)="edit(p)">Modifier</button></td>
             </tr>
           </tbody>

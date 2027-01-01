@@ -129,7 +129,7 @@ export type IconName = keyof typeof PATHS;
 export function Icon({
   name,
   size = 20,
-  color = '#17251C',
+  color = '#211F1B',
 }: {
   name: IconName;
   size?: number;

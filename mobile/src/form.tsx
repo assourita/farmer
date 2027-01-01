@@ -15,49 +15,59 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { blockStyles } from './blocks';
 import { Icon } from './components/Icon';
 import { FormScroll, KeyboardModalShell } from './keyboard';
-import { colors } from './theme';
+import { Reveal } from './motion';
+import { colors, shadow } from './theme';
 import { fs, useLargeText } from './textScale';
 
 /** Blocs de saisie des maquettes : liste déroulante, compteur, choix, dates. */
 
-/** Formulaire défilant avec bouton d'action fixé en bas. */
+/**
+ * Page défilante. Le bouton d'action fait partie du contenu : rien ne flotte
+ * au-dessus de la barre d'onglets.
+ */
 export function FormPage({
   children,
   footer,
+  action,
   busy = false,
   onRefresh,
 }: {
   children: React.ReactNode;
+  /** Bouton d'enregistrement, à la fin du formulaire. */
   footer?: React.ReactNode;
+  /** Bouton de création, en haut d'une liste. */
+  action?: React.ReactNode;
   busy?: boolean;
   /** Tirer vers le bas pour recharger. */
   onRefresh?: () => void;
 }) {
   const insets = useSafeAreaInsets();
-  // Dans un onglet, la barre couvre la zone de gestes, mais son bouton central dépasse.
+  // Dans un onglet, la barre couvre déjà la zone de gestes du téléphone.
   const inTab = useContext(BottomTabBarHeightContext) !== undefined;
   return (
-    <View style={styles.page}>
-      <FormScroll
-        style={styles.flex}
-        contentContainerStyle={blockStyles.content}
-        refreshControl={
-          onRefresh && <RefreshControl refreshing={busy} onRefresh={onRefresh} />
-        }
-      >
+    <FormScroll
+      style={styles.page}
+      contentContainerStyle={[
+        blockStyles.content,
+        !inTab && { paddingBottom: insets.bottom + 36 },
+      ]}
+      refreshControl={
+        onRefresh && (
+          <RefreshControl
+            refreshing={busy}
+            onRefresh={onRefresh}
+            colors={[colors.accent]}
+            tintColor={colors.accent}
+          />
+        )
+      }
+    >
+      <Reveal style={styles.body}>
+        {action}
         {children}
-      </FormScroll>
-      {!!footer && (
-        <View
-          style={[
-            styles.footer,
-            { paddingBottom: inTab ? 26 : Math.max(insets.bottom, 14) },
-          ]}
-        >
-          {footer}
-        </View>
-      )}
-    </View>
+        {!!footer && <View style={styles.footer}>{footer}</View>}
+      </Reveal>
+    </FormScroll>
   );
 }
 
@@ -183,7 +193,7 @@ export function SelectField({
               <Text style={styles.optionText}>{o.label}</Text>
               {!!o.hint && <Text style={styles.hint}>{o.hint}</Text>}
             </View>
-            {o.key === value && <Icon name="check" color={colors.greenPrimary} />}
+            {o.key === value && <Icon name="check" color={colors.accent} />}
           </Pressable>
         ))}
         {options.length > shown.length && !query && (
@@ -367,14 +377,8 @@ export async function confirmQueued(title: string, after?: string) {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.bg },
   flex: { flex: 1, minWidth: 0 },
-  footer: {
-    gap: 10,
-    paddingTop: 12,
-    paddingHorizontal: 14,
-    backgroundColor: colors.surface,
-    borderTopWidth: 1,
-    borderTopColor: colors.line,
-  },
+  body: { gap: 14 },
+  footer: { gap: 10, marginTop: 6 },
   label: {
     color: colors.inkSoft,
     fontSize: 13,
@@ -383,10 +387,10 @@ const styles = StyleSheet.create({
   },
   pair: { flexDirection: 'row', gap: 10 },
   input: {
-    minHeight: 50,
+    minHeight: 54,
     backgroundColor: colors.surface,
-    borderRadius: 12,
-    borderWidth: 1.5,
+    borderRadius: 16,
+    borderWidth: 1,
     borderColor: colors.inputLine,
     paddingHorizontal: 14,
     paddingVertical: 12,
@@ -418,26 +422,26 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.surface,
-    borderRadius: 14,
-    borderWidth: 1.5,
+    borderRadius: 20,
+    borderWidth: 1,
     borderColor: colors.inputLine,
     padding: 7,
   },
   stepBtn: {
     width: 52,
     height: 52,
-    borderRadius: 11,
-    backgroundColor: colors.greenMist,
+    borderRadius: 15,
+    backgroundColor: colors.sand,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stepText: { color: colors.greenPrimary, fontSize: 26, fontWeight: '700' },
+  stepText: { color: colors.ink, fontSize: 26, fontWeight: '700' },
   stepMid: { flex: 1, alignItems: 'center' },
   stepInput: {
     minWidth: 90,
     padding: 0,
     textAlign: 'center',
-    color: colors.greenDeep,
+    color: colors.charcoal,
     fontSize: 26,
     fontWeight: '800',
   },
@@ -453,17 +457,16 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   chipOn: {
-    backgroundColor: colors.greenPrimary,
-    borderColor: colors.greenPrimary,
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
   },
   chipText: { color: colors.ink, fontSize: 13, fontWeight: '600' },
   info: {
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: 16,
-    paddingHorizontal: 14,
+    borderRadius: 22,
+    paddingHorizontal: 15,
     paddingVertical: 4,
+    ...shadow.soft,
   },
   infoRow: {
     flexDirection: 'row',
@@ -471,7 +474,7 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingVertical: 11,
   },
-  infoLine: { borderTopWidth: 1, borderTopColor: '#EEF1EE' },
+  infoLine: { borderTopWidth: 1, borderTopColor: colors.lineSoft },
   infoLabel: { color: colors.muted, fontSize: 13 },
   infoValue: {
     flexShrink: 1,

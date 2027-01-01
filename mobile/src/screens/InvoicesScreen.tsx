@@ -209,7 +209,7 @@ export function InvoiceDetailScreen({ navigation, route }: any) {
             label: 'Reste',
             value: Number(i.balance_due_xof || 0),
             text: `${formatFcfa(i.balance_due_xof)} FCFA`,
-            color: colors.ochreFill,
+            color: colors.bronze,
           },
         ]}
       />

@@ -52,11 +52,11 @@ export function PhotoPicker({
         {photos.length < MAX && (
           <>
             <Pressable style={styles.add} onPress={() => void add(true)} accessibilityRole="button" accessibilityLabel="Prendre une photo">
-              <Icon name="plus" size={22} color={colors.greenPrimary} />
+              <Icon name="plus" size={22} color={colors.accent} />
               <Text style={styles.addText}>Photo</Text>
             </Pressable>
             <Pressable style={styles.add} onPress={() => void add(false)} accessibilityRole="button" accessibilityLabel="Choisir dans la galerie">
-              <Icon name="file" size={22} color={colors.greenPrimary} />
+              <Icon name="file" size={22} color={colors.accent} />
               <Text style={styles.addText}>Galerie</Text>
             </Pressable>
           </>
@@ -77,10 +77,10 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1.5,
     borderStyle: 'dashed',
-    borderColor: colors.greenSecondary,
+    borderColor: colors.success,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  addText: { color: colors.greenPrimary, fontSize: 12, fontWeight: '700', marginTop: 2 },
+  addText: { color: colors.accent, fontSize: 12, fontWeight: '700', marginTop: 2 },
   hint: { color: colors.muted, fontSize: 12, marginTop: 4 },
 });

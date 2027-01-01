@@ -4,7 +4,6 @@ import { useFocusEffect } from '@react-navigation/native';
 import {
   Banner,
   blockStyles,
-  BottomBar,
   ListCard,
   ListRow,
   Pill,
@@ -85,7 +84,7 @@ export function RoleModeScreen({ navigation }: any) {
                 <View style={styles.icon}>
                   <Icon
                     name={ROLE_ICONS[code] || 'users'}
-                    color={colors.greenPrimary}
+                    color={colors.accent}
                   />
                 </View>
                 <View style={styles.flex}>
@@ -93,7 +92,7 @@ export function RoleModeScreen({ navigation }: any) {
                   <Text style={styles.sub}>{themeForRole(code).tagline}</Text>
                 </View>
                 {code === roleCode && <Pill label="Actuel" tone="ok" />}
-                {on && <Icon name="check" color={colors.greenPrimary} />}
+                {on && <Icon name="check" color={colors.accent} />}
               </Pressable>
             );
           })}
@@ -101,13 +100,11 @@ export function RoleModeScreen({ navigation }: any) {
         {codes.length === 1 && (
           <Banner icon="users" text="Votre compte a un seul espace sur cette ferme." />
         )}
-      </ScrollView>
-      <BottomBar>
         <PrimaryButton
           label={`Continuer comme ${labelForRole(chosen)}`}
           onPress={confirm}
         />
-      </BottomBar>
+      </ScrollView>
     </View>
   );
 }
@@ -130,13 +127,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 11,
   },
-  rowOn: { backgroundColor: colors.greenMist },
+  rowOn: { backgroundColor: colors.mist },
   line: { borderTopWidth: 1, borderTopColor: colors.line },
   icon: {
     width: 40,
     height: 40,
     borderRadius: 12,
-    backgroundColor: colors.greenSoft,
+    backgroundColor: colors.sand,
     alignItems: 'center',
     justifyContent: 'center',
   },

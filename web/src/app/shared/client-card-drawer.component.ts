@@ -88,7 +88,7 @@ type Paged<T> = { results: T[] };
         font-size: 1.05rem;
       }
       .stats .due strong {
-        color: var(--danger, #b42318);
+        color: var(--danger);
       }
       .acts {
         display: flex;

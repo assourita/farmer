@@ -1,6 +1,6 @@
 import { HttpInterceptorFn, HttpRequest } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { throwError } from 'rxjs';
+import { MonoTypeOperatorFunction, retry, throwError, timer } from 'rxjs';
 import { catchError, switchMap } from 'rxjs/operators';
 import { AuthService, isServerUnavailable } from './auth.service';
 
@@ -19,6 +19,22 @@ function isPublicRequest(url: string): boolean {
   if (PUBLIC_PATHS.some((path) => url.endsWith(path))) return true;
   if (url.includes('/traceability/verify/')) return true;
   return /\/market\/(\?|$|listings\/)/.test(url);
+}
+
+/**
+ * Une lecture qui tombe pendant le redémarrage du serveur est relancée toute seule.
+ * Un envoi ne l'est jamais : il pourrait être enregistré deux fois.
+ */
+const RETRY_DELAYS_MS = [1500, 4000, 8000];
+
+function retryWhileWaking<T>(req: HttpRequest<unknown>): MonoTypeOperatorFunction<T> {
+  return retry({
+    count: req.method === 'GET' ? RETRY_DELAYS_MS.length : 0,
+    delay: (err, attempt) =>
+      [502, 503, 504].includes(err?.status)
+        ? timer(RETRY_DELAYS_MS[attempt - 1])
+        : throwError(() => err),
+  });
 }
 
 export const apiInterceptor: HttpInterceptorFn = (req, next) => {
@@ -47,6 +63,7 @@ export const apiInterceptor: HttpInterceptorFn = (req, next) => {
   };
 
   return next(authorized(auth.getAccessToken())).pipe(
+    retryWhileWaking(req),
     catchError((err) => {
       if (err?.status !== 401) return throwError(() => err);
       return auth.refreshAccess().pipe(

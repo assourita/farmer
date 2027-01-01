@@ -97,7 +97,7 @@ export function OwnerResultsScreen() {
                 label: 'Dépenses',
                 value: spent,
                 text: `${formatFcfa(spent)} FCFA`,
-                color: colors.ochreFill,
+                color: colors.bronze,
               },
             ]}
           />

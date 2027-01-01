@@ -51,7 +51,7 @@ export function TasksScreen({ navigation }: any) {
 
   return (
     <FormPage
-      footer={
+      action={
         <PrimaryButton
           label="Nouvelle tâche"
           onPress={() => navigation.navigate('TaskForm')}
@@ -119,7 +119,7 @@ export function TaskDetailScreen({ navigation, route }: any) {
       }
     >
       <Pill label={status.label} tone={status.tone} />
-      <Text style={{ color: colors.greenDeep, fontSize: 20, fontWeight: '800' }}>
+      <Text style={{ color: colors.charcoal, fontSize: 20, fontWeight: '800' }}>
         {task.title}
       </Text>
       <InfoCard

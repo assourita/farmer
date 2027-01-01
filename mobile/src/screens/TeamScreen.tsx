@@ -190,11 +190,13 @@ export function TeamScreen() {
         autoCapitalize="none"
       />
 
-      <PrimaryButton
-        label="Créer un compte"
-        onPress={() => setOpen(true)}
-        disabled={!online || busy}
-      />
+      <View style={{ marginVertical: 12 }}>
+        <PrimaryButton
+          label="Créer un compte"
+          onPress={() => setOpen(true)}
+          disabled={!online || busy}
+        />
+      </View>
 
       <FlatList
         style={{ marginTop: 12, flex: 1 }}
@@ -372,8 +374,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bg,
   },
   chipOn: {
-    borderColor: colors.greenPrimary,
-    backgroundColor: colors.greenPrimary,
+    borderColor: colors.primary,
+    backgroundColor: colors.primary,
   },
   chipText: { color: colors.ink, fontWeight: '600', fontSize: 13 },
   chipTextOn: { color: '#fff' },

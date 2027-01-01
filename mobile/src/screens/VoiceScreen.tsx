@@ -215,7 +215,7 @@ const styles = StyleSheet.create({
   lead: { fontSize: 16, color: colors.ink, marginBottom: 8 },
   examples: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 },
   example: {
-    backgroundColor: colors.greenMist,
+    backgroundColor: colors.mist,
     color: colors.ink,
     borderRadius: 999,
     paddingHorizontal: 12,

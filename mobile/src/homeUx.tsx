@@ -29,12 +29,10 @@ export function FirstUseCard({
   roleKey,
   title,
   tips,
-  accent,
 }: {
   roleKey: string;
   title: string;
   tips: string[];
-  accent?: string;
 }) {
   const [visible, setVisible] = useState<boolean | null>(null);
   const metaKey = `first_use_done_${roleKey}`;
@@ -58,14 +56,10 @@ export function FirstUseCard({
   if (visible === null || !visible) return null;
 
   const tipLines = tips.slice(0, 4);
-  const borderColor = accent || colors.greenPrimary;
 
   return (
     <Card
-      style={{
-        ...styles.firstUseCard,
-        borderLeftColor: borderColor,
-      }}
+      style={styles.firstUseCard}
     >
       <Text style={styles.firstUseTitle}>{title}</Text>
       {tipLines.map((line, i) => (
@@ -123,7 +117,7 @@ export function HomePrimaryActions({ actions }: { actions: HomeAction[] }) {
 const styles = StyleSheet.create({
   firstUseCard: {
     marginBottom: spacing.md,
-    borderLeftWidth: 4,
+    backgroundColor: colors.sand,
     paddingVertical: spacing.md,
   },
   firstUseTitle: {
@@ -134,7 +128,7 @@ const styles = StyleSheet.create({
   },
   firstUseTip: {
     fontSize: 13,
-    color: colors.muted,
+    color: colors.inkSoft,
     lineHeight: 19,
     marginBottom: 2,
   },

@@ -84,6 +84,18 @@ async function sharePdf(certId: string, number?: string) {
   });
 }
 
+const STATUS: Record<string, string> = {
+  ACTIVE: 'Actif',
+  SICK: 'Malade',
+  QUARANTINE: 'En quarantaine',
+  SOLD: 'Vendu',
+  DEAD: 'Mort',
+  SLAUGHTERED: 'Abattu',
+  STOLEN: 'Volé',
+  LOST: 'Perdu',
+  CLOSED: 'Clôturé',
+};
+
 export function TraceabilityScreen() {
   const route = useRoute<any>();
   const { roleCode } = useShell();
@@ -291,7 +303,7 @@ export function TraceabilityScreen() {
                     <Text style={styles.cardTitle}>{a.label}</Text>
                     <Text style={styles.cardSub}>
                       {a.species || '—'} · {a.origin || 'origine —'} ·{' '}
-                      {a.status}
+                      {STATUS[a.status] || a.status}
                     </Text>
                   </Card>
                 ))
@@ -306,7 +318,7 @@ export function TraceabilityScreen() {
                     <Text style={styles.cardTitle}>{b.label}</Text>
                     <Text style={styles.cardSub}>
                       {b.species || '—'} · {b.origin || 'origine —'} ·{' '}
-                      {b.status}
+                      {STATUS[b.status] || b.status}
                     </Text>
                   </Card>
                 ))
@@ -433,12 +445,12 @@ const styles = StyleSheet.create({
   },
   row: { flexDirection: 'row', gap: 8, marginBottom: 10, flexWrap: 'wrap' },
   error: { color: colors.danger, fontWeight: '600', marginBottom: 8 },
-  ok: { color: colors.greenDeep, fontWeight: '600', marginBottom: 8 },
+  ok: { color: colors.charcoal, fontWeight: '600', marginBottom: 8 },
   muted: { color: colors.muted, marginBottom: 10 },
   searchRow: { flexDirection: 'row', gap: 8, marginBottom: 14 },
   search: {
     flex: 1,
-    backgroundColor: colors.greenMist,
+    backgroundColor: colors.mist,
     borderWidth: 1,
     borderColor: colors.lineSoft,
     borderRadius: radius.md,
@@ -508,7 +520,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
   notes: {
-    backgroundColor: colors.greenMist,
+    backgroundColor: colors.mist,
     borderWidth: 1,
     borderColor: colors.lineSoft,
     borderRadius: radius.md,

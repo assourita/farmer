@@ -71,7 +71,7 @@ export function AnimalsScreen({ navigation }: any) {
     <FormPage
       busy={busy}
       onRefresh={load}
-      footer={
+      action={
         CAN_MANAGE.has(roleCode) ? (
           <PrimaryButton
             label="Nouvel animal"

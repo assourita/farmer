@@ -173,7 +173,7 @@ export function FacilitiesScreen() {
 
   return (
     <FormPage
-      footer={
+      action={
         <PrimaryButton label="Ajouter une installation" onPress={() => setAdding(true)} />
       }
     >
@@ -186,7 +186,7 @@ export function FacilitiesScreen() {
               <ListRow
                 key={b.id}
                 icon="home"
-                tone={b.is_active ? 'ok' : 'neutral'}
+                tone="neutral"
                 title={`${b.code} · ${b.name}`}
                 subtitle={BUILDING_TYPES[b.building_type]}
                 value={b.capacity ? `${b.capacity} places` : undefined}
@@ -201,7 +201,7 @@ export function FacilitiesScreen() {
           <ListRow
             key={e.id}
             icon="leaf"
-            tone={e.is_active ? 'ok' : 'neutral'}
+            tone="neutral"
             title={`${e.code} · ${e.name}`}
             subtitle={[ENCLOSURE_TYPES[e.enclosure_type], e.building_name]
               .filter(Boolean)
@@ -277,7 +277,7 @@ export function BreedsScreen() {
         <ListRow
           key={b.id}
           icon="leaf"
-          tone={b.farm ? 'warn' : 'ok'}
+          tone={b.farm ? 'warn' : 'neutral'}
           title={b.name}
           subtitle={b.characteristics || b.code}
           pill={b.farm ? 'Ferme' : undefined}
@@ -288,19 +288,22 @@ export function BreedsScreen() {
 
   return (
     <FormPage
-      footer={
-        adding ? (
-          <Pair>
-            <GhostButton label="Annuler" onPress={() => setAdding(false)} />
-            <PrimaryButton label="Enregistrer" onPress={save} busy={busy} />
-          </Pair>
-        ) : (
+      action={
+        adding ? null : (
           <PrimaryButton
             label="Nouvelle race"
             onPress={() => setAdding(true)}
             disabled={!speciesId}
           />
         )
+      }
+      footer={
+        adding ? (
+          <Pair>
+            <GhostButton label="Annuler" onPress={() => setAdding(false)} />
+            <PrimaryButton label="Enregistrer" onPress={save} busy={busy} />
+          </Pair>
+        ) : null
       }
     >
       {!!error && <Banner icon="alert" tone="danger" text={error} />}

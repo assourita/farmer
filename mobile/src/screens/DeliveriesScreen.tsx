@@ -76,7 +76,7 @@ export function DeliveriesScreen({ navigation }: any) {
     <FormPage
       busy={busy}
       onRefresh={refresh}
-      footer={
+      action={
         roleCode === 'FARM_MANAGER' ? (
           <PrimaryButton label="Nouvelle livraison" onPress={() => navigation.navigate('DeliveryForm')} disabled={!online} />
         ) : undefined

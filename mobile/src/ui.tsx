@@ -11,6 +11,7 @@ import {
   TextInputProps,
 } from 'react-native';
 import { KeyboardSafe } from './keyboard';
+import { Tap } from './motion';
 import { fs, useLargeText } from './textScale';
 import { colors, radius, shadow, spacing, typography } from './theme';
 
@@ -37,9 +38,9 @@ export function Card({
 }) {
   if (onPress) {
     return (
-      <Pressable style={[styles.card, style]} onPress={onPress}>
+      <Tap style={[styles.card, style]} onPress={onPress} accessibilityRole="button">
         {children}
-      </Pressable>
+      </Tap>
     );
   }
   return <View style={[styles.card, style]}>{children}</View>;
@@ -58,7 +59,8 @@ export function PrimaryButton({
 }) {
   const big = useLargeText();
   return (
-    <Pressable
+    <Tap
+      accessibilityRole="button"
       style={[styles.btn, (disabled || busy) && styles.btnDisabled, big && { minHeight: 60 }]}
       onPress={onPress}
       disabled={disabled || busy}
@@ -68,7 +70,7 @@ export function PrimaryButton({
       ) : (
         <Text style={[styles.btnText, { fontSize: fs(16, big) }]}>{label}</Text>
       )}
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -194,9 +196,9 @@ export function Badge({
     danger: styles.badgeDanger,
   };
   const textMap: Record<string, TextStyle> = {
-    ok: { color: colors.greenDeep },
+    ok: { color: colors.successInk },
     off: { color: colors.muted },
-    warn: { color: '#92400E' },
+    warn: { color: colors.warnInk },
     danger: { color: colors.danger },
   };
   return (
@@ -347,14 +349,12 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     padding: spacing.lg,
     marginBottom: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.lineSoft,
     ...shadow.soft,
   },
   btn: {
-    backgroundColor: colors.greenPrimary,
-    borderRadius: 14,
-    minHeight: 54,
+    backgroundColor: colors.primary,
+    borderRadius: 18,
+    minHeight: 56,
     paddingHorizontal: 16,
     justifyContent: 'center',
     alignItems: 'center',
@@ -362,22 +362,22 @@ const styles = StyleSheet.create({
   btnDisabled: { opacity: 0.5 },
   btnText: { color: '#fff', fontWeight: '700', fontSize: 16 },
   ghostBtn: {
-    borderRadius: 14,
-    minHeight: 54,
+    borderRadius: 18,
+    minHeight: 56,
     paddingHorizontal: 16,
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderColor: colors.inputLine,
     backgroundColor: colors.surface,
   },
   ghostBtnText: {
-    color: colors.greenDeep,
+    color: colors.charcoal,
     fontWeight: '700',
     fontSize: 15,
   },
   ghostBtnDanger: {
-    borderColor: '#FECACA',
+    borderColor: '#EBC4BD',
     backgroundColor: colors.dangerSoft,
   },
   ghostBtnDangerText: {
@@ -391,10 +391,10 @@ const styles = StyleSheet.create({
   },
   input: {
     backgroundColor: colors.surface,
-    borderRadius: 12,
-    borderWidth: 1.5,
+    borderRadius: 16,
+    borderWidth: 1,
     borderColor: colors.inputLine,
-    minHeight: 50,
+    minHeight: 54,
     paddingHorizontal: 14,
     paddingVertical: 12,
     color: colors.ink,
@@ -421,8 +421,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  railDone: { backgroundColor: colors.greenSecondary },
-  railActive: { backgroundColor: colors.greenPrimary },
+  railDone: { backgroundColor: colors.accent },
+  railActive: { backgroundColor: colors.primary },
   railDotText: { fontWeight: '800', fontSize: 12, color: colors.muted },
   railDotTextOn: { color: '#fff' },
   chip: {
@@ -435,11 +435,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   chipOn: {
-    borderColor: colors.greenPrimary,
-    backgroundColor: colors.greenSoft,
+    borderColor: colors.primary,
+    backgroundColor: colors.primary,
   },
   chipText: { fontWeight: '700', color: colors.ink, fontSize: 14 },
-  chipTextOn: { color: colors.greenDeep },
+  chipTextOn: { color: '#fff' },
   chipHint: { color: colors.muted, fontSize: 11, marginTop: 2 },
   badge: {
     alignSelf: 'flex-start',
@@ -447,8 +447,8 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     borderRadius: radius.pill,
   },
-  badgeOk: { backgroundColor: colors.greenSoft },
-  badgeOff: { backgroundColor: colors.lineSoft },
+  badgeOk: { backgroundColor: colors.successSoft },
+  badgeOff: { backgroundColor: colors.bgWarm },
   badgeWarn: { backgroundColor: colors.warnSoft },
   badgeDanger: { backgroundColor: colors.dangerSoft },
   badgeText: { fontWeight: '700', fontSize: 12 },
@@ -457,15 +457,13 @@ const styles = StyleSheet.create({
     minWidth: '45%',
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.lineSoft,
     padding: spacing.md,
     marginBottom: spacing.sm,
     ...shadow.soft,
   },
   statWarn: {
-    borderColor: '#fde68a',
-    backgroundColor: '#fffaf3',
+    borderColor: '#EBCF9C',
+    backgroundColor: colors.warnSoft,
   },
   statLabel: { color: colors.muted, fontSize: 12, fontWeight: '600' },
   statValue: {
@@ -476,7 +474,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.3,
   },
   hero: {
-    backgroundColor: colors.greenDeep,
+    backgroundColor: colors.charcoal,
     borderRadius: radius.xl,
     padding: 18,
     marginBottom: 14,
@@ -490,7 +488,7 @@ const styles = StyleSheet.create({
     width: 140,
     height: 140,
     borderRadius: 70,
-    backgroundColor: 'rgba(45, 159, 111, 0.35)',
+    backgroundColor: 'rgba(227, 199, 156, 0.16)',
   },
   heroEyebrow: {
     color: 'rgba(255,255,255,0.72)',
@@ -529,7 +527,7 @@ const styles = StyleSheet.create({
   quickTitle: { fontSize: 15, fontWeight: '700', color: colors.ink },
   quickSub: { color: colors.muted, marginTop: 3, fontSize: 13 },
   quickChevron: {
-    color: colors.greenSecondary,
+    color: colors.accent,
     fontSize: 26,
     fontWeight: '300',
     lineHeight: 28,
@@ -585,8 +583,6 @@ const styles = StyleSheet.create({
   panel: {
     backgroundColor: colors.surface,
     borderRadius: radius.xl,
-    borderWidth: 1,
-    borderColor: colors.lineSoft,
     padding: 16,
     marginBottom: 14,
     ...shadow.soft,

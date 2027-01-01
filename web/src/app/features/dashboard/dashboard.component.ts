@@ -18,7 +18,7 @@ import {
     `
       .muted {
         padding: 2rem;
-        color: var(--text-muted, #6b7280);
+        color: var(--muted);
       }
     `,
   ],

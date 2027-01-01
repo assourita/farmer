@@ -30,23 +30,23 @@
 
 .seg,
 .lines i {
-  background: #94a3b8;
+  background: var(--muted);
 }
 
 .acq {
-  background: #3b82f6 !important;
+  background: var(--c2) !important;
 }
 
 .feed {
-  background: #f59e0b !important;
+  background: var(--c1) !important;
 }
 
 .health {
-  background: #ef4444 !important;
+  background: var(--c3) !important;
 }
 
 .other {
-  background: #94a3b8 !important;
+  background: var(--muted) !important;
 }
 
 .seg {
@@ -84,7 +84,7 @@
   }
 
   .total {
-    border-top: 1px solid var(--line, #e5e7eb);
+    border-top: 1px solid var(--line);
     padding-top: 0.3rem;
     font-weight: 700;
 
@@ -109,8 +109,8 @@
   .min {
     padding: 0.5rem 0.7rem;
     border-radius: 0.6rem;
-    background: #ecfdf5;
-    color: #065f46;
+    background: var(--ok-soft);
+    color: var(--ok-ink);
 
     strong {
       font-size: 1.05rem;

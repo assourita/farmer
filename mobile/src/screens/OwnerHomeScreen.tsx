@@ -150,7 +150,7 @@ export function OwnerHomeScreen({ navigation }: any) {
       <SectionHead title="Argent du mois" action="Détail" onAction={tab('Results')} />
       <BarList
         items={[
-          { label: 'Encaissé', value: monthIn, text: `${shortFcfa(monthIn)} FCFA`, color: colors.greenPrimary },
+          { label: 'Encaissé', value: monthIn, text: `${shortFcfa(monthIn)} FCFA`, color: colors.accent },
           { label: 'Dépensé', value: monthOut, text: `${shortFcfa(monthOut)} FCFA`, color: colors.warn },
           { label: 'Créances clients', value: Number(totals?.receivable_xof || 0), text: `${shortFcfa(totals?.receivable_xof)} FCFA`, color: colors.info },
           { label: 'Dettes fournisseurs', value: Number(totals?.payable_xof || 0), text: `${shortFcfa(totals?.payable_xof)} FCFA`, color: colors.danger },

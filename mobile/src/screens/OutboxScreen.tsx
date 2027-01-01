@@ -5,7 +5,6 @@ import { useFocusEffect } from '@react-navigation/native';
 import {
   Banner,
   blockStyles,
-  BottomBar,
   ListCard,
   ListRow,
   Segmented,
@@ -97,15 +96,15 @@ export function OutboxScreen() {
   const state: { icon: IconName; tone: string; bg: string; title: string } = busy
     ? { icon: 'sync', tone: colors.info, bg: colors.infoSoft, title: 'Envoi en cours…' }
     : !online
-      ? { icon: 'wifiOff', tone: '#B45309', bg: colors.warnSoft, title: 'Pas de réseau' }
+      ? { icon: 'wifiOff', tone: colors.warnInk, bg: colors.warnSoft, title: 'Pas de réseau' }
       : pending > 0
         ? {
             icon: 'sync',
-            tone: '#B45309',
+            tone: colors.warnInk,
             bg: colors.warnSoft,
             title: `${pending} saisie${pending > 1 ? 's' : ''} en attente`,
           }
-        : { icon: 'check', tone: colors.greenPrimary, bg: colors.greenSoft, title: 'Tout est envoyé' };
+        : { icon: 'check', tone: colors.success, bg: colors.successSoft, title: 'Tout est envoyé' };
 
   return (
     <View style={styles.root}>
@@ -161,15 +160,13 @@ export function OutboxScreen() {
             );
           })}
         </ListCard>
-      </ScrollView>
-      <BottomBar>
         <PrimaryButton
           label="Synchroniser maintenant"
           onPress={syncNow}
           disabled={!online}
           busy={busy}
         />
-      </BottomBar>
+      </ScrollView>
     </View>
   );
 }

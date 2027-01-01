@@ -21,7 +21,7 @@ from .services import owner_period_snapshot
 logger = logging.getLogger("apps.reports")
 MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août",
           "septembre", "octobre", "novembre", "décembre"]
-GREEN = colors.HexColor("#1f5135")
+INK = colors.HexColor("#1a1815")
 SAND = colors.HexColor("#f4efe4")
 
 
@@ -59,7 +59,7 @@ def _table(rows, widths, header=True):
     ]
     if header:
         style += [
-            ("BACKGROUND", (0, 0), (-1, 0), GREEN),
+            ("BACKGROUND", (0, 0), (-1, 0), INK),
             ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
             ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
         ]
@@ -83,7 +83,7 @@ def build_monthly_pdf(*, farm, start: date, end: date) -> bytes:
                             topMargin=14 * mm, bottomMargin=14 * mm,
                             title=f"Rapport mensuel {farm.name}")
     styles = getSampleStyleSheet()
-    h2 = ParagraphStyle("h2", parent=styles["Heading2"], textColor=GREEN, spaceBefore=10, spaceAfter=4)
+    h2 = ParagraphStyle("h2", parent=styles["Heading2"], textColor=INK, spaceBefore=10, spaceAfter=4)
     small = ParagraphStyle("small", parent=styles["Normal"], fontSize=8, textColor=colors.grey)
     story = []
     title = f"{MONTHS[start.month - 1].capitalize()} {start.year}"

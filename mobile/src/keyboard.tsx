@@ -121,7 +121,7 @@ const styles = StyleSheet.create({
   modalRoot: {
     flex: 1,
     justifyContent: 'flex-end',
-    backgroundColor: 'rgba(15, 23, 20, 0.45)',
+    backgroundColor: 'rgba(20, 18, 15, 0.5)',
   },
   backdrop: {
     ...StyleSheet.absoluteFill,

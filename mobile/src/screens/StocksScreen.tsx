@@ -77,7 +77,7 @@ export function StocksScreen({ navigation }: any) {
 
   return (
     <FormPage
-      footer={
+      action={
         HANDLES_STOCK.has(roleCode) ? (
           <Pair>
             <GhostButton

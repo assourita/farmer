@@ -31,12 +31,12 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
   `,
   styles: [
     `
-      .pr { min-height: 100vh; display: grid; place-items: center; background: #f4f1ea; padding: 1.5rem; }
-      .pr-card { background: #fff; border-radius: 1rem; padding: 2rem; max-width: 26rem; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,.08); }
+      .pr { min-height: 100vh; display: grid; place-items: center; background: var(--bg); padding: 1.5rem; }
+      .pr-card { background: var(--surface); border-radius: var(--radius); padding: 2rem; max-width: 26rem; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,.08); }
       .mark { display: inline-grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 999px; background: linear-gradient(145deg,#86efac,#22a06b); color: #052e16; font-weight: 800; }
       h1 { font-size: 1.3rem; margin: 1rem 0 .5rem; }
-      p { color: #555; line-height: 1.5; }
-      a { color: #166534; font-weight: 600; }
+      p { color: var(--muted); line-height: 1.5; }
+      a { color: var(--ok-ink); font-weight: 600; }
     `,
   ],
 })

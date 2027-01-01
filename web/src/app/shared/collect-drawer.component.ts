@@ -140,7 +140,7 @@ type Method = 'CASH' | 'MOBILE_MONEY' | 'BANK_TRANSFER' | 'CHECK';
         color: var(--muted);
       }
       .inv-main small.late {
-        color: var(--danger, #b42318);
+        color: var(--danger);
         font-weight: 600;
       }
       .inv-amt {

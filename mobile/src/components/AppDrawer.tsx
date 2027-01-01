@@ -65,7 +65,7 @@ function Row({ item, onClose }: { item: DrawerItem; onClose: () => void }) {
     >
       <Icon
         name={item.icon}
-        color={item.active ? colors.greenPrimary : colors.iconMuted}
+        color={item.active ? colors.gold : colors.iconMuted}
       />
       <Text
         style={[styles.itemLabel, item.active && styles.itemLabelOn]}
@@ -148,7 +148,7 @@ export function AppDrawer({
                 <Text style={styles.roleEyebrow}>Espace</Text>
                 <Text style={styles.roleName}>{roleLabel}</Text>
               </View>
-              <Icon name="sync" size={14} color="#FCD34D" />
+              <Icon name="sync" size={14} color={colors.gold} />
               <Text style={styles.roleChange}>Changer</Text>
             </Pressable>
           </View>
@@ -219,7 +219,7 @@ const styles = StyleSheet.create({
     elevation: 12,
   },
   head: {
-    backgroundColor: colors.greenHeader,
+    backgroundColor: colors.night,
     paddingHorizontal: 18,
     paddingBottom: 16,
   },
@@ -247,7 +247,7 @@ const styles = StyleSheet.create({
   },
   roleEyebrow: { color: '#fff', fontSize: 12 },
   roleName: { color: '#fff', fontSize: 15, fontWeight: '700' },
-  roleChange: { color: '#FCD34D', fontSize: 13, fontWeight: '700' },
+  roleChange: { color: colors.gold, fontSize: 13, fontWeight: '700' },
   nav: { paddingHorizontal: 10, paddingBottom: 12 },
   sectionTitle: {
     fontSize: 11,
@@ -260,22 +260,22 @@ const styles = StyleSheet.create({
     paddingBottom: 6,
   },
   item: {
-    minHeight: 44,
-    paddingHorizontal: 10,
-    borderRadius: 10,
+    minHeight: 46,
+    paddingHorizontal: 12,
+    borderRadius: 14,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
   },
   itemPressed: { backgroundColor: colors.bg },
-  itemOn: { backgroundColor: colors.greenSoft },
+  itemOn: { backgroundColor: colors.primary },
   itemLabel: {
     flex: 1,
     fontSize: 14,
     fontWeight: '500',
     color: colors.inkSoft,
   },
-  itemLabelOn: { color: colors.greenHeader, fontWeight: '700' },
+  itemLabelOn: { color: '#fff', fontWeight: '700' },
   badge: {
     backgroundColor: colors.warn,
     borderRadius: 999,

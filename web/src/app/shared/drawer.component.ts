@@ -58,10 +58,10 @@ import { IconComponent } from './icon.component';
         box-shadow: -12px 0 40px rgba(0, 0, 0, 0.18);
       }
       dialog[open] {
-        animation: slide-left 0.2s ease-out;
+        animation: slide-left 0.32s var(--ease);
       }
       dialog::backdrop {
-        background: rgba(10, 20, 14, 0.45);
+        background: rgba(20, 18, 15, 0.5);
       }
       .sheet {
         height: 100%;

@@ -76,7 +76,7 @@ export function JournalScreen({ navigation }: any) {
     <FormPage
       busy={busy}
       onRefresh={refresh}
-      footer={
+      action={
         roleCode === 'FARM_MANAGER' ? (
           <PrimaryButton label="Nouveau rapport" onPress={() => navigation.navigate('ReportForm')} />
         ) : undefined

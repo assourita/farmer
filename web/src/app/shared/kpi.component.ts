@@ -29,7 +29,7 @@ export class KpiComponent {
   @Input() value: string | number | null = '';
   @Input() hint = '';
   @Input() icon = 'bar-chart-3';
-  /** '' (vert), 'amber', 'blue', 'red', 'grey' */
+  /** '' (sable), 'amber', 'blue', 'red', 'grey' */
   @Input() tone = '';
   @Input() trend: '' | 'up' | 'down' = '';
   @Input() link: string | null = null;

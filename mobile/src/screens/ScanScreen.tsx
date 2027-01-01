@@ -91,7 +91,7 @@ const styles = StyleSheet.create({
     height: 240,
     borderRadius: 24,
     borderWidth: 4,
-    borderColor: '#86efac',
+    borderColor: colors.gold,
   },
   bottom: {
     position: 'absolute',
@@ -105,5 +105,5 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   hint: { color: '#fff', fontSize: 16, fontWeight: '700', textAlign: 'center' },
-  cancel: { color: '#bbf7d0', fontSize: 15, fontWeight: '700' },
+  cancel: { color: colors.gold, fontSize: 15, fontWeight: '700' },
 });

@@ -1,8 +1,8 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, IconName } from './components/Icon';
-import { colors } from './theme';
+import { GrowBar, Tap } from './motion';
+import { colors, shadow } from './theme';
 import { fs, useLargeText } from './textScale';
 
 /** Blocs communs des maquettes : bandeaux, chiffres clés, listes, filtres. */
@@ -10,11 +10,11 @@ import { fs, useLargeText } from './textScale';
 export type Tone = 'ok' | 'warn' | 'danger' | 'info' | 'neutral';
 
 const TONES: Record<Tone, { bg: string; fg: string; icon: string }> = {
-  ok: { bg: colors.greenSoft, fg: colors.greenHeader, icon: colors.greenPrimary },
-  warn: { bg: colors.warnSoft, fg: '#92400E', icon: '#B45309' },
-  danger: { bg: colors.dangerSoft, fg: '#991B1B', icon: colors.danger },
-  info: { bg: colors.infoSoft, fg: '#1E40AF', icon: colors.info },
-  neutral: { bg: '#EEF1EE', fg: '#4B5563', icon: '#334155' },
+  ok: { bg: colors.successSoft, fg: colors.successInk, icon: colors.success },
+  warn: { bg: colors.warnSoft, fg: colors.warnInk, icon: colors.warnInk },
+  danger: { bg: colors.dangerSoft, fg: colors.dangerInk, icon: colors.danger },
+  info: { bg: colors.infoSoft, fg: colors.infoInk, icon: colors.info },
+  neutral: { bg: colors.sand, fg: colors.inkSoft, icon: colors.accent },
 };
 
 export function Pill({ label, tone = 'neutral' }: { label: string; tone?: Tone }) {
@@ -89,11 +89,50 @@ export function SyncBanner({
   return <Banner icon="check" tone="ok" text="Synchronisé" />;
 }
 
-export function Greeting({ name, subtitle }: { name?: string; subtitle: string }) {
+/** Carte d'accueil sombre : salutation, état et raccourcis de saisie. */
+export function Greeting({
+  name,
+  subtitle,
+  children,
+}: {
+  name?: string;
+  subtitle: string;
+  children?: React.ReactNode;
+}) {
+  const big = useLargeText();
   return (
-    <View>
-      <Text style={styles.greetSub}>{subtitle}</Text>
-      <Text style={styles.greetName}>{name ? `Bonjour ${name.split(' ')[0]}` : 'Bonjour'}</Text>
+    <View style={styles.hero}>
+      <View style={styles.heroGlow} />
+      <View style={styles.heroRing} />
+      <Text style={[styles.greetSub, { fontSize: fs(13, big) }]}>{subtitle}</Text>
+      <Text style={[styles.greetName, { fontSize: fs(25, big) }]} numberOfLines={2}>
+        {name ? `Bonjour ${name.split(' ')[0]}` : 'Bonjour'}
+      </Text>
+      {children}
+    </View>
+  );
+}
+
+/** Saisies rapides dans la carte d'accueil. */
+export function QuickRow({ actions }: { actions: QuickAction[] }) {
+  const big = useLargeText();
+  return (
+    <View style={styles.quickRow}>
+      {actions.map((a) => (
+        <Tap
+          key={a.label}
+          outerStyle={styles.flex}
+          style={styles.quickBtn}
+          onPress={a.onPress}
+          accessibilityRole="button"
+          accessibilityLabel={`Ajouter : ${a.label}`}
+        >
+          <Icon name={a.icon} size={big ? 28 : 22} color={colors.gold} />
+          <Text style={[styles.quickText, { fontSize: fs(13, big) }]} numberOfLines={1}>
+            {a.label}
+          </Text>
+        </Tap>
+      ))}
     </View>
   );
 }
@@ -111,8 +150,9 @@ export function KpiGrid({ items }: { items: Kpi[] }) {
   return (
     <View style={styles.grid}>
       {items.map((k) => (
-        <Pressable
+        <Tap
           key={k.label}
+          outerStyle={styles.cell}
           style={styles.kpi}
           onPress={k.onPress}
           disabled={!k.onPress}
@@ -126,14 +166,14 @@ export function KpiGrid({ items }: { items: Kpi[] }) {
             <Text
               style={[
                 styles.kpiHint,
-                k.hintTone === 'ok' && { color: colors.greenSecondary },
+                k.hintTone === 'ok' && { color: colors.success },
                 k.hintTone === 'danger' && { color: colors.danger },
               ]}
             >
               {k.hint}
             </Text>
           )}
-        </Pressable>
+        </Tap>
       ))}
     </View>
   );
@@ -146,33 +186,32 @@ export type QuickAction = {
   onPress: () => void;
 };
 
-/** Quatre raccourcis : le premier en vert, le second en ocre, les autres en blanc. */
+/** Raccourcis : le premier en noir, les autres en clair. */
 export function ActionGrid({ actions }: { actions: QuickAction[] }) {
   const big = useLargeText();
   return (
     <View style={styles.grid}>
       {actions.map((a, i) => {
-        const fg = i < 2 ? '#fff' : colors.greenHeader;
+        const main = i === 0;
+        const fg = main ? '#fff' : colors.ink;
         return (
-          <Pressable
+          <Tap
             key={a.label}
-            style={({ pressed }) => [
-              styles.action,
-              i === 0 && { backgroundColor: colors.greenPrimary, borderWidth: 0 },
-              i === 1 && { backgroundColor: colors.ochreFill, borderWidth: 0 },
-              pressed && { opacity: 0.85 },
-            ]}
+            outerStyle={styles.cell}
+            style={[styles.action, main && styles.actionMain]}
             onPress={a.onPress}
             accessibilityRole="button"
           >
-            <Icon name={a.icon} size={big ? 30 : 20} color={fg} />
+            <View style={[styles.actionIcon, main && styles.actionIconMain]}>
+              <Icon name={a.icon} size={big ? 26 : 19} color={main ? colors.gold : colors.accent} />
+            </View>
             <View style={styles.flex}>
               <Text style={[styles.actionText, { color: fg, fontSize: fs(14, big) }]}>{a.label}</Text>
               {!!a.hint && (
-                <Text style={[styles.actionHint, { color: fg }]}>{a.hint}</Text>
+                <Text style={[styles.actionHint, main && { color: colors.onHeaderMuted }]}>{a.hint}</Text>
               )}
             </View>
-          </Pressable>
+          </Tap>
         );
       })}
     </View>
@@ -226,7 +265,7 @@ export function ListCard({
 
 export function ListRow({
   icon,
-  tone = 'ok',
+  tone = 'neutral',
   title,
   subtitle,
   lines = 2,
@@ -314,7 +353,7 @@ export function Segmented<T extends string>({
   );
 }
 
-/** Grand montant sur fond vert. */
+/** Grand montant sur fond sombre. */
 export function TotalCard({
   label,
   amount,
@@ -351,7 +390,7 @@ export function BarList({
             <Text style={styles.barText}>{i.text}</Text>
           </View>
           <View style={styles.barTrack}>
-            <View
+            <GrowBar
               style={[
                 styles.barFill,
                 { width: `${Math.max(0, (i.value / max) * 100)}%` },
@@ -361,16 +400,6 @@ export function BarList({
           </View>
         </View>
       ))}
-    </View>
-  );
-}
-
-/** Pied d'écran fixe, au-dessus de la zone de gestes du téléphone. */
-export function BottomBar({ children }: { children: React.ReactNode }) {
-  const insets = useSafeAreaInsets();
-  return (
-    <View style={[styles.bottom, { paddingBottom: Math.max(insets.bottom, 14) }]}>
-      {children}
     </View>
   );
 }
@@ -394,9 +423,9 @@ export function shortFcfa(raw?: string | number | null) {
 export const blockStyles = StyleSheet.create({
   /** Contenu défilant standard d'un écran. */
   content: {
-    padding: 14,
-    paddingBottom: 32,
-    gap: 12,
+    padding: 16,
+    paddingBottom: 36,
+    gap: 14,
     backgroundColor: colors.bg,
     flexGrow: 1,
   },
@@ -404,13 +433,14 @@ export const blockStyles = StyleSheet.create({
 
 const styles = StyleSheet.create({
   total: {
-    backgroundColor: colors.greenDeep,
-    borderRadius: 16,
-    padding: 16,
-    gap: 2,
+    backgroundColor: colors.night,
+    borderRadius: 24,
+    padding: 20,
+    gap: 4,
+    ...shadow.card,
   },
   totalLabel: { color: colors.onHeaderMuted, fontSize: 13 },
-  totalAmount: { color: '#fff', fontSize: 24, fontWeight: '800' },
+  totalAmount: { color: '#fff', fontSize: 28, fontWeight: '800', letterSpacing: -0.6 },
   bars: { paddingVertical: 14, gap: 12 },
   barHead: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
   barLabel: { flex: 1, color: colors.ink, fontSize: 13, fontWeight: '600' },
@@ -419,13 +449,13 @@ const styles = StyleSheet.create({
     height: 8,
     marginTop: 5,
     borderRadius: 4,
-    backgroundColor: '#E5EAE6',
+    backgroundColor: colors.track,
     overflow: 'hidden',
   },
   barFill: {
     height: 8,
     borderRadius: 4,
-    backgroundColor: colors.greenPrimary,
+    backgroundColor: colors.accent,
   },
   flex: { flex: 1, minWidth: 0 },
   pill: {
@@ -440,9 +470,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     minHeight: 42,
-    borderRadius: 12,
+    borderRadius: 16,
     paddingVertical: 10,
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
   },
   bannerText: { flex: 1, fontSize: 13, fontWeight: '600' },
   bannerAction: {
@@ -450,65 +480,110 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     textDecorationLine: 'underline',
   },
-  greetSub: { color: colors.muted, fontSize: 13 },
+  hero: {
+    backgroundColor: colors.night,
+    borderRadius: 26,
+    padding: 20,
+    overflow: 'hidden',
+    ...shadow.card,
+  },
+  heroGlow: {
+    position: 'absolute',
+    right: -50,
+    top: -70,
+    width: 190,
+    height: 190,
+    borderRadius: 95,
+    backgroundColor: 'rgba(227, 199, 156, 0.13)',
+  },
+  heroRing: {
+    position: 'absolute',
+    right: -20,
+    top: -40,
+    width: 130,
+    height: 130,
+    borderRadius: 65,
+    borderWidth: 1,
+    borderColor: 'rgba(227, 199, 156, 0.28)',
+  },
+  quickRow: { flexDirection: 'row', gap: 10, marginTop: 18 },
+  quickBtn: {
+    minHeight: 72,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  quickText: { color: '#fff', fontWeight: '700' },
+  greetSub: { color: colors.onHeaderMuted, fontSize: 13 },
   greetName: {
-    color: colors.greenDeep,
-    fontSize: 20,
+    color: '#fff',
+    fontSize: 25,
     fontWeight: '800',
-    letterSpacing: -0.2,
-    marginTop: 2,
+    letterSpacing: -0.6,
+    marginTop: 4,
   },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  cell: { flexGrow: 1, flexBasis: '45%' },
   kpi: {
     flexGrow: 1,
-    flexBasis: '45%',
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: 14,
-    padding: 12,
+    borderRadius: 20,
+    padding: 15,
+    ...shadow.soft,
   },
   kpiLabel: { color: colors.muted, fontSize: 12 },
   kpiValue: {
-    color: colors.greenDeep,
-    fontSize: 20,
-    fontWeight: '700',
-    marginTop: 2,
+    color: colors.ink,
+    fontSize: 23,
+    fontWeight: '800',
+    letterSpacing: -0.5,
+    marginTop: 4,
   },
   kpiHint: { color: colors.muted, fontSize: 12, fontWeight: '600', marginTop: 2 },
   action: {
     flexGrow: 1,
-    flexBasis: '45%',
-    minHeight: 58,
+    minHeight: 66,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    padding: 13,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.line,
+    gap: 10,
+    padding: 12,
+    borderRadius: 20,
     backgroundColor: colors.surface,
+    ...shadow.soft,
   },
+  actionMain: { backgroundColor: colors.primary },
+  actionIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 13,
+    backgroundColor: colors.sand,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  actionIconMain: { backgroundColor: 'rgba(255,255,255,0.1)' },
   actionText: { fontSize: 14, fontWeight: '700' },
-  actionHint: { fontSize: 12, marginTop: 2 },
+  actionHint: { color: colors.muted, fontSize: 12, marginTop: 2 },
   sectionHead: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginTop: 2,
+    marginTop: 8,
   },
-  sectionTitle: { color: colors.ink, fontSize: 15, fontWeight: '700' },
-  sectionAction: { color: colors.greenPrimary, fontSize: 13, fontWeight: '600' },
+  sectionTitle: { color: colors.ink, fontSize: 17, fontWeight: '800', letterSpacing: -0.3 },
+  sectionAction: { color: colors.accent, fontSize: 13, fontWeight: '700' },
   listCard: {
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: 16,
-    paddingHorizontal: 14,
+    borderRadius: 22,
+    paddingHorizontal: 15,
     paddingVertical: 4,
+    ...shadow.soft,
   },
   empty: { color: colors.muted, fontSize: 14, paddingVertical: 16 },
-  rowLine: { borderTopWidth: 1, borderTopColor: '#EEF1EE' },
+  rowLine: { borderTopWidth: 1, borderTopColor: colors.lineSoft },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -516,9 +591,9 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
   },
   rowIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
+    width: 42,
+    height: 42,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -527,27 +602,19 @@ const styles = StyleSheet.create({
   rowValue: { color: colors.ink, fontSize: 14, fontWeight: '700' },
   seg: {
     flexDirection: 'row',
-    backgroundColor: '#E7ECE8',
-    borderRadius: 12,
+    backgroundColor: colors.bgWarm,
+    borderRadius: 16,
     padding: 4,
   },
   segItem: {
     flex: 1,
     minHeight: 38,
     paddingHorizontal: 4,
-    borderRadius: 9,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  segOn: { backgroundColor: colors.surface, elevation: 1 },
-  segText: { color: '#55615A', fontSize: 13, fontWeight: '600' },
-  segTextOn: { color: colors.greenHeader },
-  bottom: {
-    gap: 10,
-    paddingTop: 12,
-    paddingHorizontal: 14,
-    backgroundColor: colors.surface,
-    borderTopWidth: 1,
-    borderTopColor: colors.line,
-  },
+  segOn: { backgroundColor: colors.primary },
+  segText: { color: colors.muted, fontSize: 13, fontWeight: '600' },
+  segTextOn: { color: '#fff', fontWeight: '700' },
 });

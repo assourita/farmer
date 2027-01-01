@@ -47,11 +47,11 @@ import { AuthService } from './core/auth.service';
       .mark {
         width: 3.5rem;
         height: 3.5rem;
-        border-radius: 999px;
+        border-radius: 1.1rem;
         display: grid;
         place-items: center;
-        background: linear-gradient(145deg, #86efac, #22a06b);
-        color: #052e16;
+        background: var(--gold);
+        color: var(--night);
         font-weight: 800;
       }
       p {

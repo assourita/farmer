@@ -1,12 +1,20 @@
 <div class="auth-page">
   <aside class="auth-aside">
     <span class="brand">
-      <span class="mark">FM</span>
+      <span class="mark"><app-icon name="leaf" [size]="20"></app-icon></span>
       <strong>FARM MANAGER</strong>
     </span>
     <div class="aside-body">
-      <h1>Gestion intelligente des fermes maliennes</h1>
-      <p>Cheptel, œufs, lait, stocks, ventes, livraisons et argent de la ferme, en FCFA.</p>
+      <h1>Votre ferme,<br />bien tenue.</h1>
+      <p>Gestion intelligente des fermes maliennes, en FCFA.</p>
+      <ul class="topics" aria-label="Ce que l’application suit">
+        <li><app-icon name="leaf" [size]="16"></app-icon> Cheptel</li>
+        <li><app-icon name="egg" [size]="16"></app-icon> Œufs</li>
+        <li><app-icon name="milk" [size]="16"></app-icon> Lait</li>
+        <li><app-icon name="package" [size]="16"></app-icon> Stocks</li>
+        <li><app-icon name="truck" [size]="16"></app-icon> Livraisons</li>
+        <li><app-icon name="wallet" [size]="16"></app-icon> Argent</li>
+      </ul>
     </div>
   </aside>
 
@@ -49,7 +57,6 @@
     </form>
 
     <form class="auth-card" *ngIf="!challenge()" [formGroup]="form" (ngSubmit)="submit()">
-      <p class="form-brand">FARM MANAGER</p>
       <h2>Bienvenue</h2>
       <p class="hint">Connectez-vous à votre espace de gestion de ferme.</p>
 
@@ -66,10 +73,19 @@
         <small class="field-help">Ou l’identifiant remis par le propriétaire.</small>
       </label>
 
-      <label>
-        Mot de passe
-        <input type="password" formControlName="password" autocomplete="current-password" />
-      </label>
+      <div class="secret">
+        <label>
+          Mot de passe
+          <input
+            [type]="showPassword() ? 'text' : 'password'"
+            formControlName="password"
+            autocomplete="current-password"
+          />
+        </label>
+        <button type="button" class="peek" [attr.aria-pressed]="showPassword()" (click)="showPassword.set(!showPassword())">
+          {{ showPassword() ? 'Masquer' : 'Afficher' }}
+        </button>
+      </div>
 
       <p class="error" role="alert" *ngIf="error()">{{ error() }}</p>
       <p class="hint" *ngIf="slow()">

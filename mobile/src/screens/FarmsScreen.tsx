@@ -153,5 +153,5 @@ const styles = StyleSheet.create({
     paddingTop: 4,
     gap: 10,
   },
-  cardActive: { borderColor: colors.greenPrimary, borderWidth: 1.5 },
+  cardActive: { borderColor: colors.primary, borderWidth: 1.5 },
 });

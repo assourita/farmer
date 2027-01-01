@@ -111,7 +111,7 @@ export function ReportsScreen() {
       refreshControl={<RefreshControl refreshing={busy} onRefresh={load} />}
     >
 
-{!!error && <Text style={styles.error}>{error}</Text>}
+      {!!error && <Text style={styles.error}>{error}</Text>}
 
       {canExport && (
         <>
@@ -122,7 +122,7 @@ export function ReportsScreen() {
               style={styles.input}
               value={from}
               onChangeText={setFrom}
-              placeholder="From"
+              placeholder="Du"
               placeholderTextColor={colors.muted}
               autoCapitalize="none"
             />
@@ -130,17 +130,19 @@ export function ReportsScreen() {
               style={styles.input}
               value={to}
               onChangeText={setTo}
-              placeholder="To"
+              placeholder="Au"
               placeholderTextColor={colors.muted}
               autoCapitalize="none"
             />
           </View>
-          <PrimaryButton
-            label={exportBusy ? 'Export…' : 'Partager CSV compta'}
-            onPress={exportCsv}
-            busy={exportBusy}
-            disabled={exportBusy}
-          />
+          <View style={{ marginVertical: 12 }}>
+            <PrimaryButton
+              label={exportBusy ? 'Export…' : 'Partager CSV compta'}
+              onPress={exportCsv}
+              busy={exportBusy}
+              disabled={exportBusy}
+            />
+          </View>
         </>
       )}
 
@@ -210,6 +212,8 @@ const styles = StyleSheet.create({
   periodRow: { flexDirection: 'row', gap: 8, marginBottom: 8 },
   input: {
     flex: 1,
+    minWidth: 0,
+    minHeight: 50,
     borderWidth: 1,
     borderColor: colors.lineSoft,
     borderRadius: 14,

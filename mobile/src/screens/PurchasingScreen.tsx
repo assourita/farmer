@@ -348,7 +348,7 @@ export function PurchasingScreen() {
     <FormPage
       busy={busy}
       onRefresh={refresh}
-      footer={
+      action={
         canRequest && tab === 'demandes' ? (
           <PrimaryButton
             label="Nouvelle demande"

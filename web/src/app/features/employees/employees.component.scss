@@ -25,8 +25,8 @@ tr.clickable {
   width: 2rem;
   height: 2rem;
   border-radius: 50%;
-  background: var(--green-soft);
-  color: var(--green-deep);
+  background: var(--sand);
+  color: var(--title);
   font-size: 0.75rem;
   font-weight: 700;
 }
@@ -58,7 +58,7 @@ tr.clickable {
 }
 
 .saved {
-  color: var(--green-primary);
+  color: var(--accent);
   font-size: 0.85rem;
   font-weight: 600;
 }
