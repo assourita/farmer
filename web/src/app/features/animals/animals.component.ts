@@ -85,13 +85,18 @@ export class AnimalsComponent implements OnInit {
       next: (list) => {
         if (!list.length) {
           this.api.seedSpecies().subscribe({
-            next: () => this.api.listSpecies().subscribe((s) => this.species.set(s)),
+            next: () => this.api.listSpecies().subscribe((s) => this.setSpecies(s)),
           });
         } else {
-          this.species.set(list);
+          this.setSpecies(list);
         }
       },
     });
+  }
+
+  /** Les volailles ne se créent pas à l’unité : elles ont leur page, par lot. */
+  private setSpecies(list: Array<{ id: string; code?: string; name: string }>): void {
+    this.species.set(list.filter((s) => s.code !== 'POULTRY'));
   }
 
   create(): void {

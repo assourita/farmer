@@ -196,7 +196,7 @@ def confirm_egg_collection(
         farm=farm,
         collected_at=collected_at,
         batch=batch,
-        building=building,
+        building=building or batch.building,
         unit_mode=mode,
         trays_count=trays,
         quantity=qty_eggs,
@@ -393,4 +393,102 @@ def poultry_kpi(
         "stock_on_hand": str(item.quantity_on_hand),
         "product_id": str(product.id),
         "inventory_item_id": str(item.id),
+    }
+
+
+def flocks_overview(*, farm, days: int = 7) -> dict:
+    """Poules et œufs ensemble : chaque bâtiment avec ses lots et leur ponte."""
+    today = date.today()
+    start = today - timedelta(days=days - 1)
+    ept = eggs_per_tray_for_farm(farm)
+    batches = list(
+        AnimalBatch.objects.filter(
+            farm=farm,
+            species__code=Species.Code.POULTRY,
+            status=AnimalBatch.Status.ACTIVE,
+        ).order_by("code")
+    )
+    ids = [b.id for b in batches]
+
+    eggs: dict = {}
+    for row in (
+        EggCollection.objects.filter(
+            farm=farm, batch_id__in=ids, collected_at__range=(start, today)
+        )
+        .values("batch_id", "collected_at")
+        .annotate(gross=Sum("quantity"), lost=Sum("broken"))
+    ):
+        eggs.setdefault(row["batch_id"], {})[row["collected_at"]] = (
+            int(row["gross"] or 0),
+            int(row["lost"] or 0),
+        )
+    deaths = {
+        row["batch_id"]: abs(int(row["n"] or 0))
+        for row in BatchEvent.objects.filter(
+            farm=farm,
+            batch_id__in=ids,
+            event_type=BatchEvent.EventType.DEATH,
+            event_date__range=(start, today),
+        )
+        .values("batch_id")
+        .annotate(n=Sum("quantity"))
+    }
+
+    def flock(batch) -> dict:
+        daily = eggs.get(batch.id, {})
+        net = sum(g - b for g, b in daily.values())
+        gross_today, lost_today = daily.get(today, (0, 0))
+        heads = batch.current_count
+        rate = (
+            round(net / len(daily) / heads * 100, 1) if daily and heads else None
+        )
+        return {
+            "id": str(batch.id),
+            "code": batch.code,
+            "name": batch.name,
+            "formed_at": batch.formed_at.isoformat(),
+            "age_weeks": max(0, (today - batch.formed_at).days // 7),
+            "initial_count": batch.initial_count,
+            "current_count": heads,
+            "deaths": deaths.get(batch.id, 0),
+            "eggs_today": gross_today - lost_today,
+            "collected_today": today in daily,
+            "eggs_net": net,
+            "eggs_broken": sum(b for _, b in daily.values()),
+            "trays": round(net / ept, 1),
+            "lay_rate_pct": rate,
+        }
+
+    by_building: dict = {}
+    for batch in batches:
+        by_building.setdefault(batch.building_id, []).append(flock(batch))
+
+    from apps.facilities.models import Building
+
+    buildings = []
+    for b in Building.objects.filter(farm=farm).order_by("code"):
+        rows = by_building.pop(b.id, [])
+        if not rows and not (
+            b.is_active and b.building_type == Building.BuildingType.POULTRY_HOUSE
+        ):
+            continue
+        buildings.append(
+            {
+                "id": str(b.id),
+                "code": b.code,
+                "name": b.name,
+                "capacity": b.capacity,
+                "heads": sum(r["current_count"] for r in rows),
+                "batches": rows,
+            }
+        )
+    flocks = [r for b in buildings for r in b["batches"]]
+    unplaced = by_building.pop(None, [])
+    return {
+        "days": days,
+        "eggs_per_tray": ept,
+        "heads": sum(r["current_count"] for r in flocks + unplaced),
+        "deaths": sum(r["deaths"] for r in flocks + unplaced),
+        "buildings": buildings,
+        "unplaced": unplaced,
     }

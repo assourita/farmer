@@ -76,6 +76,21 @@ class Building(UUIDModel, TimeStampedModel):
             ),
         ]
 
+    @classmethod
+    def match(cls, *, farm, label: str):
+        """Bâtiment dont le code ou le nom correspond à un libellé libre."""
+
+        def norm(value):
+            return "".join(ch for ch in (value or "").lower() if ch.isalnum())
+
+        key = norm(label)
+        if not key:
+            return None
+        for building in cls.objects.filter(farm=farm, is_active=True):
+            if key in (norm(building.code), norm(building.name)):
+                return building
+        return None
+
     def __str__(self) -> str:
         return f"{self.code} — {self.name}"
 

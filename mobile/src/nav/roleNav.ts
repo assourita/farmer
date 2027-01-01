@@ -44,7 +44,7 @@ export type TabKey =
   | 'More';
 
 export type NavTarget =
-  | { kind: 'tab'; name: TabKey }
+  | { kind: 'tab'; name: TabKey; params?: object }
   | { kind: 'stack'; name: string };
 
 export type TabDef = {
@@ -181,7 +181,7 @@ const manager: RoleNav = {
     },
     {
       key: 'batches',
-      label: 'Lots',
+      label: 'Lots d’animaux',
       section: 'Travail du jour',
       target: STACK.batches,
     },
@@ -193,7 +193,7 @@ const manager: RoleNav = {
     },
     {
       key: 'eggs',
-      label: 'Œufs',
+      label: 'Poules et œufs',
       section: 'Travail du jour',
       target: { kind: 'tab', name: 'Eggs' },
     },
@@ -324,7 +324,7 @@ const manager: RoleNav = {
   ],
   more: [
     { key: 'approve', title: 'Demandes d’accord', sub: 'Ce que le propriétaire doit approuver', target: { kind: 'tab', name: 'Approve' } },
-    { key: 'eggs', title: 'Œufs', sub: 'Collectes du jour', target: { kind: 'tab', name: 'Eggs' } },
+    { key: 'eggs', title: 'Poules et œufs', sub: 'Lots, bâtiments et collectes', target: { kind: 'tab', name: 'Eggs' } },
     { key: 'milk', title: 'Lait', sub: 'Traites du matin et du soir', target: { kind: 'tab', name: 'Milk' } },
     { key: 'alerts', title: 'Alertes', sub: 'Santé, stocks, tâches, dettes', target: STACK.alerts },
     {
@@ -478,7 +478,7 @@ const owner: RoleNav = {
       target: { kind: 'tab', name: 'OwnerReports' },
     },
     { key: 'animals', section: 'Exploitation', label: 'Animaux', target: { kind: 'tab', name: 'Animals' } },
-    { key: 'eggs', section: 'Exploitation', label: 'Œufs', target: { kind: 'tab', name: 'Eggs' } },
+    { key: 'eggs', section: 'Exploitation', label: 'Poules et œufs', target: { kind: 'tab', name: 'Eggs' } },
     { key: 'milk', section: 'Exploitation', label: 'Lait', target: { kind: 'tab', name: 'Milk' } },
     { key: 'health', section: 'Exploitation', label: 'Santé', target: { kind: 'tab', name: 'Health' } },
     {
@@ -568,8 +568,8 @@ const owner: RoleNav = {
     },
     {
       key: 'eggs',
-      title: 'Œufs',
-      sub: 'Consultation',
+      title: 'Poules et œufs',
+      sub: 'Lots, bâtiments et ponte',
       target: { kind: 'tab', name: 'Eggs' },
     },
     {
@@ -768,7 +768,7 @@ export function navigateRoleTarget(navigation: any, target: NavTarget) {
   if (target.kind === 'tab') {
     // Depuis le drawer (stack) ou un onglet : remonte jusqu’à Main.
     // `pop` revient à l’onglet déjà ouvert au lieu d’empiler un second menu.
-    navigation.navigate('Main', { screen: target.name }, { pop: true });
+    navigation.navigate('Main', { screen: target.name, params: target.params }, { pop: true });
     return;
   }
   // Écrans stack = navigateur racine (pas le Tab).

@@ -121,6 +121,7 @@ export function FarmsScreen() {
               <KpiGrid
                 items={[
                   { label: 'Animaux', value: figures.animals_total },
+                  { label: 'Poules', value: figures.poultry_total ?? 0 },
                   {
                     label: 'Trésorerie',
                     value: shortFcfa(figures.treasury_xof),

@@ -44,6 +44,8 @@ export async function getDb() {
           name TEXT,
           species_code TEXT,
           current_count INTEGER,
+          building TEXT,
+          building_name TEXT,
           status TEXT,
           updated_at TEXT
         );
@@ -98,10 +100,16 @@ export async function getDb() {
           updated_at TEXT NOT NULL
         );
       `);
-      // Colonne ajoutée après coup : les téléphones déjà installés ont la table sans elle.
-      const cols = await db.getAllAsync<{ name: string }>('PRAGMA table_info(animals_cache)');
-      if (!cols.some((c) => c.name === 'species_code')) {
-        await db.execAsync('ALTER TABLE animals_cache ADD COLUMN species_code TEXT');
+      // Colonnes ajoutées après coup : les téléphones déjà installés ont les tables sans elles.
+      for (const [table, column] of [
+        ['animals_cache', 'species_code'],
+        ['batches_cache', 'building'],
+        ['batches_cache', 'building_name'],
+      ]) {
+        const cols = await db.getAllAsync<{ name: string }>(`PRAGMA table_info(${table})`);
+        if (!cols.some((c) => c.name === column)) {
+          await db.execAsync(`ALTER TABLE ${table} ADD COLUMN ${column} TEXT`);
+        }
       }
       return db;
     })();

@@ -37,7 +37,7 @@ export function AnimalsScreen({ navigation }: any) {
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
-    setBatches(await getCachedBatches());
+    setBatches((await getCachedBatches()).filter((b) => b.species_code !== 'POULTRY'));
     const net = await NetInfo.fetch();
     setOnline(!!net.isConnected);
     setBusy(true);
@@ -81,6 +81,12 @@ export function AnimalsScreen({ navigation }: any) {
         ) : null
       }
     >
+      <Banner
+        icon="egg"
+        text="Les poules se suivent par lot et par bâtiment."
+        action="Ouvrir"
+        onPress={() => navigation.navigate('Main', { screen: 'Eggs' }, { pop: true })}
+      />
       <GhostButton label="Scanner le QR d’un animal" onPress={() => navigation.navigate('Scan')} />
       <TextBox
         placeholder="Rechercher (boucle, nom, lot)…"
@@ -134,7 +140,7 @@ export function AnimalsScreen({ navigation }: any) {
             {lots.map((b) => (
               <ListRow
                 key={b.id}
-                icon={b.species_code === 'POULTRY' ? 'egg' : 'leaf'}
+                icon="leaf"
                 title={`${b.code} · ${b.name}`}
                 subtitle={SPECIES[b.species_code] || b.species_code}
                 value={`${b.current_count ?? 0}`}
@@ -161,7 +167,7 @@ export function AnimalFormScreen({ navigation }: any) {
   useFocusEffect(
     useCallback(() => {
       void fetchSpecies()
-        .then(setSpecies)
+        .then((list) => setSpecies(list.filter((s: any) => s.code !== 'POULTRY')))
         .catch(() => setSpecies([]));
     }, [])
   );

@@ -4,6 +4,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { fetchEggKpi, fetchMilkKpi } from '../api';
 import { Banner, KpiGrid, ListCard, ListRow, SectionHead, Segmented, formatFcfa, shortFcfa } from '../blocks';
 import { FormPage, isoDay } from '../form';
+import { FlocksView } from './FlocksView';
 import { litersText } from '../labels';
 
 type Milk = Awaited<ReturnType<typeof fetchMilkKpi>>;
@@ -48,7 +49,7 @@ export function ProductionView({ first }: { first: 'eggs' | 'milk' }) {
     <FormPage>
       <Segmented
         options={[
-          { key: 'eggs', label: 'Œufs' },
+          { key: 'eggs', label: 'Poules et œufs' },
           { key: 'milk', label: 'Lait' },
         ]}
         value={view}
@@ -64,6 +65,7 @@ export function ProductionView({ first }: { first: 'eggs' | 'milk' }) {
       />
       {!!problem && <Banner icon="alert" tone="warn" text={problem} />}
       {view === 'eggs' ? (
+        <>
         <KpiGrid
           items={[
             {
@@ -85,6 +87,8 @@ export function ProductionView({ first }: { first: 'eggs' | 'milk' }) {
             },
           ]}
         />
+        <FlocksView kpis days={days} />
+        </>
       ) : (
         <>
           <KpiGrid

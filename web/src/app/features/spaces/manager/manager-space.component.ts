@@ -34,6 +34,7 @@ import { LabelPipe } from '../../../shared/label.pipe';
 type ReportBundle = {
   livestock: {
     total_animals: number;
+    poultry_count: number;
     by_species: Array<{ species__name: string; count: number }>;
   };
   inventory: {

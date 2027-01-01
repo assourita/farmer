@@ -6,6 +6,7 @@ from django.db.models import F, Sum
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 
+from apps.batches.models import AnimalBatch
 from apps.farms.models import Farm, FarmMembership
 from apps.inventory.models import InventoryItem
 from apps.invoicing.models import Invoice
@@ -72,6 +73,13 @@ def farm_snapshot(*, farm) -> dict:
     animals_total = animals.count()
     animals_sick = animals.filter(status=Animal.Status.SICK).count()
 
+    poultry_total = (
+        AnimalBatch.objects.filter(
+            farm=farm, species__code="POULTRY", status=AnimalBatch.Status.ACTIVE
+        ).aggregate(n=Sum("current_count"))["n"]
+        or 0
+    )
+
     treasury = CashAccount.objects.filter(farm=farm, is_active=True).aggregate(
         total=Coalesce(Sum("balance_xof"), Decimal("0"))
     )["total"]
@@ -107,6 +115,7 @@ def farm_snapshot(*, farm) -> dict:
         "city": getattr(farm, "city", "") or "",
         "region": getattr(farm, "region", "") or "",
         "animals_total": animals_total,
+        "poultry_total": poultry_total,
         "animals_sick": animals_sick,
         "treasury_xof": str(treasury.quantize(Decimal("1"))),
         "receivable_xof": str(receivable.quantize(Decimal("1"))),
@@ -127,6 +136,7 @@ def owner_consolidation(*, user) -> dict:
     totals = {
         "farms_count": 0,
         "animals_total": 0,
+        "poultry_total": 0,
         "animals_sick": 0,
         "treasury_xof": Decimal("0"),
         "receivable_xof": Decimal("0"),
@@ -143,6 +153,7 @@ def owner_consolidation(*, user) -> dict:
         farms.append(snap)
         totals["farms_count"] += 1
         totals["animals_total"] += snap["animals_total"]
+        totals["poultry_total"] += snap["poultry_total"]
         totals["animals_sick"] += snap["animals_sick"]
         totals["treasury_xof"] += Decimal(snap["treasury_xof"])
         totals["receivable_xof"] += Decimal(snap["receivable_xof"])

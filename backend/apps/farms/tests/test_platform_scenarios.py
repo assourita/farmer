@@ -50,7 +50,7 @@ def test_s01_seed_users_can_see_own_farm_only(demo):
 
     animals = client.get("/api/animals/")
     assert animals.status_code == status.HTTP_200_OK
-    assert animals.data["count"] >= 2
+    assert animals.data["count"] >= 1
 
 
 # ─── S02 RBAC ─────────────────────────────────────────────────────────
@@ -80,7 +80,7 @@ def test_s03_livestock_list_and_create(demo):
     client = _client(demo["users"][Role.SystemCode.FARM_MANAGER], farm)
     listed = client.get("/api/animals/")
     assert listed.status_code == status.HTTP_200_OK
-    assert listed.data["count"] >= 3
+    assert listed.data["count"] >= 1
 
     batches = client.get("/api/batches/")
     assert batches.status_code == status.HTTP_200_OK
@@ -100,7 +100,9 @@ def test_s03_livestock_list_and_create(demo):
         },
         format="json",
     )
-    assert created.status_code == status.HTTP_201_CREATED
+    # Une volaille ne se crée pas à l’unité : elle se compte dans son lot.
+    assert created.status_code == status.HTTP_400_BAD_REQUEST
+    assert "lot" in str(created.data["species"])
 
 
 # ─── S04 Santé ─────────────────────────────────────────────────────────
@@ -110,7 +112,7 @@ def test_s03_livestock_list_and_create(demo):
 def test_s04_health_observation(demo):
     farm = demo["farm"]
     worker = _client(demo["users"][Role.SystemCode.FARM_MANAGER], farm)
-    animal_id = str(demo["animal_sick"].id)
+    animal_id = str(demo["cow"].id)
     obs = worker.post(
         "/api/health/",
         {

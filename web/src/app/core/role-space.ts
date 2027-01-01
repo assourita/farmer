@@ -53,8 +53,8 @@ export const ROLE_NAV_GROUPS: Record<string, NavGroup[]> = {
     {
       title: 'Élevage et production',
       items: [
+        { path: '/app/eggs', label: 'Poules et œufs', icon: 'egg' },
         { path: '/app/animals', label: 'Animaux', icon: 'leaf' },
-        { path: '/app/eggs', label: 'Œufs', icon: 'egg' },
         { path: '/app/milk', label: 'Lait', icon: 'milk' },
         { path: '/app/health', label: 'Santé', icon: 'heart-pulse' },
         { path: '/app/plan', label: 'Plan d’élevage', icon: 'calendar' },
@@ -107,9 +107,9 @@ export const ROLE_NAV_GROUPS: Record<string, NavGroup[]> = {
     {
       title: 'Élevage et production',
       items: [
+        { path: '/app/eggs', label: 'Poules et œufs', icon: 'egg' },
         { path: '/app/animals', label: 'Animaux', icon: 'leaf' },
-        { path: '/app/batches', label: 'Lots', icon: 'layers' },
-        { path: '/app/eggs', label: 'Œufs', icon: 'egg' },
+        { path: '/app/batches', label: 'Lots d’animaux', icon: 'layers' },
         { path: '/app/milk', label: 'Lait', icon: 'milk' },
         { path: '/app/health', label: 'Santé', icon: 'heart-pulse' },
         { path: '/app/plan', label: 'Plan d’élevage', icon: 'calendar' },
@@ -175,7 +175,7 @@ const ROLE_TABS: Record<string, Array<[path: string, label: string]>> = {
     ['/app/spaces/manager', 'Accueil'],
     ['/app/journal', 'Journal'],
     ['/app/deliveries', 'Livraisons'],
-    ['/app/eggs', 'Œufs'],
+    ['/app/eggs', 'Poules'],
   ],
   COURIER: [
     ['/app/courier', 'Missions'],

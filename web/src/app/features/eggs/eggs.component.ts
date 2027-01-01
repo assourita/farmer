@@ -1,20 +1,24 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { DatePipe, DecimalPipe, NgFor, NgIf } from '@angular/common';
+import { DatePipe, DecimalPipe, NgFor, NgIf, NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { EMPTY, catchError } from 'rxjs';
+import { EMPTY, catchError, map, of, switchMap } from 'rxjs';
 import { OperationsApiService } from '../../core/operations-api.service';
 import { AuthService } from '../../core/auth.service';
 import { FarmApiService } from '../../core/farm-api.service';
 import {
-  AnimalBatch,
   EggCollection,
   EggKpi,
-  EggTodaySummary,
+  BatchEvent,
   FacilityBuilding,
+  Flock,
+  FlockBuilding,
+  FlocksOverview,
   FeedConsumption,
   InventoryItem,
 } from '../../core/models';
+import { apiErrorMessage } from '../../core/api-errors';
+import { ToastService } from '../../core/toast.service';
 import { downloadCsv, toCsv } from '../../core/csv';
 import {
   DrawerComponent,
@@ -24,6 +28,20 @@ import {
   LoadingStateComponent,
 } from '../../shared';
 
+/** Ce qui change l'effectif d'un lot. */
+const MOVES = [
+  { code: 'DEATH', label: 'Mort' },
+  { code: 'SALE', label: 'Vente' },
+  { code: 'EXIT', label: 'Sortie' },
+  { code: 'ENTRY', label: 'Entrée' },
+  { code: 'ADJUSTMENT', label: 'Correction (+/-)' },
+];
+const NEW_HOUSE = 'new';
+const today = () => {
+  const d = new Date();
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+};
+
 const GRADES = ['S', 'M', 'L', 'XL', 'REJECT'] as const;
 
 @Component({
@@ -32,6 +50,7 @@ const GRADES = ['S', 'M', 'L', 'XL', 'REJECT'] as const;
   imports: [
     NgIf,
     NgFor,
+    NgTemplateOutlet,
     DatePipe,
     DecimalPipe,
     RouterLink,
@@ -51,6 +70,7 @@ export class EggsComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
   private readonly ops = inject(OperationsApiService);
+  private readonly toast = inject(ToastService);
 
   readonly gradeKeys = GRADES;
   readonly canRecord = computed(() => this.auth.hasPermission('eggs.record'));
@@ -60,24 +80,37 @@ export class EggsComponent implements OnInit {
       this.auth.hasPermission('inventory.issue') ||
       this.auth.hasPermission('batches.manage')
   );
+  readonly canManage = computed(() => this.auth.hasPermission('batches.manage'));
   readonly loading = signal(true);
+  readonly busy = signal(false);
   readonly error = signal('');
-  readonly message = signal('');
   readonly collections = signal<EggCollection[]>([]);
-  readonly poultryBatches = signal<AnimalBatch[]>([]);
+  readonly flocks = signal<FlocksOverview | null>(null);
+  readonly poultryBatches = computed<Flock[]>(() => {
+    const f = this.flocks();
+    return f ? [...f.buildings.flatMap((b) => b.batches), ...f.unplaced] : [];
+  });
   readonly buildings = signal<FacilityBuilding[]>([]);
   readonly feedItems = signal<InventoryItem[]>([]);
   readonly feedRows = signal<FeedConsumption[]>([]);
-  readonly summary = signal<EggTodaySummary | null>(null);
   readonly kpi = signal<EggKpi | null>(null);
   readonly useGrades = signal(false);
-  /** Panneau de saisie ouvert : collecte ou aliment. */
-  readonly panel = signal<'' | 'collect' | 'feed'>('');
+  /** Panneau ouvert : collecte, aliment, nouveau lot ou fiche d'un lot. */
+  readonly panel = signal<'' | 'collect' | 'feed' | 'batch' | 'flock'>('');
+  readonly moves = MOVES;
+  readonly newHouse = NEW_HOUSE;
+  readonly selectedId = signal('');
+  readonly selected = computed(() => this.poultryBatches().find((b) => b.id === this.selectedId()) || null);
+  readonly selectedHouse = computed(
+    () => this.flocks()?.buildings.find((b) => b.batches.some((f) => f.id === this.selectedId())) || null
+  );
+  readonly events = signal<BatchEvent[]>([]);
+  readonly eventsLoading = signal(false);
   /** Période des indicateurs : 7 ou 30 jours. */
   readonly period = signal<7 | 30>(7);
 
   private readonly perTray = computed(
-    () => this.summary()?.eggs_per_tray || this.kpi()?.eggs_per_tray || 30
+    () => this.flocks()?.eggs_per_tray || this.kpi()?.eggs_per_tray || 30
   );
 
   private inRange(c: EggCollection, fromDaysAgo: number, toDaysAgo: number): boolean {
@@ -133,35 +166,19 @@ export class EggsComponent implements OnInit {
   readonly daysMax = computed(() => Math.max(1, ...this.days().map((d) => d.trays)));
   readonly hasDays = computed(() => this.days().some((d) => d.trays > 0));
 
-  /** Moyenne par lot sur la période : plateaux / jour et taux de ponte. */
-  readonly byBatch = computed(() => {
-    const map = new Map<string, { code: string; name: string; net: number; days: Set<string>; rates: number[] }>();
-    for (const c of this.periodRows()) {
-      const row = map.get(c.batch) || { code: c.batch_code, name: c.batch_name, net: 0, days: new Set<string>(), rates: [] };
-      row.net += c.net_quantity;
-      row.days.add(c.collected_at);
-      if (c.lay_rate_percent != null) row.rates.push(Number(c.lay_rate_percent));
-      map.set(c.batch, row);
-    }
-    return [...map.values()]
-      .map((r) => ({
-        code: r.code,
-        name: r.name,
-        perDay: Math.round(r.net / this.perTray() / Math.max(1, r.days.size)),
-        rate: r.rates.length ? Math.round(sum(r.rates, (x) => x) / r.rates.length) : null,
-      }))
-      .sort((a, b) => b.perDay - a.perDay);
+  /** Ponte moyenne des lots qui ont une collecte, pondérée par leur effectif. */
+  readonly layRate = computed(() => {
+    const rows = this.poultryBatches().filter((b) => b.lay_rate_pct != null);
+    const heads = sum(rows, (b) => b.current_count);
+    return heads ? Math.round(sum(rows, (b) => b.lay_rate_pct! * b.current_count) / heads) : null;
   });
-
-  readonly bestBatch = computed(() => this.byBatch().find((b) => b.rate != null) || null);
 
   readonly form = this.fb.nonNullable.group({
     collected_at: [
-      new Date().toISOString().slice(0, 10),
+      today(),
       Validators.required,
     ],
     batch: ['', Validators.required],
-    building: [''],
     unit_mode: ['EGG' as 'EGG' | 'TRAY'],
     trays_count: [0],
     quantity: [0, [Validators.min(0)]],
@@ -176,13 +193,30 @@ export class EggsComponent implements OnInit {
 
   readonly feedForm = this.fb.nonNullable.group({
     consumed_at: [
-      new Date().toISOString().slice(0, 10),
+      today(),
       Validators.required,
     ],
     batch: ['', Validators.required],
     item: ['', Validators.required],
     quantity: ['', Validators.required],
     notes: [''],
+  });
+
+  readonly batchForm = this.fb.nonNullable.group({
+    building: ['', Validators.required],
+    house_name: [''],
+    code: ['', Validators.required],
+    name: ['', Validators.required],
+    formed_at: [today(), Validators.required],
+    initial_count: [null as unknown as number, [Validators.required, Validators.min(1)]],
+    origin: [''],
+  });
+
+  readonly moveForm = this.fb.nonNullable.group({
+    event_type: ['DEATH'],
+    quantity: [1, Validators.required],
+    event_date: [today(), Validators.required],
+    reason: [''],
   });
 
   ngOnInit(): void {
@@ -223,16 +257,49 @@ export class EggsComponent implements OnInit {
     return Math.round((v / this.daysMax()) * 100);
   }
 
-  open(panel: 'collect' | 'feed'): void {
-    this.message.set('');
+  open(panel: 'collect' | 'feed' | 'batch', flock?: Flock): void {
     this.error.set('');
+    const batch = flock?.id || (this.poultryBatches().length === 1 ? this.poultryBatches()[0].id : '');
+    if (panel === 'collect') this.form.patchValue({ batch });
+    if (panel === 'feed') this.feedForm.patchValue({ batch });
     this.panel.set(panel);
+  }
+
+  /** Nouveau lot, déjà placé quand on part d'un poulailler vide. */
+  openBatch(house?: FlockBuilding): void {
+    this.batchForm.patchValue({
+      building: house?.id || (this.buildings().length ? '' : NEW_HOUSE),
+    });
+    this.open('batch');
+  }
+
+  openFlock(flock: Flock, move = 'DEATH'): void {
+    this.error.set('');
+    this.selectedId.set(flock.id);
+    this.moveForm.patchValue({ event_type: move });
+    this.events.set([]);
+    this.panel.set('flock');
+    this.loadEvents(flock.id);
+  }
+
+  fill(b: FlockBuilding): number {
+    return b.capacity ? Math.min(100, Math.round((b.heads / b.capacity) * 100)) : 0;
+  }
+
+  moveLabel(code: string): string {
+    return code === 'BIRTH' ? 'Naissance' : MOVES.find((m) => m.code === code)?.label || code;
+  }
+
+  setPeriod(days: 7 | 30): void {
+    this.period.set(days);
+    this.loadFlocks();
   }
 
   exportCsv(): void {
     const csv = toCsv<EggCollection>(
       [
         { title: 'Date', value: (c) => c.collected_at },
+        { title: 'Bâtiment', value: (c) => c.building_name },
         { title: 'Lot', value: (c) => c.batch_code },
         { title: 'Plateaux', value: (c) => this.trays(c) },
         { title: 'Œufs bruts', value: (c) => c.quantity },
@@ -255,44 +322,10 @@ export class EggsComponent implements OnInit {
   reload(): void {
     this.loading.set(true);
     this.error.set('');
-    this.api.listSpecies().subscribe({
-      next: (species) => {
-        const poultryIds = new Set(
-          species.filter((s) => s.code === 'POULTRY').map((s) => s.id)
-        );
-        this.api.listBatches().subscribe({
-          next: (res) => {
-            this.poultryBatches.set(
-              res.results.filter(
-                (b) =>
-                  b.status === 'ACTIVE' &&
-                  (poultryIds.has(b.species) ||
-                    (b.species_name || '')
-                      .toLowerCase()
-                      .includes('volaille'))
-              )
-            );
-          },
-          error: () => this.error.set('Impossible de charger les lots.'),
-        });
-      },
-    });
+    this.loadFlocks();
     this.api.listBuildings('POULTRY_HOUSE').subscribe({
-      next: (res) =>
-        this.buildings.set(
-          res.results.filter((b) => b.is_active !== false)
-        ),
-      error: () =>
-        this.api.listBuildings().subscribe({
-          next: (res) =>
-            this.buildings.set(
-              res.results.filter(
-                (b) =>
-                  b.building_type === 'POULTRY_HOUSE' && b.is_active !== false
-              )
-            ),
-          error: () => this.buildings.set([]),
-        }),
+      next: (res) => this.buildings.set(res.results.filter((b) => b.is_active !== false)),
+      error: () => this.buildings.set([]),
     });
     this.api.listInventory().subscribe({
       next: (res) =>
@@ -315,13 +348,150 @@ export class EggsComponent implements OnInit {
       next: (res) => this.feedRows.set(res.results),
       error: () => this.feedRows.set([]),
     });
-    this.api.eggTodaySummary().subscribe({
-      next: (s) => this.summary.set(s),
-      error: () => this.summary.set(null),
-    });
     this.api.eggKpi().subscribe({
       next: (k) => this.kpi.set(k),
       error: () => this.kpi.set(null),
+    });
+  }
+
+  private loadFlocks(): void {
+    this.api.flocks(this.period()).subscribe({
+      next: (f) => {
+        this.flocks.set(f);
+        this.openReportedDeaths();
+      },
+      error: (err) => this.error.set(apiErrorMessage(err, 'Impossible de charger les lots.')),
+    });
+  }
+
+  /** Morts relevées dans un rapport du journal : ouvre le lot avec le nombre déjà rempli. */
+  private openReportedDeaths(): void {
+    const params = this.route.snapshot.queryParamMap;
+    const deaths = Number(params.get('morts')) || 0;
+    const lots = this.poultryBatches();
+    if (!deaths || this.deathsOffered || !this.canManage()) return;
+    this.deathsOffered = true;
+    this.moveForm.patchValue({ quantity: deaths, event_date: params.get('date') || today() });
+    if (lots.length === 1) this.openFlock(lots[0]);
+    else if (lots.length) this.toast.ok(`${deaths} morts à noter : touchez « Mort » sur le lot concerné.`);
+  }
+  private deathsOffered = false;
+
+  private loadEvents(id: string): void {
+    this.eventsLoading.set(true);
+    this.api.listBatchEvents(id).subscribe({
+      next: (res) => {
+        if (this.selectedId() !== id) return;
+        this.events.set(res.results);
+        this.eventsLoading.set(false);
+      },
+      error: () => this.eventsLoading.set(false),
+    });
+  }
+
+  createBatch(): void {
+    const v = this.batchForm.getRawValue();
+    if (this.batchForm.invalid || this.busy()) return;
+    if (v.building === NEW_HOUSE && !v.house_name.trim()) {
+      this.error.set('Donnez un nom au bâtiment.');
+      return;
+    }
+    this.busy.set(true);
+    this.error.set('');
+    const house$ =
+      v.building === NEW_HOUSE
+        ? this.api
+            .createBuilding({
+              code: v.house_name.trim().toUpperCase().slice(0, 50),
+              name: v.house_name.trim(),
+              building_type: 'POULTRY_HOUSE',
+            })
+            .pipe(
+              map((b) => {
+                // Si la suite échoue, le bâtiment existe déjà : on le garde choisi.
+                this.buildings.update((list) => [...list, b]);
+                this.batchForm.patchValue({ building: b.id });
+                return b.id;
+              })
+            )
+        : of(v.building);
+    house$
+      .pipe(
+        switchMap((building) =>
+          this.api.listSpecies().pipe(
+            switchMap((list) =>
+              this.api.createBatch({
+                code: v.code.trim(),
+                name: v.name.trim(),
+                species: list.find((s) => s.code === 'POULTRY')?.id,
+                building,
+                formed_at: v.formed_at,
+                initial_count: v.initial_count,
+                origin: v.origin,
+              })
+            )
+          )
+        )
+      )
+      .subscribe({
+        next: (b) => {
+          this.busy.set(false);
+          this.toast.ok(`Lot ${b.code} créé dans ${b.building_name} (${b.current_count} poules).`);
+          this.batchForm.reset({ formed_at: today() });
+          this.panel.set('');
+          this.reload();
+        },
+        error: (err) => {
+          this.busy.set(false);
+          this.error.set(apiErrorMessage(err, 'Création du lot impossible. Vérifiez le code.'));
+        },
+      });
+  }
+
+  saveMove(flock: Flock): void {
+    if (this.moveForm.invalid || this.busy()) return;
+    const v = this.moveForm.getRawValue();
+    this.busy.set(true);
+    this.api.createBatchEvent({ batch: flock.id, ...v }).subscribe({
+      next: () => {
+        this.busy.set(false);
+        this.toast.ok('Effectif mis à jour.');
+        const report = this.route.snapshot.queryParamMap.get('rapport');
+        if (report && this.deathsOffered && v.event_type === 'DEATH') {
+          this.ops.markRecorded(report, 'DEATHS').pipe(catchError(() => EMPTY)).subscribe();
+        }
+        this.moveForm.patchValue({ quantity: 1, reason: '' });
+        this.loadFlocks();
+        this.loadEvents(flock.id);
+      },
+      error: (err) => {
+        this.busy.set(false);
+        this.toast.error(apiErrorMessage(err, 'Mouvement refusé.'));
+      },
+    });
+  }
+
+  /** Change un lot de bâtiment. */
+  moveTo(flock: Flock, building: string): void {
+    if (!building || building === this.selectedHouse()?.id) return;
+    this.api.updateBatch(flock.id, { building }).subscribe({
+      next: (b) => {
+        this.toast.ok(`${b.code} est maintenant dans ${b.building_name}.`);
+        this.loadFlocks();
+      },
+      error: (err) => this.toast.error(apiErrorMessage(err, 'Changement de bâtiment refusé.')),
+    });
+  }
+
+  closeFlock(flock: Flock): void {
+    if (!confirm(`Clôturer le lot ${flock.code} ? Il ne recevra plus de saisie.`)) return;
+    this.api.closeBatch(flock.id, 'Clôture depuis l’interface web').subscribe({
+      next: () => {
+        this.toast.ok(`Lot ${flock.code} clos.`);
+        this.panel.set('');
+        this.loadFlocks();
+      },
+      error: (err) => this.toast.error(apiErrorMessage(err, 'Clôture refusée.')),
     });
   }
 
@@ -343,7 +513,6 @@ export class EggsComponent implements OnInit {
     const payload: Record<string, unknown> = {
       collected_at: v.collected_at,
       batch: v.batch,
-      building: v.building || null,
       unit_mode: v.unit_mode,
       broken: Number(v.broken) || 0,
       notes: v.notes,
@@ -361,8 +530,8 @@ export class EggsComponent implements OnInit {
       next: (c) => {
         const ponte =
           c.lay_rate_percent != null ? ` · ponte ${c.lay_rate_percent}%` : '';
-        this.message.set(
-          `Collecte OK : +${c.net_quantity} œufs en stock (brut ${c.quantity}, cassés ${c.broken})${ponte}.`
+        this.toast.ok(
+          `Collecte enregistrée : ${c.net_quantity} œufs en stock (${c.broken} cassés)${ponte}.`
         );
         this.panel.set('');
         this.closeReport();
@@ -409,7 +578,7 @@ export class EggsComponent implements OnInit {
       })
       .subscribe({
         next: (row) => {
-          this.message.set(
+          this.toast.ok(
             `Aliment enregistré : ${row.quantity} ${row.item_unit} pour ${row.batch_code}.`
           );
           this.panel.set('');

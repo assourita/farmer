@@ -1,6 +1,8 @@
 import React, { useCallback, useState } from 'react';
 import { Alert } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
+import { createBatch, createFacility, fetchSpecies } from '../api';
+import { Segmented } from '../blocks';
 import {
   ChipRow,
   confirmQueued,
@@ -13,13 +15,17 @@ import {
   TextBox,
 } from '../form';
 import {
+  CachedBatch,
   enqueueOperation,
+  flockLabel,
   getCachedBatches,
   getCachedBuildings,
   getEggsPerTray,
+  pullAndCache,
 } from '../sync';
 import { useShell } from '../shell/ShellContext';
 import { GhostButton, PrimaryButton } from '../ui';
+import { FlocksView } from './FlocksView';
 import { ProductionView } from './ProductionView';
 
 const GRADES = [
@@ -33,15 +39,170 @@ const NO_DETAIL: Record<string, string> = {};
 
 export function EggsScreen({ route, navigation }: any) {
   const { roleCode } = useShell();
-  return roleCode === 'FARM_MANAGER' ? <EggsForm route={route} navigation={navigation} /> : <ProductionView first="eggs" />;
+  return roleCode === 'FARM_MANAGER' ? <PoultryScreen route={route} navigation={navigation} /> : <ProductionView first="eggs" />;
 }
 
-function EggsForm({ route, navigation }: any) {
-  const [batches, setBatches] = useState<any[]>([]);
-  const [buildings, setBuildings] = useState<any[]>([]);
-  const [eggsPerTray, setEggsPerTray] = useState(30);
+type View = 'houses' | 'collect' | 'new';
+
+/** Poules et œufs au même endroit : les bâtiments et leurs lots, puis la collecte. */
+function PoultryScreen({ route, navigation }: any) {
+  const params = route?.params;
+  const [view, setView] = useState<View>(params?.prefill || params?.collect ? 'collect' : 'houses');
   const [batchId, setBatchId] = useState('');
-  const [buildingId, setBuildingId] = useState('');
+
+  // Arrivée par le raccourci « Œufs » ou par un rapport du journal.
+  React.useEffect(() => {
+    if (params?.prefill || params?.collect) setView('collect');
+  }, [params?.prefill, params?.collect]);
+
+  if (view === 'new') return <NewFlock onDone={() => setView('houses')} />;
+  const tabs = (
+    <Segmented
+      options={[
+        { key: 'houses', label: 'Poules' },
+        { key: 'collect', label: 'Collecte d’œufs' },
+      ]}
+      value={view}
+      onChange={(v) => {
+        navigation.setParams({ collect: undefined });
+        setView(v as View);
+      }}
+    />
+  );
+  if (view === 'collect') {
+    return <EggsForm key={batchId} first={batchId} tabs={tabs} route={route} navigation={navigation} />;
+  }
+  return (
+    <FormPage>
+      {tabs}
+      <FlocksView
+        kpis
+        days="7"
+        onCollect={(id) => {
+          setBatchId(id);
+          setView('collect');
+        }}
+        onOpen={(f, building_name) =>
+          navigation.navigate('BatchDetail', {
+            batch: { ...f, species_code: 'POULTRY', building_name },
+          })
+        }
+      />
+      <GhostButton label="Nouveau lot de poules" onPress={() => setView('new')} />
+    </FormPage>
+  );
+}
+
+const NEW_HOUSE = 'new';
+
+/** Un lot, un bâtiment, un nombre de têtes : aucune fiche par poule. */
+function NewFlock({ onDone }: { onDone: () => void }) {
+  const [houses, setHouses] = useState<{ id: string; name: string }[]>([]);
+  const [house, setHouse] = useState('');
+  const [houseName, setHouseName] = useState('');
+  const [code, setCode] = useState('');
+  const [name, setName] = useState('');
+  const [count, setCount] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  React.useEffect(() => {
+    void getCachedBuildings().then((list) => {
+      setHouses(list);
+      if (list.length < 2) setHouse(list[0]?.id || NEW_HOUSE);
+    });
+  }, []);
+
+  const save = async () => {
+    const heads = Number(count);
+    if (!house || (house === NEW_HOUSE && !houseName.trim())) {
+      Alert.alert('Bâtiment', 'Indiquez le bâtiment où sont les poules.');
+      return;
+    }
+    if (!code.trim() || !heads) {
+      Alert.alert('Champs manquants', 'Le code du lot et le nombre de poules sont obligatoires.');
+      return;
+    }
+    setBusy(true);
+    try {
+      let building = house;
+      if (house === NEW_HOUSE) {
+        const made = await createFacility('buildings', {
+          code: houseName.trim().toUpperCase().slice(0, 50),
+          name: houseName.trim(),
+          building_type: 'POULTRY_HOUSE',
+        });
+        building = made.id;
+        // Si le lot est refusé, le bâtiment existe déjà : on le garde choisi.
+        setHouses((prev) => [...prev, made]);
+        setHouse(made.id);
+      }
+      const species = (await fetchSpecies()).find((s: any) => s.code === 'POULTRY');
+      await createBatch({
+        code: code.trim(),
+        name: name.trim() || code.trim(),
+        species: species?.id,
+        building,
+        initial_count: heads,
+        formed_at: isoDay(),
+      });
+      await pullAndCache().catch(() => null);
+      onDone();
+    } catch (e: any) {
+      Alert.alert('Lot non créé', e?.message || 'Vérifiez le réseau, puis réessayez.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <FormPage
+      footer={
+        <Pair>
+          <GhostButton label="Annuler" onPress={onDone} />
+          <PrimaryButton label="Créer le lot" onPress={save} busy={busy} />
+        </Pair>
+      }
+    >
+      <SelectField
+        label="Bâtiment"
+        value={house}
+        onChange={setHouse}
+        options={[
+          ...houses.map((h) => ({ key: h.id, label: h.name })),
+          { key: NEW_HOUSE, label: '+ Nouveau bâtiment' },
+        ]}
+      />
+      {house === NEW_HOUSE && (
+        <TextBox
+          label="Nom du bâtiment"
+          value={houseName}
+          onChangeText={setHouseName}
+          placeholder="Ex. Poulailler 1"
+        />
+      )}
+      <Pair>
+        <TextBox label="Code du lot" value={code} onChangeText={setCode} placeholder="Ex. P-12" />
+        <TextBox
+          label="Nombre de poules"
+          value={count}
+          onChangeText={(t) => setCount(t.replace(/\D/g, ''))}
+          keyboardType="number-pad"
+        />
+      </Pair>
+      <TextBox
+        label="Nom (facultatif)"
+        value={name}
+        onChangeText={setName}
+        placeholder="Ex. Pondeuses rousses"
+      />
+    </FormPage>
+  );
+}
+
+function EggsForm({ route, navigation, tabs, first }: any) {
+  const [batches, setBatches] = useState<CachedBatch[]>([]);
+  const [eggsPerTray, setEggsPerTray] = useState(30);
+  const [batchId, setBatchId] = useState<string>(first);
   const [trays, setTrays] = useState('0');
   const [loose, setLoose] = useState('0');
   const [broken, setBroken] = useState('0');
@@ -66,7 +227,6 @@ function EggsForm({ route, navigation }: any) {
       (async () => {
         const b = await getCachedBatches('POULTRY');
         setBatches(b);
-        setBuildings(await getCachedBuildings());
         setEggsPerTray(await getEggsPerTray());
         setBatchId((prev) => prev || (b[0]?.id ?? ''));
       })();
@@ -98,7 +258,6 @@ function EggsForm({ route, navigation }: any) {
     try {
       const payload: Record<string, unknown> = {
         batch: batchId,
-        building: buildingId || null,
         ...(looseN > 0
           ? { unit_mode: 'EGG', quantity: gross }
           : { unit_mode: 'TRAY', trays_count: traysN }),
@@ -141,28 +300,17 @@ function EggsForm({ route, navigation }: any) {
         />
       }
     >
+      {tabs}
       <SelectField
-        label="Lot"
+        label="Lot et bâtiment"
         value={batchId}
         onChange={setBatchId}
         options={batches.map((b) => ({
           key: b.id,
-          label: `${b.code} · ${b.name} (${b.current_count})`,
+          label: flockLabel(b),
         }))}
-        empty="Aucun lot de volailles. Synchronisez d’abord."
+        empty="Aucun lot de poules. Synchronisez d’abord."
       />
-      {buildings.length > 0 && (
-        <SelectField
-          label="Poulailler"
-          value={buildingId}
-          onChange={setBuildingId}
-          clearLabel="Non précisé"
-          options={buildings.map((b) => ({
-            key: b.id,
-            label: `${b.code} · ${b.name}`,
-          }))}
-        />
-      )}
       <Stepper
         label="Œufs ramassés"
         value={trays}

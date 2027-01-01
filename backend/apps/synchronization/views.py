@@ -141,6 +141,8 @@ class SyncPullView(APIView):
                 "name",
                 "species__code",
                 "current_count",
+                "building_id",
+                "building__name",
                 "status",
                 "updated_at",
             )
@@ -210,6 +212,8 @@ class SyncPullView(APIView):
             )
         for row in batches:
             row["id"] = str(row["id"])
+            row["building"] = str(row.pop("building_id") or "")
+            row["building_name"] = row.pop("building__name", "") or ""
             row["species_code"] = row.pop("species__code", "") or ""
             row["updated_at"] = (
                 row["updated_at"].isoformat() if row["updated_at"] else None

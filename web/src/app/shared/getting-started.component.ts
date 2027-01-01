@@ -81,7 +81,7 @@ export class GettingStartedComponent implements OnInit {
     const has = (...p: string[]) => this.auth.hasAnyPermission(...p);
     const all: Array<Step & { allowed: boolean }> = [
       { key: 'settings', title: 'Régler la ferme', hint: 'Devise, moyens de paiement, œufs par plateau', link: '/app/settings/regional', icon: 'settings', done: !!localStorage.getItem(this.key('settings')), allowed: has('farm.settings') },
-      { key: 'batches', title: 'Créer un premier lot', hint: 'Volailles, ovins… avec leur effectif', link: '/app/batches', icon: 'layers', done: (c['batches'] ?? 0) > 0, allowed: has('batches.manage') },
+      { key: 'batches', title: 'Créer un lot de poules', hint: 'Son bâtiment et le nombre de têtes', link: '/app/eggs', icon: 'egg', done: (c['batches'] ?? 0) > 0, allowed: has('batches.manage') },
       { key: 'stock', title: 'Enregistrer l’aliment en stock', hint: 'Pour suivre les jours restants', link: '/app/inventory', icon: 'package', done: (c['items'] ?? 0) > 0, allowed: has('inventory.manage', 'inventory.receive') },
       { key: 'eggs', title: 'Saisir une collecte', hint: 'Œufs ou plateaux du jour', link: '/app/eggs', icon: 'egg', done: (c['eggs'] ?? 0) > 0, allowed: has('eggs.record', 'batches.manage') },
       { key: 'milk', title: 'Saisir une traite', hint: 'Litres du matin ou du soir', link: '/app/milk', icon: 'milk', done: (c['milk'] ?? 0) > 0, allowed: has('milk.record') },

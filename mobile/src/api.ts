@@ -212,6 +212,7 @@ export async function fetchOwnerConsolidation() {
       farm_name: string;
       is_default?: boolean;
       animals_total: number;
+      poultry_total?: number;
       animals_sick: number;
       treasury_xof: string;
       receivable_xof: string;
@@ -227,6 +228,7 @@ export async function fetchOwnerConsolidation() {
     totals: {
       farms_count: number;
       animals_total: number;
+      poultry_total?: number;
       animals_sick: number;
       treasury_xof: string;
       receivable_xof: string;
@@ -285,6 +287,40 @@ export async function fetchEggKpi(from: string, to: string): Promise<{
 } | null> {
   const res = await apiFetch(`/eggs/kpi/?from=${from}&to=${to}`);
   return res.ok ? res.json() : null;
+}
+
+export type Flock = {
+  id: string;
+  code: string;
+  name: string;
+  age_weeks: number | null;
+  current_count: number;
+  deaths: number;
+  eggs_today: number;
+  collected_today: boolean;
+  lay_rate_pct: number | null;
+};
+export type FlockBuilding = {
+  id: string;
+  name: string;
+  capacity: number | null;
+  heads: number;
+  batches: Flock[];
+};
+
+/** Poules et œufs : chaque bâtiment avec ses lots, leur effectif et leur ponte. */
+export async function fetchFlocks(days: string): Promise<{
+  heads: number;
+  deaths: number;
+  buildings: FlockBuilding[];
+  unplaced: Flock[];
+} | null> {
+  const res = await apiFetch(`/eggs/flocks/?days=${days}`);
+  return res.ok ? res.json() : null;
+}
+
+export async function createBatch(payload: Record<string, unknown>) {
+  return send('/batches/', 'POST', payload, 'Lot refusé. Vérifiez le code.');
 }
 
 /** Plan d'élevage : actions en retard, du jour et de la semaine. */
@@ -722,7 +758,7 @@ export async function fetchDashboard() {
   const res = await apiFetch('/reports/dashboard/');
   if (!res.ok) throw new Error('Tableau de bord indisponible');
   return res.json() as Promise<{
-    livestock: { total_animals: number; by_species: Array<{ species__name: string; count: number }> };
+    livestock: { total_animals: number; poultry_count: number; by_species: Array<{ species__name: string; count: number }> };
     inventory: { low_stock_count: number; estimated_stock_value_xof: string };
     commercial: {
       purchase_requests_pending: number;
@@ -832,7 +868,7 @@ export async function createAnimal(payload: Record<string, unknown>) {
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
     throw new Error(
-      err.detail || err.internal_id?.[0] || 'Creation animal impossible'
+      err.detail || err.internal_id?.[0] || err.species?.[0] || 'Creation animal impossible'
     );
   }
   return res.json();

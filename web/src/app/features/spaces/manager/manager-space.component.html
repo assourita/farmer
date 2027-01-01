@@ -47,9 +47,9 @@
         link="/app/approvals"
       ></app-kpi>
       <app-kpi
-        label="Effectif"
+        label="Animaux"
         [value]="r.livestock.total_animals | number"
-        [hint]="r.livestock.by_species.length + ' espèce(s)'"
+        [hint]="'+ ' + (r.livestock.poultry_count | number) + ' poules'"
         icon="leaf"
         link="/app/animals"
       ></app-kpi>

@@ -20,7 +20,7 @@ const TONE: Record<string, Tone> = { TO_CHECK: 'warn', VALIDATED: 'ok', CORRECTE
 const TARGETS: Record<string, { target: NavTarget; label: string }> = {
   EGGS: { target: { kind: 'tab', name: 'Eggs' }, label: 'Saisir la collecte' },
   MILK: { target: { kind: 'tab', name: 'Milk' }, label: 'Saisir la traite' },
-  DEATHS: { target: STACK.batches, label: 'Ouvrir les lots' },
+  DEATHS: { target: { kind: 'tab', name: 'Eggs' }, label: 'Noter les morts' },
   BIRTHS: { target: STACK.animals, label: 'Ouvrir les animaux' },
   SICK: { target: { kind: 'tab', name: 'Health' }, label: 'Ouvrir la santé' },
   FEED_LEFT: { target: { kind: 'tab', name: 'Stocks' }, label: 'Ouvrir les stocks' },

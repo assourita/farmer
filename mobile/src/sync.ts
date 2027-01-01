@@ -109,14 +109,16 @@ export async function pullAndCache() {
   for (const b of data.batches || []) {
     await db.runAsync(
       `INSERT OR REPLACE INTO batches_cache
-        (id, farm_id, code, name, species_code, current_count, status, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        (id, farm_id, code, name, species_code, current_count, building, building_name, status, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       b.id,
       farmId,
       b.code ?? '',
       b.name ?? '',
       b.species_code ?? '',
       Number(b.current_count) || 0,
+      b.building ?? '',
+      b.building_name ?? '',
       b.status ?? '',
       b.updated_at ?? ''
     );
@@ -356,33 +358,38 @@ export async function getCachedTasks() {
   );
 }
 
+export type CachedBatch = {
+  id: string;
+  code: string;
+  name: string;
+  species_code: string;
+  current_count: number;
+  /** Bâtiment du lot, vide s'il n'est pas encore placé. */
+  building: string | null;
+  building_name: string | null;
+  status: string;
+};
+
 export async function getCachedBatches(speciesCode?: string) {
   const db = await getDb();
   const farmId = (await getMeta('farm_id')) || '';
-  if (speciesCode) {
-    return db.getAllAsync<{
-      id: string;
-      code: string;
-      name: string;
-      species_code: string;
-      current_count: number;
-      status: string;
-    }>(
-      `SELECT * FROM batches_cache
-       WHERE farm_id = ? AND species_code = ?
-       ORDER BY code`,
-      farmId,
-      speciesCode
-    );
-  }
-  return db.getAllAsync<{
-    id: string;
-    code: string;
-    name: string;
-    species_code: string;
-    current_count: number;
-    status: string;
-  }>('SELECT * FROM batches_cache WHERE farm_id = ? ORDER BY code', farmId);
+  return speciesCode
+    ? db.getAllAsync<CachedBatch>(
+        `SELECT * FROM batches_cache
+         WHERE farm_id = ? AND species_code = ?
+         ORDER BY building_name, code`,
+        farmId,
+        speciesCode
+      )
+    : db.getAllAsync<CachedBatch>(
+        'SELECT * FROM batches_cache WHERE farm_id = ? ORDER BY code',
+        farmId
+      );
+}
+
+/** « P-12 · Bâtiment A (482 poules) » : une poule se repère par son lot et son bâtiment. */
+export function flockLabel(b: CachedBatch) {
+  return [b.code, b.building_name].filter(Boolean).join(' · ') + ` (${b.current_count} poules)`;
 }
 
 export async function getCachedFeedItems() {

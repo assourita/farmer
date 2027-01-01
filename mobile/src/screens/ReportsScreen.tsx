@@ -158,6 +158,7 @@ export function ReportsScreen() {
         <>
           <View style={styles.stats}>
             <StatTile label="Animaux" value={dash.livestock.total_animals} />
+            <StatTile label="Poules" value={dash.livestock.poultry_count ?? 0} />
             <StatTile
               label="Stocks bas"
               value={dash.inventory.low_stock_count}

@@ -39,7 +39,14 @@ def livestock_summary(*, farm) -> dict:
         .values("code", "name", "current_count", "initial_count", "status")
         .order_by("code")
     )
+    poultry = (
+        AnimalBatch.objects.filter(
+            farm=farm, species__code="POULTRY", status=AnimalBatch.Status.ACTIVE
+        ).aggregate(n=Sum("current_count"))["n"]
+        or 0
+    )
     return {
+        "poultry_count": poultry,
         "total_animals": Animal.objects.filter(farm=farm, is_archived=False).count(),
         "by_species": by_species,
         "by_status": by_status,

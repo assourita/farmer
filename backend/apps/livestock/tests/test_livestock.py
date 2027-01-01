@@ -8,6 +8,7 @@ from rest_framework import status
 from rest_framework.test import APIClient
 
 from apps.batches.models import AnimalBatch
+from apps.facilities.models import Building
 from apps.farms.models import Farm
 from apps.farms.services import add_owner_as_manager
 from apps.health.models import HealthRecord
@@ -101,6 +102,11 @@ def test_batch_death_updates_count(two_farms):
             "code": "VOL-01",
             "name": "Pondeuses 1",
             "species": str(ctx["poultry"].id),
+            "building": str(
+                Building.objects.create(
+                    farm=ctx["farm_a"], code="P1", name="Poulailler 1"
+                ).id
+            ),
             "formed_at": str(date.today()),
             "initial_count": 100,
         },

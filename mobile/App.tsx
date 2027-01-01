@@ -134,7 +134,7 @@ const ALL_TABS: {
 }[] = [
   { key: 'Home', label: 'Accueil', component: HomeRouter },
   { key: 'Tasks', label: 'Tâches', component: TasksScreen },
-  { key: 'Eggs', label: 'Œufs', component: EggsScreen },
+  { key: 'Eggs', label: 'Poules et œufs', component: EggsScreen },
   { key: 'Milk', label: 'Lait', component: MilkScreen },
   { key: 'Health', label: 'Santé', component: HealthScreen },
   { key: 'Animals', label: 'Animaux', component: AnimalsScreen },

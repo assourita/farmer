@@ -22,8 +22,8 @@ import { Reveal } from '../motion';
 import type { IconName } from './Icon';
 
 /** Saisies rapides du gérant : œufs, traite, vente. */
-const QUICK: { tab: TabKey; label: string; icon: IconName }[] = [
-  { tab: 'Eggs', label: 'Œufs', icon: 'egg' },
+const QUICK: { tab: TabKey; label: string; icon: IconName; params?: object }[] = [
+  { tab: 'Eggs', label: 'Œufs', icon: 'egg', params: { collect: true } },
   { tab: 'Milk', label: 'Traite', icon: 'milk' },
   { tab: 'Sales', label: 'Vente', icon: 'cart' },
 ];
@@ -138,7 +138,7 @@ export function RoleHome({
               actions={quick.map((q) => ({
                 label: q.label,
                 icon: q.icon,
-                onPress: () => navigateRoleTarget(navigation, { kind: 'tab', name: q.tab }),
+                onPress: () => navigateRoleTarget(navigation, { kind: 'tab', name: q.tab, params: q.params }),
               }))}
             />
           )}

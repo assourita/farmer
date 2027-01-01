@@ -12,6 +12,7 @@ import {
   CatalogProduct,
   EggCollection,
   EggKpi,
+  FlocksOverview,
   EggTodaySummary,
   MilkCollection,
   MilkKpi,
@@ -182,6 +183,10 @@ export class FarmApiService {
     return this.http.post<AnimalBatch>(`${this.api}/batches/`, payload);
   }
 
+  updateBatch(id: string, payload: Record<string, unknown>) {
+    return this.http.patch<AnimalBatch>(`${this.api}/batches/${id}/`, payload);
+  }
+
   closeBatch(id: string, reason = '') {
     return this.http.post<AnimalBatch>(`${this.api}/batches/${id}/close/`, {
       reason,
@@ -228,6 +233,11 @@ export class FarmApiService {
     return this.http.get<EggTodaySummary>(`${this.api}/eggs/summary/today/`);
   }
 
+  /** Poules et œufs : chaque bâtiment avec ses lots, leur effectif et leur ponte. */
+  flocks(days: 7 | 30) {
+    return this.http.get<FlocksOverview>(`${this.api}/eggs/flocks/`, { params: { days } });
+  }
+
   eggKpi(params?: { from?: string; to?: string; batch?: string }) {
     let httpParams = new HttpParams();
     if (params?.from) httpParams = httpParams.set('from', params.from);
@@ -269,6 +279,10 @@ export class FarmApiService {
       `${this.api}/eggs/feed-consumptions/`,
       payload
     );
+  }
+
+  createBuilding(payload: Record<string, unknown>) {
+    return this.http.post<FacilityBuilding>(`${this.api}/facilities/buildings/`, payload);
   }
 
   listBuildings(buildingType = '') {

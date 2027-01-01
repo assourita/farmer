@@ -229,7 +229,12 @@ def build_trace_dossier(*, farm, animal=None, batch=None) -> dict:
 
 def lookup_subjects(*, farm, query: str) -> dict:
     q = (query or "").strip()
-    animals = Animal.objects.filter(farm=farm).select_related("species")
+    # Une poule ne se cherche pas seule : elle se retrouve par son lot.
+    animals = (
+        Animal.objects.filter(farm=farm)
+        .exclude(species__code="POULTRY")
+        .select_related("species")
+    )
     batches = AnimalBatch.objects.filter(farm=farm).select_related("species")
     if q:
         animals = animals.filter(

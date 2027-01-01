@@ -30,6 +30,14 @@ class AnimalBatch(UUIDModel, TimeStampedModel):
     initial_count = models.PositiveIntegerField(default=0)
     current_count = models.PositiveIntegerField(default=0)
     origin = models.CharField(max_length=200, blank=True)
+    building = models.ForeignKey(
+        "facilities.Building",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="batches",
+        help_text="Un lot de volailles se repère par son bâtiment.",
+    )
     enclosure_label = models.CharField(max_length=120, blank=True)
     responsible = models.ForeignKey(
         settings.AUTH_USER_MODEL,

@@ -9,8 +9,9 @@ import { PrimaryButton } from '../ui';
 
 type Batch = Awaited<ReturnType<typeof getCachedBatches>>[number];
 
+
 const EVENT_TYPES = [
-  { key: 'DEATH', label: 'Décès' },
+  { key: 'DEATH', label: 'Mort' },
   { key: 'ENTRY', label: 'Entrée' },
   { key: 'EXIT', label: 'Sortie' },
   { key: 'BIRTH', label: 'Naissance' },
@@ -24,7 +25,8 @@ export function BatchesScreen({ navigation }: any) {
 
   useFocusEffect(
     useCallback(() => {
-      void getCachedBatches().then(setBatches);
+      // Les volailles ont leur écran : « Poules et œufs ».
+      void getCachedBatches().then((list) => setBatches(list.filter((b) => b.species_code !== 'POULTRY')));
     }, [])
   );
 
@@ -56,7 +58,7 @@ export function BatchesScreen({ navigation }: any) {
         {shown.map((b) => (
           <ListRow
             key={b.id}
-            icon={b.species_code === 'POULTRY' ? 'egg' : 'leaf'}
+            icon="leaf"
             title={`${b.code} · ${b.name}`}
             subtitle={SPECIES[b.species_code] || b.species_code}
             value={`${b.current_count}`}
@@ -71,6 +73,7 @@ export function BatchesScreen({ navigation }: any) {
 /** Effectif d'un lot et saisie d'un événement, même sans réseau. */
 export function BatchDetailScreen({ navigation, route }: any) {
   const batch: Batch = route.params.batch;
+  const poultry = batch.species_code === 'POULTRY';
   const [eventType, setEventType] = useState('DEATH');
   const [quantity, setQuantity] = useState('1');
   const [reason, setReason] = useState('');
@@ -106,18 +109,20 @@ export function BatchDetailScreen({ navigation, route }: any) {
     >
       <KpiGrid
         items={[
-          { label: batch.name, value: batch.code },
+          { label: batch.name, value: batch.code, hint: batch.building_name || undefined },
           {
             label: 'Effectif',
             value: batch.current_count,
-            hint: SPECIES[batch.species_code] || 'têtes',
+            hint: poultry ? 'poules' : SPECIES[batch.species_code] || 'têtes',
           },
         ]}
       />
       <SectionHead title="Nouvel événement" />
-      <ChipRow options={EVENT_TYPES} value={eventType} onChange={setEventType} />
+      <ChipRow
+        options={EVENT_TYPES.filter((t) => !poultry || t.key !== 'BIRTH')}
+       value={eventType} onChange={setEventType} />
       <Stepper
-        label="Nombre de têtes"
+        label={poultry ? 'Nombre de poules' : 'Nombre de têtes'}
         value={quantity}
         onChange={setQuantity}
         min={1}

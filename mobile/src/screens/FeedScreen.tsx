@@ -73,7 +73,7 @@ export function FeedScreen() {
         onChange={setBatchId}
         options={batches.map((b) => ({
           key: b.id,
-          label: `${b.code} · ${b.name} (${b.current_count})`,
+          label: `${b.code} · ${b.building_name || b.name} (${b.current_count})`,
         }))}
       />
       <SelectField

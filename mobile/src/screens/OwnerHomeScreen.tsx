@@ -204,7 +204,7 @@ export function OwnerHomeScreen({ navigation }: any) {
                 key={f.farm_id}
                 icon="home"
                 title={f.farm_name}
-                subtitle={`${f.animals_total} animaux · ${shortFcfa(f.treasury_xof)} FCFA`}
+                subtitle={`${f.animals_total} animaux · ${f.poultry_total ?? 0} poules · ${shortFcfa(f.treasury_xof)} FCFA`}
                 pill={f.is_default ? 'Actif' : undefined}
                 onPress={tab('Farms')}
               />

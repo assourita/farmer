@@ -38,6 +38,10 @@
         <strong>{{ r.livestock.total_animals }}</strong>
       </article>
       <article>
+        <span>Poules</span>
+        <strong>{{ r.livestock.poultry_count | number }}</strong>
+      </article>
+      <article>
         <span>Valeur stock estimée</span>
         <strong>{{ r.inventory.estimated_stock_value_xof | number:'1.0-0' }}</strong>
       </article>
@@ -55,11 +59,12 @@
       <section class="panel">
         <h2>Élevage</h2>
         <ul>
+          <li *ngIf="r.livestock.poultry_count">Volailles — {{ r.livestock.poultry_count | number }} (par lot)</li>
           <li *ngFor="let s of r.livestock.by_species">
             {{ s.species__name }} — {{ s.count }}
           </li>
         </ul>
-        <p class="muted" *ngIf="!r.livestock.by_species.length">Aucun animal.</p>
+        <p class="muted" *ngIf="!r.livestock.by_species.length && !r.livestock.poultry_count">Aucun animal.</p>
       </section>
 
       <section class="panel">

@@ -82,6 +82,7 @@ export class ConsolidationComponent implements OnInit {
           { title: 'Lieu', value: (f: ConsolidationFarmRow) => f.city || f.region },
           { title: 'Formule', value: (f: ConsolidationFarmRow) => f.plan_label },
           { title: 'Animaux', value: (f: ConsolidationFarmRow) => f.animals_total },
+          { title: 'Poules', value: (f: ConsolidationFarmRow) => f.poultry_total },
           { title: 'Membres', value: (f: ConsolidationFarmRow) => f.members_count },
           { title: 'Résultat du mois (FCFA)', value: (f: ConsolidationFarmRow) => f.month_result_xof },
           { title: 'Trésorerie (FCFA)', value: (f: ConsolidationFarmRow) => f.treasury_xof },

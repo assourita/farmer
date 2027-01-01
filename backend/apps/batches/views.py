@@ -32,14 +32,21 @@ class BatchListCreateView(FarmQuerysetMixin, generics.ListCreateAPIView):
         "POST": ("batches.manage",),
     }
     serializer_class = AnimalBatchSerializer
-    queryset = AnimalBatch.objects.select_related("species", "breed")
-    filterset_fields = ("species", "status")
+    queryset = AnimalBatch.objects.select_related("species", "breed", "building")
+    filterset_fields = ("species", "species__code", "status", "building")
     search_fields = ("code", "name")
 
     def get_serializer_context(self):
         ctx = super().get_serializer_context()
         ctx["farm"] = self.get_farm()
         return ctx
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        # Les volailles ont leur page : la liste des autres lots les laisse de côté.
+        if self.request.query_params.get("without_poultry"):
+            qs = qs.exclude(species__code="POULTRY")
+        return qs
 
     def perform_create(self, serializer):
         farm = self.get_farm()
@@ -63,7 +70,7 @@ class BatchDetailView(FarmQuerysetMixin, generics.RetrieveUpdateAPIView):
         "PATCH": ("batches.manage",),
     }
     serializer_class = AnimalBatchSerializer
-    queryset = AnimalBatch.objects.select_related("species", "breed")
+    queryset = AnimalBatch.objects.select_related("species", "breed", "building")
     lookup_field = "id"
 
     def get_serializer_context(self):

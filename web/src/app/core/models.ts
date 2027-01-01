@@ -101,6 +101,7 @@ export interface ConsolidationFarmRow {
   city: string;
   region: string;
   animals_total: number;
+  poultry_total: number;
   animals_sick: number;
   treasury_xof: string;
   receivable_xof: string;
@@ -122,6 +123,7 @@ export interface OwnerConsolidation {
   totals: {
     farms_count: number;
     animals_total: number;
+    poultry_total: number;
     animals_sick: number;
     treasury_xof: string;
     receivable_xof: string;
@@ -505,6 +507,42 @@ export interface EggTodaySummary {
   eggs_per_tray?: number;
 }
 
+/** Lot de volailles vu avec sa ponte : `GET /eggs/flocks/`. */
+export interface Flock {
+  id: string;
+  code: string;
+  name: string;
+  formed_at: string;
+  age_weeks: number;
+  initial_count: number;
+  current_count: number;
+  deaths: number;
+  eggs_today: number;
+  collected_today: boolean;
+  eggs_net: number;
+  eggs_broken: number;
+  trays: number;
+  lay_rate_pct: number | null;
+}
+
+export interface FlockBuilding {
+  id: string;
+  code: string;
+  name: string;
+  capacity: number | null;
+  heads: number;
+  batches: Flock[];
+}
+
+export interface FlocksOverview {
+  days: number;
+  eggs_per_tray: number;
+  heads: number;
+  deaths: number;
+  buildings: FlockBuilding[];
+  unplaced: Flock[];
+}
+
 export interface EggKpi {
   from: string;
   to: string;
@@ -728,6 +766,9 @@ export interface AnimalBatch {
   name: string;
   species: string;
   species_name: string;
+  species_code?: string;
+  building?: string | null;
+  building_name?: string | null;
   formed_at: string;
   initial_count: number;
   current_count: number;

@@ -1,7 +1,7 @@
 """Carte de la ferme : zones → bâtiments → enclos, avec l'état de chaque lot.
 
-Un lot est placé dans un bâtiment par son dernier lieu de collecte d'œufs, ou
-par son libellé d'enclos (« enclosure_label ») rapproché du code ou du nom d'un
+Un lot est placé dans son bâtiment ; à défaut, par son dernier lieu de collecte
+d'œufs ou son libellé d'enclos (« enclosure_label ») rapproché du code ou du nom d'un
 enclos / bâtiment. L'état est calculé ainsi :
 - rouge : animaux malades, plan d'élevage en retard ou mortalité > 2 % sur 7 j ;
 - orange : occupation au-delà de la capacité, ou action prévue aujourd'hui ;
@@ -91,6 +91,7 @@ class FarmMapView(APIView):
             by_key_building[_norm(b.code)] = b
             by_key_building[_norm(b.name)] = b
 
+        building_ids = {b.id for b in buildings}
         placed: dict[str, list[dict]] = {}
         unplaced: list[dict] = []
         for batch in batches:
@@ -106,7 +107,9 @@ class FarmMapView(APIView):
             }
             key = _norm(batch.enclosure_label)
             target = None
-            if key and key in by_key_enclosure:
+            if batch.building_id in building_ids:
+                target = f"b:{batch.building_id}"
+            elif key and key in by_key_enclosure:
                 target = f"e:{by_key_enclosure[key].id}"
             elif key and key in by_key_building:
                 target = f"b:{by_key_building[key].id}"

@@ -40,7 +40,7 @@
       <app-kpi
         label="Animaux"
         [value]="r.livestock.total_animals | number"
-        [hint]="r.livestock.by_species.length + ' espèce(s)'"
+        [hint]="'+ ' + (r.livestock.poultry_count | number) + ' poules'"
         icon="leaf"
         link="/app/animals"
       ></app-kpi>
@@ -201,7 +201,7 @@
       <a class="rw" routerLink="/app/eggs">
         <span class="tile sm"><app-icon name="egg" [size]="16"></app-icon></span>
         <span class="rw-main">
-          <strong>Œufs</strong>
+          <strong>Poules et œufs</strong>
           <small>
             {{ eggKpi()?.lay_rate_percent_avg != null ? 'Ponte ' + eggKpi()!.lay_rate_percent_avg + ' % · ' : '' }}{{ eggKpi()?.eggs_broken ?? 0 | number }} cassés
           </small>

@@ -5,6 +5,7 @@ from .views import (
     EggCollectionListCreateView,
     EggKpiView,
     EggTodaySummaryView,
+    FlocksView,
     FeedConsumptionListCreateView,
 )
 
@@ -16,6 +17,7 @@ urlpatterns = [
         name="eggs-collection-detail",
     ),
     path("summary/today/", EggTodaySummaryView.as_view(), name="eggs-summary-today"),
+    path("flocks/", FlocksView.as_view(), name="eggs-flocks"),
     path("kpi/", EggKpiView.as_view(), name="eggs-kpi"),
     path(
         "feed-consumptions/",

@@ -1,16 +1,16 @@
 <section class="page dash eggs-page">
   <header class="dash-head">
     <div>
-      <p class="eyebrow">Élevage / Œufs</p>
-      <h1>Production d’œufs</h1>
-      <p class="sub">Collectes en plateaux, casse et coût d’alimentation.</p>
+      <p class="eyebrow">Élevage / Poules et œufs</p>
+      <h1>Poules et œufs</h1>
+      <p class="sub">Chaque lot dans son bâtiment : effectif, ponte, morts et collectes.</p>
     </div>
     <div class="acts">
       <div class="seg" role="group" aria-label="Période">
-        <button type="button" [class.on]="period() === 7" (click)="period.set(7)">
+        <button type="button" [class.on]="period() === 7" (click)="setPeriod(7)">
           <app-icon name="calendar" [size]="16"></app-icon> Semaine
         </button>
-        <button type="button" [class.on]="period() === 30" (click)="period.set(30)">30 jours</button>
+        <button type="button" [class.on]="period() === 30" (click)="setPeriod(30)">30 jours</button>
       </div>
       <button type="button" class="btn-o" (click)="exportCsv()" [disabled]="!periodRows().length">
         <app-icon name="file-text" [size]="16"></app-icon> Exporter
@@ -18,38 +18,45 @@
       <button type="button" class="btn-o" *ngIf="canFeed()" (click)="open('feed')">
         <app-icon name="package" [size]="16"></app-icon> Aliment
       </button>
+      <button type="button" class="btn-o" *ngIf="canManage()" (click)="openBatch()">
+        <app-icon name="layers" [size]="16"></app-icon> Nouveau lot
+      </button>
       <button type="button" class="btn-p" *ngIf="canRecord()" (click)="open('collect')">
         <app-icon name="plus" [size]="16"></app-icon> Nouvelle collecte
       </button>
     </div>
   </header>
 
-  <p class="ok" *ngIf="message()">{{ message() }}</p>
-  <p class="error" *ngIf="error()">{{ error() }}</p>
+  <p class="error" *ngIf="error() && !panel()">{{ error() }}</p>
   <app-loading-state *ngIf="loading()" message="Chargement…"></app-loading-state>
 
   <ng-container *ngIf="!loading()">
     <div class="kpi-row">
       <app-kpi
-        [label]="period() === 7 ? '7 derniers jours' : '30 derniers jours'"
+        label="Poules"
+        [value]="flocks() ? (flocks()!.heads | number) : '—'"
+        [hint]="poultryBatches().length + (poultryBatches().length > 1 ? ' lots' : ' lot')"
+        icon="layers"
+      ></app-kpi>
+      <app-kpi
+        [label]="period() === 7 ? 'Œufs, 7 derniers jours' : 'Œufs, 30 derniers jours'"
         [value]="(periodStats().trays | number) + ' plateaux'"
         icon="egg"
         [hint]="periodStats().change != null ? (periodStats().change! > 0 ? '+' : '') + periodStats().change + ' %' : ''"
         [trend]="periodStats().change == null ? '' : periodStats().change! >= 0 ? 'up' : 'down'"
       ></app-kpi>
       <app-kpi
-        label="Casse"
-        [value]="periodStats().brokenRate != null ? (periodStats().brokenRate | number: '1.0-1') + ' %' : '—'"
-        icon="x"
-        tone="amber"
+        label="Ponte"
+        [value]="layRate() != null ? layRate() + ' %' : '—'"
+        [hint]="periodStats().brokenRate != null ? 'Casse ' + (periodStats().brokenRate | number: '1.0-1') + ' %' : ''"
+        icon="trending-up"
       ></app-kpi>
       <app-kpi
-        [label]="bestBatch() ? 'Ponte ' + bestBatch()!.code : 'Taux de ponte'"
-        [value]="
-          bestBatch() ? bestBatch()!.rate + ' %'
-          : kpi()?.lay_rate_percent_avg != null ? kpi()!.lay_rate_percent_avg + ' %' : '—'
-        "
-        icon="trending-up"
+        label="Morts"
+        [value]="flocks() ? (flocks()!.deaths | number) : '—'"
+        [hint]="period() === 7 ? 'sur 7 jours' : 'sur 30 jours'"
+        icon="heart-pulse"
+        [tone]="flocks()?.deaths ? 'red' : ''"
       ></app-kpi>
       <app-kpi
         label="Coût / plateau"
@@ -60,7 +67,56 @@
       ></app-kpi>
     </div>
 
-    <div class="g-2-1">
+    <div class="houses" *ngIf="flocks() as f">
+      <section class="card house" *ngFor="let h of f.buildings">
+        <header>
+          <h2>{{ h.name }}</h2>
+          <span class="muted">
+            {{ h.heads | number }}{{ h.capacity ? ' / ' + (h.capacity | number) + ' places' : ' poules' }}
+          </span>
+        </header>
+        <div class="meter" *ngIf="h.capacity"><span [class.red]="h.heads > h.capacity" [style.width.%]="fill(h)"></span></div>
+        <ng-container *ngFor="let b of h.batches" [ngTemplateOutlet]="flockRow" [ngTemplateOutletContext]="{ $implicit: b }"></ng-container>
+        <p class="empty-line" *ngIf="!h.batches.length">
+          Bâtiment vide.
+          <button type="button" class="link-btn" *ngIf="canManage()" (click)="openBatch(h)">Y mettre un lot</button>
+        </p>
+      </section>
+      <section class="card house" *ngIf="f.unplaced.length">
+        <header><h2>Sans bâtiment</h2><span class="muted">Ouvrez le lot pour le placer</span></header>
+        <ng-container *ngFor="let b of f.unplaced" [ngTemplateOutlet]="flockRow" [ngTemplateOutletContext]="{ $implicit: b }"></ng-container>
+      </section>
+      <section class="card house" *ngIf="!f.buildings.length && !f.unplaced.length">
+        <p class="empty-line">
+          Aucun lot de poules.
+          <button type="button" class="link-btn" *ngIf="canManage()" (click)="openBatch()">Créer le premier lot</button>
+        </p>
+      </section>
+    </div>
+
+    <ng-template #flockRow let-b>
+      <article class="flock">
+        <div class="flock-top">
+          <div>
+            <strong>{{ b.code }}</strong>
+            <small>{{ b.name }} · {{ b.age_weeks }} semaines</small>
+          </div>
+          <span class="heads">{{ b.current_count | number }} <small>poules</small></span>
+        </div>
+        <dl>
+          <div><dt>Ponte</dt><dd [class.low]="b.lay_rate_pct != null && b.lay_rate_pct < 70">{{ b.lay_rate_pct != null ? (b.lay_rate_pct | number: '1.0-0') + ' %' : '—' }}</dd></div>
+          <div><dt>Aujourd’hui</dt><dd>{{ b.collected_today ? (b.eggs_today | number) + ' œufs' : 'à saisir' }}</dd></div>
+          <div><dt>Morts</dt><dd [class.low]="b.deaths">{{ b.deaths | number }}</dd></div>
+        </dl>
+        <div class="flock-acts">
+          <button type="button" class="btn-p" *ngIf="canRecord()" (click)="open('collect', b)">Collecte</button>
+          <button type="button" class="btn-o" *ngIf="canManage()" (click)="openFlock(b)">Mort</button>
+          <button type="button" class="btn-o" (click)="openFlock(b, 'SALE')">{{ canManage() ? 'Ouvrir' : 'Détail' }}</button>
+        </div>
+      </article>
+    </ng-template>
+
+    <div [class.g-2-1]="feedRows().length">
       <section class="card">
         <div class="card-h"><h2>Plateaux par jour</h2></div>
         <div class="bars" *ngIf="hasDays(); else noDays">
@@ -80,25 +136,16 @@
           <p class="empty-line">Aucune collecte sur les 7 derniers jours.</p>
         </ng-template>
       </section>
-
-      <section class="card">
-        <div class="card-h"><h2>Par lot</h2></div>
-        <div class="rw" *ngFor="let b of byBatch()">
-          <span class="tile sm" [class.amber]="b.rate != null && b.rate < 70">
-            <app-icon name="egg" [size]="16"></app-icon>
-          </span>
+      <section class="card" *ngIf="feedRows().length">
+        <div class="card-h"><h2>Aliment consommé</h2></div>
+        <div class="rw" *ngFor="let f of feedRows().slice(0, 6)">
+          <span class="tile sm amber"><app-icon name="package" [size]="16"></app-icon></span>
           <div class="rw-main">
-            <strong>{{ b.code }} · {{ b.name }}</strong>
-            <small>{{ b.rate != null ? 'Ponte ' + b.rate + ' %' : 'Ponte non calculée' }}</small>
+            <strong>{{ f.item_name }} · {{ f.batch_code }}</strong>
+            <small>{{ f.consumed_at | date: 'dd/MM' }} · {{ f.quantity }} {{ f.item_unit }}</small>
           </div>
-          <span class="rw-end">{{ b.perDay }} pl./j</span>
+          <span class="rw-end">{{ f.total_cost_xof != null ? (f.total_cost_xof | number) + ' FCFA' : '—' }}</span>
         </div>
-        <p class="empty-line" *ngIf="poultryBatches().length && !byBatch().length">
-          Aucun lot de pondeuses n’a de collecte sur la période.
-        </p>
-        <p class="empty-line" *ngIf="!poultryBatches().length && !byBatch().length">
-          Aucun lot volailles actif. <a routerLink="/app/batches">Créer un lot de pondeuses</a>.
-        </p>
       </section>
     </div>
 
@@ -107,6 +154,7 @@
         <thead>
           <tr>
             <th>Date</th>
+            <th>Bâtiment</th>
             <th>Lot</th>
             <th class="num">Plateaux</th>
             <th class="num">Cassés</th>
@@ -118,6 +166,7 @@
         <tbody>
           <tr *ngFor="let c of periodRows()">
             <td data-label="Date">{{ c.collected_at | date: 'dd/MM' }}</td>
+            <td data-label="Bâtiment">{{ c.building_name || '—' }}</td>
             <td data-label="Lot"><strong>{{ c.batch_code }}</strong></td>
             <td data-label="Plateaux" class="num">{{ trays(c) | number: '1.0-1' }}</td>
             <td data-label="Cassés" class="num">{{ c.broken | number }}</td>
@@ -132,17 +181,6 @@
       </ng-template>
     </div>
 
-    <section class="card" *ngIf="feedRows().length">
-      <div class="card-h"><h2>Aliment consommé</h2></div>
-      <div class="rw" *ngFor="let f of feedRows().slice(0, 6)">
-        <span class="tile sm amber"><app-icon name="package" [size]="16"></app-icon></span>
-        <div class="rw-main">
-          <strong>{{ f.item_name }} · {{ f.batch_code }}</strong>
-          <small>{{ f.consumed_at | date: 'dd/MM' }} · {{ f.quantity }} {{ f.item_unit }}</small>
-        </div>
-        <span class="rw-end">{{ f.total_cost_xof != null ? (f.total_cost_xof | number) + ' FCFA' : '—' }}</span>
-      </div>
-    </section>
   </ng-container>
 
   <app-drawer
@@ -152,28 +190,25 @@
     (closed)="panel.set('')"
   >
     <form class="drawer-form" [formGroup]="form" (ngSubmit)="submit()">
+      <p class="error" *ngIf="error()">{{ error() }}</p>
       <p class="hint" *ngIf="!poultryBatches().length">
-        Aucun lot volailles actif. <a routerLink="/app/batches">Créer un lot de pondeuses</a>.
+        Aucun lot de poules. <button type="button" class="link-btn" *ngIf="canManage()" (click)="openBatch()">Créer le premier lot</button>
       </p>
       <div class="two">
         <label>Date <input type="date" formControlName="collected_at" /></label>
         <label>
-          Lot de pondeuses
+          Lot
           <select formControlName="batch">
             <option value="">Choisir…</option>
-            <option *ngFor="let b of poultryBatches()" [value]="b.id">
-              {{ b.code }} · {{ b.name }} ({{ b.current_count }} têtes)
-            </option>
+            <ng-container *ngIf="flocks() as f">
+              <optgroup *ngFor="let h of f.buildings" [label]="h.name">
+                <option *ngFor="let b of h.batches" [value]="b.id">{{ b.code }} · {{ b.current_count }} poules</option>
+              </optgroup>
+              <option *ngFor="let b of f.unplaced" [value]="b.id">{{ b.code }} · {{ b.current_count }} poules</option>
+            </ng-container>
           </select>
         </label>
       </div>
-      <label>
-        Poulailler
-        <select formControlName="building">
-          <option value="">Optionnel</option>
-          <option *ngFor="let b of buildings()" [value]="b.id">{{ b.code }} · {{ b.name }}</option>
-        </select>
-      </label>
       <div>
         <p class="field-title">Unité de saisie</p>
         <div class="chips-pick">
@@ -215,6 +250,7 @@
 
   <app-drawer title="Aliment consommé" subtitle="Sortie de stock imputée au lot" [open]="panel() === 'feed'" (closed)="panel.set('')">
     <form class="drawer-form" [formGroup]="feedForm" (ngSubmit)="submitFeed()">
+      <p class="error" *ngIf="error()">{{ error() }}</p>
       <p class="hint" *ngIf="!feedItems().length">
         Aucun article de la catégorie Aliments. <a routerLink="/app/inventory">Le créer dans Stocks</a>.
       </p>
@@ -247,5 +283,83 @@
         Enregistrer la consommation
       </button>
     </form>
+  </app-drawer>
+
+  <app-drawer title="Nouveau lot de poules" subtitle="Un lot, un bâtiment, un nombre de têtes" [open]="panel() === 'batch'" (closed)="panel.set('')">
+    <form class="drawer-form" [formGroup]="batchForm" (ngSubmit)="createBatch()">
+      <p class="error" *ngIf="error()">{{ error() }}</p>
+      <label>
+        Bâtiment
+        <select formControlName="building">
+          <option value="">Choisir…</option>
+          <option *ngFor="let b of buildings()" [value]="b.id">{{ b.name }}</option>
+          <option [value]="newHouse">+ Nouveau bâtiment</option>
+        </select>
+      </label>
+      <label *ngIf="batchForm.value.building === newHouse">
+        Nom du bâtiment <input formControlName="house_name" placeholder="Ex. Poulailler 1" />
+      </label>
+      <div class="two">
+        <label>Code du lot <input formControlName="code" placeholder="Ex. P-12" /></label>
+        <label>Nom <input formControlName="name" placeholder="Ex. Pondeuses rousses" /></label>
+      </div>
+      <div class="two">
+        <label>Nombre de poules <input type="number" inputmode="numeric" min="1" formControlName="initial_count" /></label>
+        <label>Arrivées le <input type="date" formControlName="formed_at" /></label>
+      </div>
+      <label>Origine (facultatif) <input formControlName="origin" placeholder="Couvoir, marché…" /></label>
+      <button type="submit" class="btn-p" [disabled]="batchForm.invalid || busy()">Créer le lot</button>
+    </form>
+  </app-drawer>
+
+  <app-drawer
+    [title]="selected() ? selected()!.code + ' · ' + selected()!.name : 'Lot'"
+    [subtitle]="selected() ? (selected()!.current_count | number) + ' poules sur ' + (selected()!.initial_count | number) + ' au départ' : ''"
+    [open]="panel() === 'flock' && !!selected()"
+    (closed)="panel.set('')"
+  >
+    <ng-container *ngIf="selected() as b">
+      <form class="drawer-form" *ngIf="canManage()" [formGroup]="moveForm" (ngSubmit)="saveMove(b)">
+        <div>
+          <p class="field-title">Mouvement de poules</p>
+          <div class="chips-pick">
+            <button
+              type="button"
+              *ngFor="let m of moves"
+              [class.active]="moveForm.value.event_type === m.code"
+              (click)="moveForm.patchValue({ event_type: m.code })"
+            >
+              {{ m.label }}
+            </button>
+          </div>
+        </div>
+        <div class="two">
+          <label>Nombre <input type="number" inputmode="numeric" formControlName="quantity" /></label>
+          <label>Date <input type="date" formControlName="event_date" /></label>
+        </div>
+        <label>Motif (facultatif) <input formControlName="reason" /></label>
+        <button type="submit" class="btn-p" [disabled]="moveForm.invalid || busy()">Enregistrer</button>
+        <label>
+          Bâtiment
+          <select [value]="selectedHouse()?.id || ''" (change)="moveTo(b, $any($event.target).value)">
+            <option value="" *ngIf="!selectedHouse()">Choisir…</option>
+            <option *ngFor="let h of buildings()" [value]="h.id" [selected]="h.id === selectedHouse()?.id">{{ h.name }}</option>
+          </select>
+        </label>
+      </form>
+
+      <div class="card-h" style="margin-top: 1.25rem"><h2>Historique</h2></div>
+      <div class="rw" *ngFor="let e of events()">
+        <span class="rw-main">
+          <strong>{{ moveLabel(e.event_type) }}</strong>
+          <small>{{ e.event_date | date: 'dd/MM/yyyy' }}{{ e.reason ? ' · ' + e.reason : '' }}</small>
+        </span>
+        <span class="rw-end">{{ e.quantity | number }}</span>
+      </div>
+      <p class="empty-line" *ngIf="!events().length">
+        {{ eventsLoading() ? 'Chargement…' : 'Aucun mouvement enregistré.' }}
+      </p>
+      <button type="button" class="danger" *ngIf="canManage()" (click)="closeFlock(b)">Clôturer ce lot</button>
+    </ng-container>
   </app-drawer>
 </section>

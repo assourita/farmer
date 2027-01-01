@@ -155,6 +155,7 @@ def compute_vaccination_calendar(
         if applies_animals:
             animals = Animal.objects.filter(
                 farm=farm,
+                is_archived=False,
                 species=protocol.species,
                 status__in=[
                     Animal.Status.ACTIVE,

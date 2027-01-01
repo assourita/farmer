@@ -58,7 +58,7 @@ export function VoiceScreen() {
   );
 
   const options = useMemo(
-    () => batches.map((b) => ({ key: b.id, label: `${b.code} · ${b.name}` })),
+    () => batches.map((b) => ({ key: b.id, label: `${b.code} · ${b.building_name || b.name}` })),
     [batches]
   );
 
@@ -69,6 +69,7 @@ export function VoiceScreen() {
     const hit =
       batches.find((b) => String(b.code).toLowerCase() === t) ||
       batches.find((b) => String(b.code).toLowerCase().endsWith(t)) ||
+      batches.find((b) => String(b.building_name || '').toLowerCase().endsWith(t)) ||
       batches.find((b) => String(b.name).toLowerCase().includes(t));
     return hit?.id ?? '';
   };

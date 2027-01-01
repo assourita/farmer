@@ -1,6 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DatePipe, DecimalPipe, NgFor, NgIf } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { CsvColumn } from '../../core/csv';
 import { FarmApiService } from '../../core/farm-api.service';
@@ -30,6 +31,7 @@ const today = () => {
     NgIf,
     DatePipe,
     DecimalPipe,
+    RouterLink,
     ReactiveFormsModule,
     DrawerComponent,
     IconComponent,
@@ -48,7 +50,7 @@ export class BatchesComponent implements OnInit {
 
   readonly canManage = computed(() => this.auth.hasPermission('batches.manage'));
 
-  readonly batches = new ListStore<AnimalBatch>((q) => this.api.list('batches', q));
+  readonly batches = new ListStore<AnimalBatch>((q) => this.api.list('batches', { ...q, without_poultry: 1 }));
   readonly species = signal<Array<{ id: string; code?: string; name: string }>>([]);
   readonly adding = signal(false);
   readonly busy = signal(false);
@@ -95,7 +97,7 @@ export class BatchesComponent implements OnInit {
 
   ngOnInit(): void {
     this.batches.setFilter('status', 'ACTIVE');
-    this.api.listSpecies().subscribe({ next: (list) => this.species.set(list) });
+    this.api.listSpecies().subscribe({ next: (list) => this.species.set(list.filter((s) => s.code !== 'POULTRY')) });
   }
 
   open(batch: AnimalBatch): void {

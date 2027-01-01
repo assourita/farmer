@@ -35,7 +35,7 @@ const TARGETS: Record<string, { link: string; label: string }> = {
   EGGS_BROKEN: { link: '/app/eggs', label: 'Saisir la collecte' },
   MILK: { link: '/app/milk', label: 'Saisir la traite' },
   MILK_LOST: { link: '/app/milk', label: 'Saisir la traite' },
-  DEATHS: { link: '/app/batches', label: 'Ouvrir les lots' },
+  DEATHS: { link: '/app/eggs', label: 'Noter les morts' },
   BIRTHS: { link: '/app/animals', label: 'Ouvrir les animaux' },
   SICK: { link: '/app/health', label: 'Ouvrir la santé' },
   FEED_LEFT: { link: '/app/inventory', label: 'Ouvrir les stocks' },
@@ -236,7 +236,6 @@ export class JournalComponent implements OnInit {
 
   /** Reprend les chiffres du rapport dans l’écran de saisie. */
   prefill(r: DailyReport, item: ReportItem): Record<string, string> {
-    if (!['EGGS', 'MILK'].includes(item.activity)) return {};
     const amount = (code: string) => {
       const row = r.items.find((i) => i.code === code);
       if (!row) return '';
@@ -244,6 +243,8 @@ export class JournalComponent implements OnInit {
       return String(row.unit === 'plateau' ? n * this.regional.eggsPerTray() : n);
     };
     const day = r.reported_at.slice(0, 10);
+    if (item.code === 'DEATHS') return { rapport: r.id, date: day, morts: amount('DEATHS') };
+    if (!['EGGS', 'MILK'].includes(item.activity)) return {};
     return item.activity === 'EGGS'
       ? { saisir: '1', rapport: r.id, date: day, total: amount('EGGS'), perdu: amount('EGGS_BROKEN') }
       : { saisir: '1', rapport: r.id, date: day, total: amount('MILK'), perdu: amount('MILK_LOST') };

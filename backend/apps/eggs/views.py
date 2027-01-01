@@ -13,7 +13,7 @@ from .models import EggCollection, FeedConsumption
 from .serializers import EggCollectionSerializer, FeedConsumptionSerializer
 from .services import (
     confirm_egg_collection,
-    ensure_eggs_stock_and_product,
+    flocks_overview,
     poultry_kpi,
     record_feed_consumption,
 )
@@ -128,6 +128,17 @@ class EggKpiView(APIView):
                 batch_id=batch_id,
             )
         )
+
+
+class FlocksView(APIView):
+    """Poules et œufs : bâtiments, lots, effectifs, ponte et morts."""
+
+    permission_classes = [IsAuthenticated, HasFarmPermission]
+    required_any_permissions = ("eggs.view", "eggs.record", "batches.view")
+
+    def get(self, request):
+        days = 30 if request.query_params.get("days") == "30" else 7
+        return Response(flocks_overview(farm=get_request_farm(request), days=days))
 
 
 class FeedConsumptionListCreateView(FarmQuerysetMixin, generics.ListCreateAPIView):

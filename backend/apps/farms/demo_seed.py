@@ -231,7 +231,7 @@ def seed_demo_platform(
     zone_r, _ = FacilityZone.objects.update_or_create(
         farm=farm, code="Z-RUM", defaults={"name": "Zone ruminants"}
     )
-    Building.objects.update_or_create(
+    house, _ = Building.objects.update_or_create(
         farm=farm, code="BAT-A",
         defaults={"name": "Bâtiment A", "zone": zone_v, "capacity": 600,
                   "building_type": Building.BuildingType.POULTRY_HOUSE},
@@ -242,6 +242,8 @@ def seed_demo_platform(
                   "building_type": Building.BuildingType.POULTRY_HOUSE,
                   "condition": Building.Condition.UNDER_REPAIR},
     )
+    batch.building = house
+    batch.save(update_fields=["building", "updated_at"])
     bergerie, _ = Building.objects.update_or_create(
         farm=farm, code="BERG",
         defaults={"name": "Bergerie", "zone": zone_r, "capacity": 40,
@@ -257,30 +259,6 @@ def seed_demo_platform(
                   "building_type": Building.BuildingType.QUARANTINE},
     )
 
-    animal_ok, _ = Animal.objects.update_or_create(
-        farm=farm,
-        internal_id="VOL-001",
-        defaults={
-            "tag_number": "ML-V-001",
-            "name": "Poule 1",
-            "species": poultry,
-            "sex": Animal.Sex.FEMALE,
-            "status": Animal.Status.ACTIVE,
-            "batch": batch,
-        },
-    )
-    animal_sick, _ = Animal.objects.update_or_create(
-        farm=farm,
-        internal_id="VOL-002",
-        defaults={
-            "tag_number": "ML-V-002",
-            "name": "Poule malade",
-            "species": poultry,
-            "sex": Animal.Sex.FEMALE,
-            "status": Animal.Status.SICK,
-            "batch": batch,
-        },
-    )
     Animal.objects.update_or_create(
         farm=farm,
         internal_id="BOV-001",
@@ -312,7 +290,7 @@ def seed_demo_platform(
 
     HealthRecord.objects.update_or_create(
         farm=farm,
-        animal=animal_sick,
+        batch=batch,
         record_type=HealthRecord.RecordType.OBSERVATION,
         recorded_at=date.today(),
         defaults={
@@ -330,6 +308,7 @@ def seed_demo_platform(
         batch=batch,
         collected_at=date.today(),
         defaults={
+            "building": house,
             "quantity": 420,
             "broken": 8,
             "unit_mode": EggCollection.UnitMode.EGG,
@@ -443,15 +422,15 @@ def seed_demo_platform(
     )
     Task.objects.update_or_create(
         farm=farm,
-        title="Visite sanitaire VOL-002",
+        title="Visite sanitaire LOT-PONTE-01",
         defaults={
-            "description": "Examiner la poule malade",
+            "description": "Examiner les poules du bâtiment A",
             "priority": Task.Priority.URGENT,
             "status": Task.Status.TODO,
             "due_at": timezone.now() + timedelta(hours=4),
             "assigned_user": manager,
             "created_by": manager,
-            "animal": animal_sick,
+            "batch": batch,
         },
     )
 
@@ -478,8 +457,7 @@ def seed_demo_platform(
         "users": users,
         "employees": employees,
         "batch": batch,
-        "animal_ok": animal_ok,
-        "animal_sick": animal_sick,
+        "cow": cow,
         "feed": feed,
         "med": med,
         "supplier": supplier,

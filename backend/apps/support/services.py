@@ -169,7 +169,7 @@ def restore_farm_backup(*, backup: FarmBackup, user) -> dict:
         species = Species.objects.filter(code=species_code).first()
         if species is None:
             species = Species.objects.first()
-        if species is None:
+        if species is None or species.code == Species.Code.POULTRY:
             continue
         birth = a.get("birth_date") or None
         Animal.objects.create(

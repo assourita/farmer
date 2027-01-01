@@ -68,7 +68,7 @@ test('un message WhatsApp collé devient un rapport, puis une collecte', async (
   await expect(form.locator('input[formcontrolname="broken"]')).toHaveValue('4');
   await form.locator('select[formcontrolname="batch"]').selectOption({ index: 1 });
   await form.getByRole('button', { name: 'Enregistrer la collecte' }).click();
-  await expect(page.getByText(/Collecte OK/)).toBeVisible();
+  await expect(page.getByText(/Collecte enregistrée/)).toBeVisible();
 
   await page.goto('/app/journal');
   await page.getByRole('button', { name: /Moussa Test/ }).click();

@@ -31,6 +31,7 @@
         <span class="kpi-body">
           <span class="kpi-label">Animaux</span>
           <strong class="kpi-value">{{ d.totals.animals_total | number: '1.0-0' }}</strong>
+          <span class="kpi-hint" *ngIf="d.totals.poultry_total">+ {{ d.totals.poultry_total | number }} poules</span>
           <span class="kpi-hint down" *ngIf="d.totals.animals_sick">{{ d.totals.animals_sick }} malade{{ d.totals.animals_sick > 1 ? 's' : '' }}</span>
         </span>
       </div>
@@ -83,6 +84,7 @@
             <td data-label="Formule">{{ f.plan_label || '—' }}</td>
             <td data-label="Animaux" class="num">
               {{ f.animals_total | number: '1.0-0' }}
+              <small *ngIf="f.poultry_total">+ {{ f.poultry_total | number }} poules</small>
               <small class="warn" *ngIf="f.animals_sick">{{ f.animals_sick }} malade{{ f.animals_sick > 1 ? 's' : '' }}</small>
             </td>
             <td data-label="Membres" class="num">{{ f.members_count ?? '—' }}</td>
