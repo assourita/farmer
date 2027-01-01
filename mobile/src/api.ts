@@ -38,6 +38,24 @@ async function refreshAccessToken(): Promise<RefreshResult> {
   return refreshInFlight;
 }
 
+/** Réponses du serveur quand il redémarre ou se réveille. */
+const WAKING_UP = [502, 503, 504];
+const RETRY_DELAYS_MS = [1500, 4000, 8000];
+
+/**
+ * Une lecture qui tombe pendant le réveil du serveur est relancée toute seule.
+ * Un envoi ne l'est jamais : il pourrait être enregistré deux fois.
+ */
+async function fetchPatiently(url: string, options: RequestInit): Promise<Response> {
+  const delays = (options.method || 'GET') === 'GET' ? RETRY_DELAYS_MS : [];
+  for (const delay of delays) {
+    const res = await fetch(url, options);
+    if (!WAKING_UP.includes(res.status)) return res;
+    await new Promise((resolve) => setTimeout(resolve, delay));
+  }
+  return fetch(url, options);
+}
+
 export async function apiFetch(
   path: string,
   options: RequestInit = {},
@@ -54,7 +72,7 @@ export async function apiFetch(
 
   let res: Response;
   try {
-    res = await fetch(`${API_URL}${path}`, { ...options, headers });
+    res = await fetchPatiently(`${API_URL}${path}`, { ...options, headers });
   } catch {
     throw new Error(
       __DEV__

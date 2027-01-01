@@ -66,8 +66,31 @@ def ensure_platform_admin() -> str:
     return "créé"
 
 
+def _migrations_pending() -> bool:
+    from django.db import connection
+    from django.db.migrations.executor import MigrationExecutor
+
+    executor = MigrationExecutor(connection)
+    return bool(executor.migration_plan(executor.loader.graph.leaf_nodes()))
+
+
+def _demo_ready() -> bool:
+    from apps.farms.demo_seed import DEMO_FARM_SLUG, DEMO_USERS
+    from apps.farms.models import FarmMembership
+
+    names = [row[0] for row in DEMO_USERS]
+    return FarmMembership.objects.filter(
+        farm__slug=DEMO_FARM_SLUG,
+        is_active=True,
+        user__is_active=True,
+        user__username__in=names,
+    ).count() == len(names)
+
+
 def prepare_database(log=print) -> None:
-    call_command("migrate", interactive=False, verbosity=1)
+    """Passe à chaque réveil du serveur : ne touche qu'à ce qui a changé."""
+    if _migrations_pending():
+        call_command("migrate", interactive=False, verbosity=1)
     if settings.CACHES["default"]["BACKEND"].endswith("DatabaseCache"):
         call_command("createcachetable", verbosity=0)
 
@@ -76,8 +99,12 @@ def prepare_database(log=print) -> None:
 
     ensure_default_species_and_breeds()
 
+    from apps.permissions.services import refresh_outdated_roles
+
+    log(f"==> fermes aux droits mis à jour : {refresh_outdated_roles()}")
+
     seed = _flag("SEED_DEMO")
-    if seed:
+    if seed and not _demo_ready():
         from apps.farms.demo_seed import seed_demo_platform
 
         seed_demo_platform(with_platform_admin=settings.DEBUG)

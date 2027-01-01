@@ -42,4 +42,7 @@ class ActiveFarmMiddleware:
 
     def __call__(self, request):
         request.active_farm = SimpleLazyObject(lambda: _resolve_active_farm(request))
-        return self.get_response(request)
+        from apps.permissions.services import membership_cache
+
+        with membership_cache():
+            return self.get_response(request)

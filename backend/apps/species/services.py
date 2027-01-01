@@ -32,22 +32,34 @@ DEFAULT_BREEDS = (
 )
 
 
+def _keep(obj, name):
+    """Remet le nom de référence, sans écrire quand rien n'a changé."""
+    if obj.name != name or not obj.is_active:
+        obj.name, obj.is_active = name, True
+        obj.save()
+    return obj
+
+
 def ensure_default_species_and_breeds() -> dict:
+    known = {sp.code: sp for sp in Species.objects.all()}
     species_map = {}
     for code, name in DEFAULT_SPECIES:
-        sp, _ = Species.objects.update_or_create(
-            code=code,
-            defaults={"name": name, "is_active": True},
+        species_map[code] = (
+            _keep(known[code], name)
+            if code in known
+            else Species.objects.create(code=code, name=name, is_active=True)
         )
-        species_map[code] = sp
 
+    shared = {(b.species_id, b.code): b for b in Breed.objects.filter(farm=None)}
     breeds = []
-    for species_code, breed_code, breed_name in DEFAULT_BREEDS:
-        breed, _ = Breed.objects.update_or_create(
-            farm=None,
-            species=species_map[species_code],
-            code=breed_code,
-            defaults={"name": breed_name, "is_active": True},
+    for species_code, code, name in DEFAULT_BREEDS:
+        species = species_map[species_code]
+        found = shared.get((species.pk, code))
+        breeds.append(
+            _keep(found, name)
+            if found
+            else Breed.objects.create(
+                farm=None, species=species, code=code, name=name, is_active=True
+            )
         )
-        breeds.append(breed)
     return {"species": species_map, "breeds": breeds}

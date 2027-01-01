@@ -269,10 +269,12 @@ class FarmRolesView(APIView):
 
     def get(self, request):
         farm = get_request_farm(request)
-        provision_farm_roles(farm)
-        roles = Role.objects.filter(
-            farm=farm, is_system=True, code__in=ACTIVE_ROLE_CODES
-        ).order_by("code")
+        # Une simple lecture : les rôles ne sont créés que s'il en manque un.
+        roles = Role.objects.filter(farm=farm, is_system=True, code__in=ACTIVE_ROLE_CODES)
+        found = {r.code: r for r in roles}
+        if len(found) < len(ACTIVE_ROLE_CODES):
+            found = provision_farm_roles(farm)
+        roles = [found[code] for code in sorted(found)]
         actor = _actor_role_codes(user=request.user, farm=farm)
         return Response(
             [
